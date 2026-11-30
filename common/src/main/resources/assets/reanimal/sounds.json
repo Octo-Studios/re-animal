@@ -253,6 +253,13 @@
       "reanimal:entity/crocodile/death"
     ]
   },
+  "entity.crocodile.death_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.crocodile.death",
+    "sounds": [
+      "reanimal:entity/crocodile/death_baby"
+    ]
+  },
   "entity.crocodile.hurt": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.crocodile.hurt",
@@ -260,6 +267,15 @@
       "reanimal:entity/crocodile/hurt1",
       "reanimal:entity/crocodile/hurt2",
       "reanimal:entity/crocodile/hurt3"
+    ]
+  },
+  "entity.crocodile.hurt_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.crocodile.hurt",
+    "sounds": [
+      "reanimal:entity/crocodile/hurt_baby1",
+      "reanimal:entity/crocodile/hurt_baby2",
+      "reanimal:entity/crocodile/hurt_baby3"
     ]
   },
   "entity.crocodile.bite": {
@@ -278,6 +294,16 @@
       "reanimal:entity/crocodile/idle1",
       "reanimal:entity/crocodile/idle2",
       "reanimal:entity/crocodile/idle3"
+    ]
+  },
+  "entity.crocodile.idle_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.crocodile.idle",
+    "sounds": [
+      "reanimal:entity/crocodile/idle_baby1",
+      "reanimal:entity/crocodile/idle_baby2",
+      "reanimal:entity/crocodile/idle_baby3",
+      "reanimal:entity/crocodile/idle_baby4"
     ]
   },
   "entity.kiwi.death": {
@@ -337,6 +363,13 @@
       "reanimal:entity/ostrich/death"
     ]
   },
+  "entity.ostrich.death_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.ostrich.death",
+    "sounds": [
+      "reanimal:entity/ostrich/death_baby"
+    ]
+  },
   "entity.ostrich.hurt": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.ostrich.hurt",
@@ -346,12 +379,29 @@
       "reanimal:entity/ostrich/hurt3"
     ]
   },
+  "entity.ostrich.hurt_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.ostrich.hurt",
+    "sounds": [
+      "reanimal:entity/ostrich/hurt_baby1",
+      "reanimal:entity/ostrich/hurt_baby2"
+    ]
+  },
   "entity.ostrich.idle": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.ostrich.idle",
     "sounds": [
       "reanimal:entity/ostrich/idle1",
       "reanimal:entity/ostrich/idle2"
+    ]
+  },
+  "entity.ostrich.idle_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.ostrich.idle",
+    "sounds": [
+      "reanimal:entity/ostrich/idle_baby1",
+      "reanimal:entity/ostrich/idle_baby2",
+      "reanimal:entity/ostrich/idle_baby3"
     ]
   },
   "entity.penguin.death_adult": {
@@ -409,6 +459,13 @@
       "reanimal:entity/pigeon/death"
     ]
   },
+  "entity.pigeon.death_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.pigeon.death",
+    "sounds": [
+      "reanimal:entity/pigeon/death_baby"
+    ]
+  },
   "entity.pigeon.hurt": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.pigeon.hurt",
@@ -417,12 +474,28 @@
       "reanimal:entity/pigeon/hurt2"
     ]
   },
+  "entity.pigeon.hurt_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.pigeon.hurt",
+    "sounds": [
+      "reanimal:entity/pigeon/hurt_baby1",
+      "reanimal:entity/pigeon/hurt_baby2",
+      "reanimal:entity/pigeon/hurt_baby3"
+    ]
+  },
   "entity.pigeon.idle": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.pigeon.idle",
     "sounds": [
       "reanimal:entity/pigeon/idle1",
       "reanimal:entity/pigeon/idle2"
+    ]
+  },
+  "entity.pigeon.idle_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.pigeon.idle_baby",
+    "sounds": [
+      "reanimal:entity/pigeon/idle_baby"
     ]
   },
   "entity.pigeon.takeoff": {
@@ -473,6 +546,13 @@
       "reanimal:entity/seal/death"
     ]
   },
+  "entity.seal.death_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.seal.death",
+    "sounds": [
+      "reanimal:entity/seal/death_baby"
+    ]
+  },
   "entity.seal.hurt": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.seal.hurt",
@@ -482,6 +562,15 @@
       "reanimal:entity/seal/hurt3"
     ]
   },
+  "entity.seal.hurt_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.seal.hurt",
+    "sounds": [
+      "reanimal:entity/seal/hurt_baby1",
+      "reanimal:entity/seal/hurt_baby2",
+      "reanimal:entity/seal/hurt_baby3"
+    ]
+  },
   "entity.seal.idle": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.seal.idle",
@@ -489,6 +578,15 @@
       "reanimal:entity/seal/idle1",
       "reanimal:entity/seal/idle2",
       "reanimal:entity/seal/idle3"
+    ]
+  },
+  "entity.seal.idle_baby": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.seal.idle",
+    "sounds": [
+      "reanimal:entity/seal/idle_baby1",
+      "reanimal:entity/seal/idle_baby2",
+      "reanimal:entity/seal/idle_baby3"
     ]
   },
   "entity.toucan.death_adult": {

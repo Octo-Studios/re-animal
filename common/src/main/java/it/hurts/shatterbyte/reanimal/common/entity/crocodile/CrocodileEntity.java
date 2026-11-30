@@ -497,17 +497,17 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ReAnimalSoundEvents.CROCODILE_IDLE;
+        return this.isBaby() ? ReAnimalSoundEvents.CROCODILE_IDLE_BABY : ReAnimalSoundEvents.CROCODILE_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ReAnimalSoundEvents.CROCODILE_HURT;
+        return this.isBaby() ? ReAnimalSoundEvents.CROCODILE_HURT_BABY : ReAnimalSoundEvents.CROCODILE_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ReAnimalSoundEvents.CROCODILE_DEATH;
+        return this.isBaby() ? ReAnimalSoundEvents.CROCODILE_DEATH_BABY : ReAnimalSoundEvents.CROCODILE_DEATH;
     }
 
     @Override

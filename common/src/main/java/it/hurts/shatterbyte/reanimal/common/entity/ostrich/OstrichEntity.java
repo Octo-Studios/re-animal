@@ -498,17 +498,17 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ReAnimalSoundEvents.OSTRICH_IDLE;
+        return this.isBaby() ? ReAnimalSoundEvents.OSTRICH_IDLE_BABY : ReAnimalSoundEvents.OSTRICH_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ReAnimalSoundEvents.OSTRICH_HURT;
+        return this.isBaby() ? ReAnimalSoundEvents.OSTRICH_HURT_BABY : ReAnimalSoundEvents.OSTRICH_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ReAnimalSoundEvents.OSTRICH_DEATH;
+        return this.isBaby() ? ReAnimalSoundEvents.OSTRICH_DEATH_BABY : ReAnimalSoundEvents.OSTRICH_DEATH;
     }
 
     @Override

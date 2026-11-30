@@ -14,8 +14,11 @@ public class ReAnimalSoundEvents {
     public static SoundEvent HEDGEHOG_UNROLL;
 
     public static SoundEvent OSTRICH_IDLE;
+    public static SoundEvent OSTRICH_IDLE_BABY;
     public static SoundEvent OSTRICH_HURT;
+    public static SoundEvent OSTRICH_HURT_BABY;
     public static SoundEvent OSTRICH_DEATH;
+    public static SoundEvent OSTRICH_DEATH_BABY;
 
     public static SoundEvent KIWI_IDLE;
     public static SoundEvent KIWI_HURT;
@@ -28,8 +31,11 @@ public class ReAnimalSoundEvents {
     public static SoundEvent TOUCAN_DEATH_BABY;
 
     public static SoundEvent PIGEON_IDLE;
+    public static SoundEvent PIGEON_IDLE_BABY;
     public static SoundEvent PIGEON_HURT;
+    public static SoundEvent PIGEON_HURT_BABY;
     public static SoundEvent PIGEON_DEATH;
+    public static SoundEvent PIGEON_DEATH_BABY;
     public static SoundEvent PIGEON_TAKEOFF;
 
     public static SoundEvent BUTTERFLY_IDLE;
@@ -54,8 +60,11 @@ public class ReAnimalSoundEvents {
     public static SoundEvent RED_PANDA_DEATH;
 
     public static SoundEvent SEAL_IDLE;
+    public static SoundEvent SEAL_IDLE_BABY;
     public static SoundEvent SEAL_HURT;
+    public static SoundEvent SEAL_HURT_BABY;
     public static SoundEvent SEAL_DEATH;
+    public static SoundEvent SEAL_DEATH_BABY;
     public static SoundEvent SEAL_SLAP;
 
     public static SoundEvent HIPPOPOTAMUS_IDLE;
@@ -64,8 +73,11 @@ public class ReAnimalSoundEvents {
     public static SoundEvent HIPPOPOTAMUS_BITE;
 
     public static SoundEvent CROCODILE_IDLE;
+    public static SoundEvent CROCODILE_IDLE_BABY;
     public static SoundEvent CROCODILE_HURT;
+    public static SoundEvent CROCODILE_HURT_BABY;
     public static SoundEvent CROCODILE_DEATH;
+    public static SoundEvent CROCODILE_DEATH_BABY;
     public static SoundEvent CROCODILE_BITE;
 
     public static SoundEvent GIRAFFE_IDLE;
@@ -102,8 +114,11 @@ public class ReAnimalSoundEvents {
         HEDGEHOG_UNROLL = register("entity.hedgehog.unroll");
 
         OSTRICH_IDLE = register("entity.ostrich.idle");
+        OSTRICH_IDLE_BABY = register("entity.ostrich.idle_baby");
         OSTRICH_HURT = register("entity.ostrich.hurt");
+        OSTRICH_HURT_BABY = register("entity.ostrich.hurt_baby");
         OSTRICH_DEATH = register("entity.ostrich.death");
+        OSTRICH_DEATH_BABY = register("entity.ostrich.death_baby");
 
         KIWI_IDLE = register("entity.kiwi.idle");
         KIWI_HURT = register("entity.kiwi.hurt");
@@ -116,8 +131,11 @@ public class ReAnimalSoundEvents {
         TOUCAN_DEATH_BABY = register("entity.toucan.death_baby");
 
         PIGEON_IDLE = register("entity.pigeon.idle");
+        PIGEON_IDLE_BABY = register("entity.pigeon.idle_baby");
         PIGEON_HURT = register("entity.pigeon.hurt");
+        PIGEON_HURT_BABY = register("entity.pigeon.hurt_baby");
         PIGEON_DEATH = register("entity.pigeon.death");
+        PIGEON_DEATH_BABY = register("entity.pigeon.death_baby");
         PIGEON_TAKEOFF = register("entity.pigeon.takeoff");
 
         BUTTERFLY_IDLE = register("entity.butterfly.idle");
@@ -142,8 +160,11 @@ public class ReAnimalSoundEvents {
         RED_PANDA_DEATH = register("entity.red_panda.death");
 
         SEAL_IDLE = register("entity.seal.idle");
+        SEAL_IDLE_BABY = register("entity.seal.idle_baby");
         SEAL_HURT = register("entity.seal.hurt");
+        SEAL_HURT_BABY = register("entity.seal.hurt_baby");
         SEAL_DEATH = register("entity.seal.death");
+        SEAL_DEATH_BABY = register("entity.seal.death_baby");
         SEAL_SLAP = register("entity.seal.slap");
 
         HIPPOPOTAMUS_IDLE = register("entity.hippopotamus.idle");
@@ -152,8 +173,11 @@ public class ReAnimalSoundEvents {
         HIPPOPOTAMUS_BITE = register("entity.hippopotamus.bite");
 
         CROCODILE_IDLE = register("entity.crocodile.idle");
+        CROCODILE_IDLE_BABY = register("entity.crocodile.idle_baby");
         CROCODILE_HURT = register("entity.crocodile.hurt");
+        CROCODILE_HURT_BABY = register("entity.crocodile.hurt_baby");
         CROCODILE_DEATH = register("entity.crocodile.death");
+        CROCODILE_DEATH_BABY = register("entity.crocodile.death_baby");
         CROCODILE_BITE = register("entity.crocodile.bite");
 
         GIRAFFE_IDLE = register("entity.giraffe.idle");

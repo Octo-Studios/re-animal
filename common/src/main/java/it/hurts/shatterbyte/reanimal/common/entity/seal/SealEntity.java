@@ -410,17 +410,17 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ReAnimalSoundEvents.SEAL_IDLE;
+        return this.isBaby() ? ReAnimalSoundEvents.SEAL_IDLE_BABY : ReAnimalSoundEvents.SEAL_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ReAnimalSoundEvents.SEAL_HURT;
+        return this.isBaby() ? ReAnimalSoundEvents.SEAL_HURT_BABY : ReAnimalSoundEvents.SEAL_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ReAnimalSoundEvents.SEAL_DEATH;
+        return this.isBaby() ? ReAnimalSoundEvents.SEAL_DEATH_BABY : ReAnimalSoundEvents.SEAL_DEATH;
     }
 
     @Override

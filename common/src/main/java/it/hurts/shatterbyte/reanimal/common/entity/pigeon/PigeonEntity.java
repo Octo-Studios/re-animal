@@ -364,17 +364,17 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         if (!this.onGround() && !this.isPerched())
             return null;
 
-        return ReAnimalSoundEvents.PIGEON_IDLE;
+        return this.isBaby() ? ReAnimalSoundEvents.PIGEON_IDLE_BABY : ReAnimalSoundEvents.PIGEON_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ReAnimalSoundEvents.PIGEON_HURT;
+        return this.isBaby() ? ReAnimalSoundEvents.PIGEON_HURT_BABY : ReAnimalSoundEvents.PIGEON_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ReAnimalSoundEvents.PIGEON_DEATH;
+        return this.isBaby() ? ReAnimalSoundEvents.PIGEON_DEATH_BABY : ReAnimalSoundEvents.PIGEON_DEATH;
     }
 
     @Override
