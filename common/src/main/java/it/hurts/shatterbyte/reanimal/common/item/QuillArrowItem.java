@@ -22,7 +22,7 @@ public class QuillArrowItem extends ArrowItem {
 
     @Override
     public Projectile asProjectile(Level level, Position position, ItemStack stack, Direction direction) {
-        var arrow = new QuillArrowEntity(level, position.x(), position.y(), position.z(), stack.copyWithCount(1), ItemStack.EMPTY);
+        var arrow = new QuillArrowEntity(level, position.x(), position.y(), position.z(), stack.copyWithCount(1), null);
 
         arrow.pickup = AbstractArrow.Pickup.ALLOWED;
 

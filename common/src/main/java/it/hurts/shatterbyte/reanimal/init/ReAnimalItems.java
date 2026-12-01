@@ -16,9 +16,11 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.sounds.SoundEvents;
 
@@ -218,6 +220,25 @@ public class ReAnimalItems {
         STARFISH_BUCKET = register("starfish_bucket", props -> new MobBucketItem(ReAnimalEntities.STARFISH, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY)));
         JELLYFISH_BUCKET = register("jellyfish_bucket", props -> new MobBucketItem(ReAnimalEntities.JELLYFISH, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY)));
         JELLYFISH_JELLY = register("jellyfish_jelly", props -> new Item(props.food(new FoodProperties(2, 0.6F, false))));
+
+        registerDispenserBehaviors();
+    }
+
+    private static void registerDispenserBehaviors() {
+        DispenserBlock.registerProjectileBehavior(QUILL_ARROW);
+        DispenserBlock.registerProjectileBehavior(KIWI_EGG);
+        DispenserBlock.registerProjectileBehavior(PIGEON_EGG);
+        DispenserBlock.registerProjectileBehavior(TOUCAN_EGG);
+        DispenserBlock.registerProjectileBehavior(VULTURE_EGG);
+        DispenserBlock.registerProjectileBehavior(PENGUIN_EGG);
+
+        var bucketBehavior = DispenserBlock.DISPENSER_REGISTRY.get(Items.COD_BUCKET);
+
+        DispenserBlock.registerBehavior(SEA_URCHIN_BUCKET, bucketBehavior);
+        DispenserBlock.registerBehavior(STARFISH_BUCKET, bucketBehavior);
+        DispenserBlock.registerBehavior(JELLYFISH_BUCKET, bucketBehavior);
+        
+        DispenserBlock.registerBehavior(BUTTERFLY_POLLEN, DispenserBlock.DISPENSER_REGISTRY.get(Items.BONE_MEAL));
     }
 
     private static <T extends Item> T register(String id, Function<Item.Properties, T> factory) {

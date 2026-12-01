@@ -1,5 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.item;
 
+import net.minecraft.core.Direction;
+import net.minecraft.core.Position;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -23,6 +25,20 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
         this.projectile = projectile;
     }
 
+    private T createEgg(Level level, Position position, ItemStack stack) {
+        var egg = this.projectile.get().create(level, EntitySpawnReason.TRIGGERED);
+
+        egg.setItem(stack);
+        egg.setPos(position.x(), position.y(), position.z());
+
+        return egg;
+    }
+
+    @Override
+    public T asProjectile(Level level, Position position, ItemStack stack, Direction direction) {
+        return this.createEgg(level, position, stack);
+    }
+
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
@@ -30,16 +46,12 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 
         if (!level.isClientSide()) {
-            var projectile = this.projectile.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            var egg = this.createEgg(level, player.getEyePosition(), stack);
 
-            if (projectile instanceof ThrowableItemProjectile egg) {
-                egg.setItem(stack);
-                egg.setOwner(player);
-                egg.setPos(player.getEyePosition());
-                egg.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1.5F, 1F);
+            egg.setOwner(player);
+            egg.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1.5F, 1F);
 
-                level.addFreshEntity(egg);
-            }
+            level.addFreshEntity(egg);
         }
 
         player.awardStat(Stats.ITEM_USED.get(this));
