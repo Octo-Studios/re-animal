@@ -26,9 +26,6 @@ public class QuillMobEffect extends MobEffect {
         if (attacker == target)
             return;
 
-        if (target.level().isClientSide())
-            return;
-
         var baseMultiplier = (effect.getAmplifier() + 1) * 0.2F;
         var reflected = amount * baseMultiplier;
 

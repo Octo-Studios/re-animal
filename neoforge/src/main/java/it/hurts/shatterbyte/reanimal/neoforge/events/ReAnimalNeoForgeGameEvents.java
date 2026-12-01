@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.neoforge.events;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
-import it.hurts.shatterbyte.reanimal.common.effect.QuillMobEffect;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -39,11 +38,7 @@ public class ReAnimalNeoForgeGameEvents {
         if (event.getEntity().level().isClientSide())
             return;
 
-        var attacker = event.getSource().getEntity();
-
-        if (HedgehogEntity.tryBlockPhantomDamage(event.getEntity(), attacker))
+        if (HedgehogEntity.tryBlockPhantomDamage(event.getEntity(), event.getSource().getEntity()))
             event.setCanceled(true);
-
-        QuillMobEffect.onLivingHurt(event.getEntity(), event.getSource(), event.getAmount());
     }
 }
