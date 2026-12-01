@@ -10,11 +10,15 @@ import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathType;
 
+import java.util.HashSet;
 import java.util.function.Predicate;
 
 public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
+    private static final int MAX_PATH_ATTEMPTS = 8;
+
     private final Predicate<E> canStart;
     private final float minimumDepthLimit;
     private long nextSearchTick;
@@ -56,14 +60,15 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
     private static boolean walkToWater(ServerLevel level, PathfinderMob entity, int radius, float depthLimit) {
         var random = entity.getRandom();
         var origin = entity.blockPosition();
+        var navigation = entity.getNavigation();
+        var checked = new HashSet<BlockPos>();
 
-        for (var i = 0; i < radius * radius / 2; i++) {
+        for (var i = 0; i < radius * radius / 2 && checked.size() < MAX_PATH_ATTEMPTS; i++) {
             var pos = origin.offset(random.nextInt(radius * 2 + 1) - radius, random.nextInt(5) - 2, random.nextInt(radius * 2 + 1) - radius);
 
-            if (!level.hasChunkAt(pos) || !isShallowWater(level, pos, depthLimit))
+            if (!level.hasChunkAt(pos) || !isShallowWater(level, pos, depthLimit) || !checked.add(pos))
                 continue;
 
-            var navigation = entity.getNavigation();
             var waterMalus = entity.getPathfindingMalus(PathType.WATER);
 
             entity.setPathfindingMalus(PathType.WATER, 0F);
@@ -72,27 +77,33 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
 
             entity.setPathfindingMalus(PathType.WATER, waterMalus);
 
-            if (path == null || !path.canReach())
-                return false;
+            if (path == null || !path.canReach() || !isShallowPath(level, path, entity, depthLimit))
+                continue;
 
-            var width = (int) (entity.getBbWidth() + 1F);
+            if (!navigation.moveTo(path, 1D))
+                continue;
 
-            for (var node = 0; node < path.getNodeCount(); node++) {
-                var nodePos = path.getNodePos(node);
-
-                for (var block : BlockPos.betweenClosed(nodePos, nodePos.offset(width - 1, 0, width - 1))) {
-                    if (!level.hasChunkAt(block) || level.getFluidState(block).is(FluidTags.WATER) && !isShallowWater(level, block, depthLimit))
-                        return false;
-                }
-            }
-
-            navigation.moveTo(path, 1D);
             entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(pos, 1F, 0));
 
             return true;
         }
 
         return false;
+    }
+
+    private static boolean isShallowPath(ServerLevel level, Path path, PathfinderMob entity, float depthLimit) {
+        var width = (int) (entity.getBbWidth() + 1F);
+
+        for (var node = 0; node < path.getNodeCount(); node++) {
+            var nodePos = path.getNodePos(node);
+
+            for (var block : BlockPos.betweenClosed(nodePos, nodePos.offset(width - 1, 0, width - 1))) {
+                if (!level.hasChunkAt(block) || level.getFluidState(block).is(FluidTags.WATER) && !isShallowWater(level, block, depthLimit))
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     public static boolean isShallowWater(ServerLevel level, PathfinderMob entity, BlockPos pos) {
