@@ -383,7 +383,7 @@ public class VultureAI {
 
             entity.getNavigation().moveTo(target, 1.4D);
 
-            if (entity.distanceToSqr(target) <= 4.0D && gameTime % 20L == 0L)
+            if (entity.distanceToSqr(target) <= 4.0D && gameTime % 20L == 0L && entity.hasLineOfSight(target))
                 entity.doHurtTarget(level, target);
         }
 
@@ -469,7 +469,7 @@ public class VultureAI {
 
             var distanceSqr = entity.distanceToSqr(targetItem);
 
-            if (distanceSqr <= 2.0D) {
+            if (distanceSqr <= 2.0D && entity.hasLineOfSight(targetItem)) {
                 var stack = targetItem.getItem();
 
                 if (!stack.isEmpty() && stack.is(ReAnimalTags.Items.VULTURE_FOOD)) {

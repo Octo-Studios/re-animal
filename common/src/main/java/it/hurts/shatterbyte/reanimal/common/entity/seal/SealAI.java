@@ -845,7 +845,7 @@ public class SealAI {
                 var distSqr = seal.distanceToSqr(this.targetItem);
                 var reach = 1.5D;
 
-                if (distSqr <= reach * reach) {
+                if (distSqr <= reach * reach && seal.hasLineOfSight(this.targetItem)) {
                     seal.take(this.targetItem, this.targetItem.getItem().getCount());
 
                     this.targetItem.discard();
@@ -870,7 +870,7 @@ public class SealAI {
             var distSqr = seal.distanceToSqr(this.targetFish);
             var attackReach = 2.0D;
 
-            if (distSqr <= attackReach * attackReach) {
+            if (distSqr <= attackReach * attackReach && seal.hasLineOfSight(this.targetFish)) {
                 seal.doHurtTarget((net.minecraft.server.level.ServerLevel) seal.level(), this.targetFish);
 
                 this.attackCooldown = 20;
