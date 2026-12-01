@@ -63,6 +63,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     public static final int VARIANTS = 4;
 
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(PigeonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SCARED = SynchedEntityData.defineId(PigeonEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final int DROPPING_INTERVAL_MIN = 400;
     private static final int DROPPING_INTERVAL_MAX = 800;
@@ -71,7 +72,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
-    private long scaredTicks;
+    private int scaredTicks;
     private boolean wasInWater;
 
     private int peckTicks;
@@ -106,6 +107,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         super.defineSynchedData(builder);
 
         builder.define(VARIANT, 0);
+        builder.define(SCARED, false);
     }
 
     public boolean isPecking() {
@@ -113,7 +115,13 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     }
 
     public boolean isScared() {
-        return this.scaredTicks > 0;
+        return this.getEntityData().get(SCARED);
+    }
+
+    private void scare(int ticks) {
+        this.scaredTicks = ticks;
+
+        this.getEntityData().set(SCARED, true);
     }
 
     @Override
@@ -133,7 +141,8 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
 
     @Override
     protected void onPerchTakeoff() {
-        this.scaredTicks = 40;
+        this.scare(40);
+
         this.playSound(ReAnimalSoundEvents.PIGEON_TAKEOFF, 1F, 1F);
     }
 
@@ -248,8 +257,8 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
 
         this.tickEggLaying();
 
-        if (scaredTicks > 0)
-            --scaredTicks;
+        if (this.scaredTicks > 0 && --this.scaredTicks == 0)
+            this.getEntityData().set(SCARED, false);
     }
 
     @Override
@@ -283,7 +292,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         if (!this.isScared() && !this.isPanicking())
             ((Brain<PigeonEntity>) this.getBrain()).stopAll(level, this);
 
-        this.scaredTicks = 100;
+        this.scare(100);
 
         if (!this.isPerched() && !this.isPanicking() && this.getNavigation().isDone()) {
             var dir = this.getDeltaMovement().multiply(1, 0, 1).normalize();
