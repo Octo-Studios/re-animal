@@ -28,6 +28,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -762,7 +763,6 @@ public class SealAI {
 
             if (bestItem != null) {
                 this.targetItem = bestItem;
-                this.attackCooldown = 0;
 
                 return true;
             }
@@ -842,18 +842,15 @@ public class SealAI {
                 seal.getLookControl().setLookAt(this.targetItem, 30.0F, 30.0F);
                 seal.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.targetItem.position(), this.speed, 0));
 
-                if (this.attackCooldown > 0) {
-                    this.attackCooldown--;
-
-                    return;
-                }
-
                 var distSqr = seal.distanceToSqr(this.targetItem);
                 var reach = 1.5D;
 
                 if (distSqr <= reach * reach) {
-                    seal.doHurtTarget((net.minecraft.server.level.ServerLevel) seal.level(), this.targetItem);
-                    this.attackCooldown = 20;
+                    seal.take(this.targetItem, this.targetItem.getItem().getCount());
+
+                    this.targetItem.discard();
+
+                    seal.gameEvent(GameEvent.EAT);
                 }
 
                 return;
