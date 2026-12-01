@@ -166,11 +166,6 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
             this.yHeadRotO = this.yBodyRotO;
         }
 
-        if (!this.isBaby()) {
-            if (brain.hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER))
-                brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
-        }
-
         if (!this.level().isClientSide() && this.attackAnimationTicks > 0) {
             this.attackAnimationTicks--;
 
