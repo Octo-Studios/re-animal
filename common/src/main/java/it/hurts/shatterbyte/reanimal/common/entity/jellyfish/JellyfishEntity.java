@@ -308,11 +308,8 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
-        var level = this.level();
-
+        JellyfishAI.updateAvoidTarget(this);
         ((Brain<JellyfishEntity>) this.getBrain()).tick(serverLevel, this);
-
-        JellyfishAI.updateActivity(this);
 
         super.customServerAiStep(serverLevel);
     }
