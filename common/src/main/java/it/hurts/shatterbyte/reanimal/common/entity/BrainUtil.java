@@ -25,6 +25,10 @@ public class BrainUtil {
         brain.addActivity(activity, ActivityData.createPriorityPairs(priorityStart, behaviors), Set.of(Pair.of(memory, MemoryStatus.VALUE_PRESENT)), Set.of(memory));
     }
 
+    public static void addPanicActivity(Brain<?> brain) {
+        addActivityWithConditions(brain, Activity.PANIC, ImmutableList.of(), Set.of(Pair.of(MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_PRESENT)));
+    }
+
     public static <E extends LivingEntity> void addActivityWithConditions(Brain<E> brain, Activity activity, ImmutableList<? extends Pair<Integer, ? extends BehaviorControl<? super E>>> behaviors, Set<Pair<MemoryModuleType<?>, MemoryStatus>> conditions) {
         brain.addActivity(activity, behaviors, conditions, Set.of());
     }

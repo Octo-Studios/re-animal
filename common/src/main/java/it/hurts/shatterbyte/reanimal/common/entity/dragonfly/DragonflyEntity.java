@@ -167,7 +167,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
 
         this.scared = scary != null;
 
-        if (!this.scared)
+        if (!this.scared || this.isPanicking())
             return;
 
         this.stopResting();

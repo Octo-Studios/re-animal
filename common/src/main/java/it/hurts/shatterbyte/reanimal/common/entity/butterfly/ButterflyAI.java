@@ -5,6 +5,7 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
+import it.hurts.shatterbyte.reanimal.common.entity.insect.InsectPanic;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.RestOnSurface;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.ai.Brain;
@@ -63,7 +63,7 @@ public class ButterflyAI {
     public static Brain<?> makeBrain(Brain<ButterflyEntity> brain) {
         initCoreActivity(brain);
         initIdleActivity(brain);
-        initPanicActivity(brain);
+        BrainUtil.addPanicActivity(brain);
         BrainUtil.<ButterflyEntity>addActivity(brain, Activity.HIDE, 0, ImmutableList.of(
                 new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)
         ));
@@ -81,6 +81,7 @@ public class ButterflyAI {
                 0,
                 ImmutableList.of(
                         new Swim<>(0.8F),
+                        new InsectPanic(),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -124,20 +125,6 @@ public class ButterflyAI {
                                 )
                         )
                 )
-        );
-    }
-
-    private static void initPanicActivity(Brain<ButterflyEntity> brain) {
-        BrainUtil.<ButterflyEntity>addActivityAndRemoveMemoryWhenStopped(brain,
-                Activity.PANIC,
-                10,
-                ImmutableList.of(
-                        new AnimalPanic<>(
-                                2.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
-                ),
-                MemoryModuleType.IS_PANICKING
         );
     }
 

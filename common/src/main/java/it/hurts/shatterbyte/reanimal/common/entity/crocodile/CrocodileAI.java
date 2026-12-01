@@ -79,7 +79,7 @@ public class CrocodileAI {
     public static Brain<?> makeBrain(Brain<CrocodileEntity> brain) {
         initCoreActivity(brain);
         initIdleActivity(brain);
-        initPanicActivity(brain);
+        BrainUtil.addPanicActivity(brain);
         initFightActivity(brain);
 
         brain.setCoreActivities(Set.of(Activity.CORE));
@@ -94,6 +94,8 @@ public class CrocodileAI {
                 Activity.CORE,
                 0,
                 ImmutableList.of(
+                        new AnimalPanic<CrocodileEntity>(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES,
+                                mob -> mob.isInWater() ? BehaviorUtils.getRandomSwimmablePos(mob, 5, 4) : LandRandomPos.getPos(mob, 5, 4)),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -154,20 +156,6 @@ public class CrocodileAI {
         );
     }
 
-    private static void initPanicActivity(Brain<CrocodileEntity> brain) {
-        BrainUtil.<CrocodileEntity>addActivityAndRemoveMemoryWhenStopped(brain,
-                Activity.PANIC,
-                10,
-                ImmutableList.of(
-                        new AnimalPanic<>(
-                                2.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
-                ),
-                MemoryModuleType.IS_PANICKING
-        );
-    }
-
     public static void updateActivity(CrocodileEntity entity) {
         entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.FIGHT, Activity.IDLE));
     }
@@ -202,7 +190,7 @@ public class CrocodileAI {
     }
 
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
-        return target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
+        return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
                 && self.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
@@ -299,6 +287,7 @@ public class CrocodileAI {
 
         public CrocodileAmbush() {
             super(ImmutableMap.of(
+                    MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT
@@ -367,6 +356,7 @@ public class CrocodileAI {
 
         public CrocodileBask() {
             super(ImmutableMap.of(
+                    MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT

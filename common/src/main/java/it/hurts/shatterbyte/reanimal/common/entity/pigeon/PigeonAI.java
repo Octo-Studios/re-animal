@@ -16,8 +16,11 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
+import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 import java.util.function.Predicate;
@@ -54,7 +57,8 @@ public class PigeonAI {
     public static Brain<?> makeBrain(Brain<PigeonEntity> brain) {
         initCoreActivity(brain);
         initIdleActivity(brain);
-        initPanicActivity(brain);
+        BrainUtil.addPanicActivity(brain);
+        BrainUtil.addActivity(brain, Activity.AVOID, 0, ImmutableList.of());
 
         brain.setCoreActivities(Set.of(Activity.CORE));
         brain.setDefaultActivity(Activity.IDLE);
@@ -69,6 +73,7 @@ public class PigeonAI {
                 0,
                 ImmutableList.of(
                         new Swim<>(0.8F),
+                        new AnimalPanic<PigeonEntity>(2.5F, mob -> DamageTypeTags.PANIC_CAUSES, PigeonAI::getPanicPosition),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -108,22 +113,17 @@ public class PigeonAI {
         );
     }
 
-    private static void initPanicActivity(Brain<PigeonEntity> brain) {
-        BrainUtil.<PigeonEntity>addActivityAndRemoveMemoryWhenStopped(brain,
-                Activity.PANIC,
-                10,
-                ImmutableList.of(
-                        new AnimalPanic<>(
-                                2.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
-                ),
-                MemoryModuleType.IS_PANICKING
-        );
+    private static Vec3 getPanicPosition(PigeonEntity pigeon) {
+        if (pigeon.isBaby() || pigeon.isInWater())
+            return LandRandomPos.getPos(pigeon, 5, 4);
+
+        var direction = pigeon.getViewVector(0F);
+
+        return AirAndWaterRandomPos.getPos(pigeon, 5, 4, 0, direction.x, direction.z, (float) (Math.PI / 2));
     }
 
     public static void updateActivity(PigeonEntity entity) {
-        entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.IDLE));
+        entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, entity.isScared() ? Activity.AVOID : Activity.IDLE));
     }
 
     public static Predicate<ItemStack> getTemptations() {

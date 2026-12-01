@@ -210,7 +210,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
             break;
         }
 
-        if (scary == null)
+        if (scary == null || this.isPanicking())
             return;
 
         this.stopResting();

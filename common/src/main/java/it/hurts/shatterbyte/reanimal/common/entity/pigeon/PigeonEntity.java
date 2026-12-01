@@ -20,7 +20,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -157,14 +156,10 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
 
         this.tickScared(serverLevel);
 
-        if (this.isScared()) {
-            if ((this.isInFluidDeeperThan(this.getFluidJumpThreshold(), FluidTags.ENTITY_FLOATABLE) || this.isInLava())
-                    && this.random.nextFloat() < 0.8F)
-                this.getJumpControl().jump();
-        } else if (!this.isPerched()) {
-            ((Brain<PigeonEntity>) this.getBrain()).tick(serverLevel, this);
-
+        if (!this.isPerched()) {
             PigeonAI.updateActivity(this);
+
+            ((Brain<PigeonEntity>) this.getBrain()).tick(serverLevel, this);
         }
 
         super.customServerAiStep(serverLevel);
@@ -285,9 +280,12 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         if (scary == null)
             return;
 
+        if (!this.isScared() && !this.isPanicking())
+            ((Brain<PigeonEntity>) this.getBrain()).stopAll(level, this);
+
         this.scaredTicks = 100;
 
-        if (!this.isPerched() && this.getNavigation().isDone()) {
+        if (!this.isPerched() && !this.isPanicking() && this.getNavigation().isDone()) {
             var dir = this.getDeltaMovement().multiply(1, 0, 1).normalize();
             var away = this.position().subtract(scary.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
 

@@ -25,11 +25,14 @@ import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.ai.util.RandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -78,7 +81,7 @@ public class HippopotamusAI {
         initCoreActivity(brain);
         initRestActivity(brain);
         initIdleActivity(brain);
-        initPanicActivity(brain);
+        BrainUtil.addPanicActivity(brain);
         initFightActivity(brain);
 
         brain.setCoreActivities(Set.of(Activity.CORE));
@@ -93,6 +96,7 @@ public class HippopotamusAI {
                 Activity.CORE,
                 0,
                 ImmutableList.of(
+                        new HippopotamusPanic(),
                         new LayCooldownBehavior(),
                         new GiveBirthBehavior(),
                         new LookAtTargetSink(45, 90),
@@ -158,20 +162,6 @@ public class HippopotamusAI {
         );
     }
 
-    private static void initPanicActivity(Brain<HippopotamusEntity> brain) {
-        BrainUtil.<HippopotamusEntity>addActivityAndRemoveMemoryWhenStopped(brain,
-                Activity.PANIC,
-                10,
-                ImmutableList.of(
-                        new AnimalPanic<>(
-                                2.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
-                ),
-                MemoryModuleType.IS_PANICKING
-        );
-    }
-
     public static void updateActivity(HippopotamusEntity entity) {
         var brain = (Brain<HippopotamusEntity>) entity.getBrain();
         var needsAir = needsAir(entity);
@@ -220,12 +210,34 @@ public class HippopotamusAI {
     }
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
-        return !self.isBaby() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
+        return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
                 && self.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
         return target.getMainHandItem().is(ReAnimalTags.Items.HIPPOPOTAMUS_FOOD) || target.getOffhandItem().is(ReAnimalTags.Items.HIPPOPOTAMUS_FOOD);
+    }
+
+    private static class HippopotamusPanic extends AnimalPanic<HippopotamusEntity> {
+        private HippopotamusPanic() {
+            super(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES, HippopotamusPanic::getPanicPosition);
+        }
+
+        private static Vec3 getPanicPosition(HippopotamusEntity entity) {
+            if (!entity.isInWater())
+                return LandRandomPos.getPos(entity, 5, 4);
+
+            return RandomPos.generateRandomPos(entity, () -> {
+                var pos = entity.blockPosition().offset(RandomPos.generateRandomDirection(entity.getRandom(), 5, 4));
+
+                return entity.getNavigation().isStableDestination(pos) && entity.level().getFluidState(pos).is(FluidTags.WATER) ? pos : null;
+            });
+        }
+
+        @Override
+        protected boolean checkExtraStartConditions(ServerLevel level, HippopotamusEntity entity) {
+            return !needsAir(entity) && super.checkExtraStartConditions(level, entity);
+        }
     }
 
     private static class BreatheAirBehavior extends Behavior<HippopotamusEntity> {
