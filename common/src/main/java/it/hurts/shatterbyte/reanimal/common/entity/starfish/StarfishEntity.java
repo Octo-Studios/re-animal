@@ -345,7 +345,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(ReAnimalTags.Items.SEA_URCHIN_FOOD);
+        return stack.is(ReAnimalTags.Items.STARFISH_FOOD);
     }
 
     @Override

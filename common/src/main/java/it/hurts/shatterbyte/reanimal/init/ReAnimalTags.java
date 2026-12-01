@@ -46,6 +46,7 @@ public class ReAnimalTags {
         public static final TagKey<Item> VULTURE_FOOD = Items.create("vulture_food");
         public static final TagKey<Item> PENGUIN_FOOD = Items.create("penguin_food");
         public static final TagKey<Item> SEA_URCHIN_FOOD = Items.create("sea_urchin_food");
+        public static final TagKey<Item> STARFISH_FOOD = Items.create("starfish_food");
         public static final TagKey<Item> JELLYFISH_FOOD = Items.create("jellyfish_food");
 
         private static TagKey<Item> create(String name) {
