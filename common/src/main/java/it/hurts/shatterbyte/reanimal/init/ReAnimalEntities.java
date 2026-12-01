@@ -89,8 +89,8 @@ public class ReAnimalEntities {
         DRAGONFLY = register("dragonfly", EntityType.Builder.of(DragonflyEntity::new, MobCategory.CREATURE).sized(0.5F, 0.45F));
         VULTURE = register("vulture", EntityType.Builder.of(VultureEntity::new, MobCategory.CREATURE).sized(0.9F, 1.75F));
         PENGUIN = register("penguin", EntityType.Builder.of(PenguinEntity::new, MobCategory.CREATURE).sized(0.6F, 1.2F));
-        SEA_URCHIN = register("sea_urchin", EntityType.Builder.of(SeaUrchinEntity::new, MobCategory.CREATURE).sized(0.5F, 0.65F));
-        STARFISH = register("starfish", EntityType.Builder.of(StarfishEntity::new, MobCategory.CREATURE).sized(0.75F, 0.35F));
+        SEA_URCHIN = register("sea_urchin", EntityType.Builder.of(SeaUrchinEntity::new, MobCategory.WATER_CREATURE).sized(0.5F, 0.65F));
+        STARFISH = register("starfish", EntityType.Builder.of(StarfishEntity::new, MobCategory.WATER_CREATURE).sized(0.75F, 0.35F));
         JELLYFISH = register("jellyfish", EntityType.Builder.<JellyfishEntity>of(JellyfishEntity::new, MobCategory.WATER_CREATURE).sized(1F, 1F).eyeHeight(0.5F));
         KIWI_EGG = register("kiwi_egg", EntityType.Builder.of(KiwiEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
         PIGEON_EGG = register("pigeon_egg", EntityType.Builder.of(PigeonEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
