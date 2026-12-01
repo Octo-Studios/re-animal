@@ -15,6 +15,12 @@ public class ReAnimalTags {
     }
 
     public static final class Blocks {
+        public static final TagKey<Block> VULTURES_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "vultures_spawnable_on"));
+        public static final TagKey<Block> SWAMP_ANIMALS_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "swamp_animals_spawnable_on"));
+        public static final TagKey<Block> JUNGLE_ANIMALS_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "jungle_animals_spawnable_on"));
+        public static final TagKey<Block> SAVANNA_ANIMALS_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "savanna_animals_spawnable_on"));
+        public static final TagKey<Block> HEDGEHOGS_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hedgehogs_spawnable_on"));
+        public static final TagKey<Block> PENGUINS_SPAWNABLE_ON = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "penguins_spawnable_on"));
         public static final TagKey<Block> RED_PANDA_CLIMBABLE = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "red_panda_climbable"));
         public static final TagKey<Block> SEA_URCHIN_FOOD = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "sea_urchin_food"));
         public static final TagKey<Block> STARFISH_FOOD = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "starfish_food"));

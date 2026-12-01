@@ -5,6 +5,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -564,10 +565,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
     }
 
     public static boolean checkPenguinSpawnRules(EntityType<PenguinEntity> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-        var ground = level.getBlockState(pos.below());
-        var brightEnoughToSpawn = EntitySpawnReason.ignoresLightRequirements(reason) || isBrightEnoughToSpawn(level, pos);
-
-        return brightEnoughToSpawn && (ground.is(BlockTags.ANIMALS_SPAWNABLE_ON) || ground.is(Blocks.SAND) || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.PACKED_ICE));
+        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.PENGUINS_SPAWNABLE_ON, level, reason, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

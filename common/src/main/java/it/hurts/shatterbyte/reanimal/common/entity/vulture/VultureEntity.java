@@ -11,6 +11,7 @@ import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -267,7 +268,7 @@ public class VultureEntity extends Animal implements GeoEntity {
     }
 
     public static boolean checkVultureSpawnRules(EntityType<VultureEntity> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-        return Animal.checkAnimalSpawnRules(type, level, reason, pos, random);
+        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.VULTURES_SPAWNABLE_ON, level, reason, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
