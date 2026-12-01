@@ -2,6 +2,7 @@ package it.hurts.shatterbyte.reanimal.common.effect;
 
 import it.hurts.shatterbyte.reanimal.init.ReAnimalMobEffects;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +15,7 @@ public class QuillMobEffect extends MobEffect {
     public static void onLivingHurt(LivingEntity target, DamageSource source, float amount) {
         var effect = target.getEffect(ReAnimalMobEffects.QUILL);
 
-        if (effect == null)
+        if (effect == null || source.is(DamageTypes.THORNS))
             return;
 
         var attackerEntity = source.getEntity();
