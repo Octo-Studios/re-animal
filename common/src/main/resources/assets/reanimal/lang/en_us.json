@@ -184,6 +184,9 @@
   "death.attack.reanimal.hedgehog_spikes.player": "%1$s was pricked by %2$s",
   "death.attack.reanimal.sea_urchin_spikes": "%1$s was pricked by a sea urchin",
   "death.attack.reanimal.sea_urchin_spikes.player": "%1$s was pricked by %2$s",
+  "death.attack.reanimal.starfish_spikes": "%1$s was pricked by a starfish",
+  "death.attack.reanimal.starfish_spikes.player": "%1$s was pricked by a starfish while trying to escape %2$s",
+  "death.attack.reanimal.starfish_spikes.item": "%1$s was pricked by %2$s using %3$s",
   "death.attack.reanimal.jellyfish_sting": "%1$s was stung by a jellyfish",
   "death.attack.reanimal.jellyfish_sting.player": "%1$s was stung by %2$s",
 
@@ -257,6 +260,9 @@
   "subtitles.reanimal.entity.sea_urchin.hurt": "Sea urchin hurt",
   "subtitles.reanimal.entity.sea_urchin.death": "Sea urchin dies",
 
+  "subtitles.reanimal.entity.starfish.idle": "Starfish rustles",
+  "subtitles.reanimal.entity.starfish.hurt": "Starfish hurt",
+  "subtitles.reanimal.entity.starfish.death": "Starfish dies",
   "subtitles.reanimal.entity.seal.idle": "Seal barks",
   "subtitles.reanimal.entity.seal.hurt": "Seal hurt",
   "subtitles.reanimal.entity.seal.death": "Seal dies",

@@ -159,7 +159,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
                     candidate -> !(candidate instanceof StarfishEntity) && !(candidate instanceof SeaUrchinEntity));
 
             for (var target : targets)
-                if (target.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.SEA_URCHIN_SPIKES), 5F))
+                if (target.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 5F))
                     target.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 200, 0));
         }
     }
@@ -193,7 +193,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (source.is(ReAnimalDamageTypes.SEA_URCHIN_SPIKES))
+        if (source.is(ReAnimalDamageTypes.SEA_URCHIN_SPIKES) || source.is(ReAnimalDamageTypes.STARFISH_SPIKES))
             return false;
 
         var result = super.hurtServer(level, source, amount);
@@ -201,7 +201,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
         if (result) {
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker != null && attacker.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.SEA_URCHIN_SPIKES), 3F))
+            if (attacker != null && attacker.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 3F))
                 attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 
@@ -349,17 +349,17 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ReAnimalSoundEvents.SEA_URCHIN_IDLE;
+        return ReAnimalSoundEvents.STARFISH_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ReAnimalSoundEvents.SEA_URCHIN_HURT;
+        return ReAnimalSoundEvents.STARFISH_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ReAnimalSoundEvents.SEA_URCHIN_DEATH;
+        return ReAnimalSoundEvents.STARFISH_DEATH;
     }
 
     @Override

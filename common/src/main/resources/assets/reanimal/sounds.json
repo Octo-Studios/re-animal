@@ -530,6 +530,29 @@
       "reanimal:entity/sea_urchin/idle2"
     ]
   },
+  "entity.starfish.death": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.starfish.death",
+    "sounds": [
+      "reanimal:entity/sea_urchin/death"
+    ]
+  },
+  "entity.starfish.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.starfish.hurt",
+    "sounds": [
+      "reanimal:entity/sea_urchin/hurt1",
+      "reanimal:entity/sea_urchin/hurt2"
+    ]
+  },
+  "entity.starfish.idle": {
+    "category": "neutral",
+    "subtitle": "subtitles.reanimal.entity.starfish.idle",
+    "sounds": [
+      "reanimal:entity/sea_urchin/idle1",
+      "reanimal:entity/sea_urchin/idle2"
+    ]
+  },
   "entity.seal.slap": {
     "category": "neutral",
     "subtitle": "subtitles.reanimal.entity.seal.slap",

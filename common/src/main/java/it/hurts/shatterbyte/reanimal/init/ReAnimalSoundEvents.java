@@ -99,6 +99,10 @@ public class ReAnimalSoundEvents {
     public static SoundEvent SEA_URCHIN_HURT;
     public static SoundEvent SEA_URCHIN_DEATH;
 
+    public static SoundEvent STARFISH_IDLE;
+    public static SoundEvent STARFISH_HURT;
+    public static SoundEvent STARFISH_DEATH;
+
     public static SoundEvent MEERKAT_IDLE;
     public static SoundEvent MEERKAT_HURT;
     public static SoundEvent MEERKAT_DEATH;
@@ -198,6 +202,10 @@ public class ReAnimalSoundEvents {
         SEA_URCHIN_IDLE = register("entity.sea_urchin.idle");
         SEA_URCHIN_HURT = register("entity.sea_urchin.hurt");
         SEA_URCHIN_DEATH = register("entity.sea_urchin.death");
+
+        STARFISH_IDLE = register("entity.starfish.idle");
+        STARFISH_HURT = register("entity.starfish.hurt");
+        STARFISH_DEATH = register("entity.starfish.death");
 
         MEERKAT_IDLE = register("entity.meerkat.idle");
         MEERKAT_HURT = register("entity.meerkat.hurt");

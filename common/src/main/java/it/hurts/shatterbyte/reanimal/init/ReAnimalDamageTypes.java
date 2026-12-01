@@ -22,6 +22,10 @@ public class ReAnimalDamageTypes {
             Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(ReAnimal.MODID, "sea_urchin_spikes")
     );
+    public static final ResourceKey<DamageType> STARFISH_SPIKES = ResourceKey.create(
+            Registries.DAMAGE_TYPE,
+            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "starfish_spikes")
+    );
     public static final ResourceKey<DamageType> JELLYFISH_STING = ResourceKey.create(
             Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(ReAnimal.MODID, "jellyfish_sting")
@@ -44,7 +48,7 @@ public class ReAnimalDamageTypes {
                 || source.is(DamageTypes.INDIRECT_MAGIC) || source.is(DamageTypes.SONIC_BOOM))
             return null;
 
-        if (source.is(HEDGEHOG_SPIKES) || source.is(SEA_URCHIN_SPIKES) || source.is(JELLYFISH_STING))
+        if (source.is(HEDGEHOG_SPIKES) || source.is(SEA_URCHIN_SPIKES) || source.is(STARFISH_SPIKES) || source.is(JELLYFISH_STING))
             return null;
 
         var inRange = attacker instanceof Mob mob ? mob.isWithinMeleeAttackRange(target)
