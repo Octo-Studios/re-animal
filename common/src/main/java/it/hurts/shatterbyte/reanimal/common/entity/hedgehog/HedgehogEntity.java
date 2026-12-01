@@ -332,13 +332,16 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
 
         var stack = this.getStack();
 
-        if (!stack.isEmpty())
+        if (!stack.isEmpty()) {
             this.spawnAtLocation(level, stack);
+
+            this.setStack(ItemStack.EMPTY);
+        }
     }
 
     @Override
