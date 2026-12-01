@@ -352,11 +352,10 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
         if (result) {
             this.brighten();
 
-            var attacker = source.getEntity();
+            var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker instanceof LivingEntity entity && entity.getMainHandItem().isEmpty())
-                if (entity.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
-                    entity.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
+            if (attacker != null && attacker.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
+                attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 
         return result;

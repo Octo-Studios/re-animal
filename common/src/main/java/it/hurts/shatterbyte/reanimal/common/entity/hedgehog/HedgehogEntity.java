@@ -309,10 +309,10 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         var result = super.hurtServer(level, source, amount);
 
         if (result) {
-            var attacker = source.getEntity();
+            var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker instanceof LivingEntity entity && entity.getMainHandItem().isEmpty())
-                entity.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), 1F);
+            if (attacker != null)
+                attacker.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), 1F);
         }
 
         return result;

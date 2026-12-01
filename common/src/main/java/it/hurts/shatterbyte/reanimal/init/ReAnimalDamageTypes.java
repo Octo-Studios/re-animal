@@ -4,9 +4,14 @@ import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import org.jspecify.annotations.Nullable;
 
 public class ReAnimalDamageTypes {
     public static final ResourceKey<DamageType> HEDGEHOG_SPIKES = ResourceKey.create(
@@ -28,5 +33,23 @@ public class ReAnimalDamageTypes {
 
     public static DamageSource source(Entity entity, ResourceKey<DamageType> key) {
         return new DamageSource(entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), entity);
+    }
+
+    @Nullable
+    public static LivingEntity getUnarmedMeleeAttacker(LivingEntity target, DamageSource source) {
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !attacker.getMainHandItem().isEmpty())
+            return null;
+
+        if (source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)
+                || source.is(DamageTypes.INDIRECT_MAGIC) || source.is(DamageTypes.SONIC_BOOM))
+            return null;
+
+        if (source.is(HEDGEHOG_SPIKES) || source.is(SEA_URCHIN_SPIKES) || source.is(JELLYFISH_STING))
+            return null;
+
+        var inRange = attacker instanceof Mob mob ? mob.isWithinMeleeAttackRange(target)
+                : attacker.getAttackRangeWith(attacker.getMainHandItem()).isInRange(attacker, target.getBoundingBox(), 0D);
+
+        return inRange ? attacker : null;
     }
 }
