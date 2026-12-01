@@ -33,7 +33,7 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
     public void extractRenderState(HedgehogEntity entity, EntityRenderState renderState, float partialTick) {
         super.extractRenderState(entity, renderState, partialTick);
 
-        var transform = MobPerch.extract(entity, renderState, partialTick, (entity.isBaby() ? 3F : 5.5F) / 16F);
+        var transform = entity.isOnHead() ? MobPerch.extract(entity, renderState, partialTick, (entity.isBaby() ? 3F : 5.5F) / 16F) : null;
 
         ((GeoRenderState) renderState).addGeckolibData(MobPerch.TRANSFORM, transform);
         HeadTracking.setMode(renderState, entity.isOnHead() ? HeadTracking.RESET : entity.isDigging() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);

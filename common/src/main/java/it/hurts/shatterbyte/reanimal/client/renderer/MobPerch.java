@@ -51,7 +51,9 @@ public final class MobPerch {
     }
 
     public static Matrix4f extract(LivingEntity animal, EntityRenderState animalState, float partialTick, float footSpan, String boneName) {
-        if (!(animal.getVehicle() instanceof LivingEntity host)) {
+        var support = animal instanceof PerchingAnimalEntity perched ? perched.getPerchHost() : animal.getVehicle();
+
+        if (!(support instanceof LivingEntity host)) {
             ATTACHMENTS.remove(animal);
 
             return null;
@@ -84,19 +86,17 @@ public final class MobPerch {
         if (animal instanceof PerchingAnimalEntity && !attachment.bound) {
             attachment.occupied.clear();
 
-            for (var passenger : host.getPassengers()) {
-                if (passenger == animal)
-                    break;
+            for (var perched : PerchingAnimalEntity.getPerchedAnimals(host)) {
+                if (perched == animal)
+                    continue;
 
-                if (passenger instanceof PerchingAnimalEntity perched) {
-                    var occupied = getAttachment(perched, host, partialTick);
+                var occupied = getAttachment(perched, host, partialTick);
 
-                    if (!occupied.bound)
-                        extract(perched, host, new EntityRenderState(), partialTick, perched.getPerchFootSpan() * perched.getScale(), null);
+                if (!occupied.bound && perched.getId() < animal.getId())
+                    extract(perched, host, new EntityRenderState(), partialTick, perched.getPerchFootSpan() * perched.getScale(), null);
 
-                    if (occupied.bound)
-                        attachment.occupied.add(occupied);
-                }
+                if (occupied.bound)
+                    attachment.occupied.add(occupied);
             }
         }
 

@@ -23,6 +23,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -54,6 +55,8 @@ import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
 
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 public class CrocodileEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.crocodile.idle");
@@ -97,6 +100,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     private static final EntityDataAccessor<Boolean> BASKING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DASHING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SPINNING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> GRABBED_PREY = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -275,7 +279,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         var offset = target.position().subtract(this.position());
         var reach = this.getDashSpeed() * DASH_DURATION + (BITE_REACH + BITE_RADIUS) * this.getScale();
 
-        if (this.isBaby() || this.dashCooldown > 0 || this.isDashing() || this.isAttacking() || this.isVehicle()
+        if (this.isBaby() || this.dashCooldown > 0 || this.isDashing() || this.isAttacking() || this.getGrabbedPrey() != null
                 || !this.isInWater() && !this.onGround() || offset.lengthSqr() < 4D || offset.horizontalDistanceSqr() == 0D
                 || target.getBoundingBox().distanceToSqr(this.position()) > reach * reach)
             return;
@@ -305,17 +309,33 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     @Nullable
     public LivingEntity getGrabbedPrey() {
-        return this.getFirstPassenger() instanceof LivingEntity prey ? prey : null;
+        var reference = this.entityData.get(GRABBED_PREY).orElse(null);
+
+        if (reference != null) {
+            for (var passenger : this.getPassengers())
+                if (passenger instanceof LivingEntity prey && reference.matches(prey))
+                    return prey;
+        }
+
+        return null;
     }
 
     public boolean canGrab(LivingEntity target) {
-        return !this.isBaby() && !this.isVehicle() && !this.isPassenger() && !target.isPassenger() && !target.isVehicle()
+        return !this.isBaby() && this.getGrabbedPrey() == null && !this.isPassenger() && !target.isPassenger() && !target.isVehicle()
                 && target.getBbWidth() <= this.getBbWidth();
     }
 
     public boolean grabPrey(LivingEntity target, BlockPos water) {
-        if (!this.canGrab(target) || !target.startRiding(this, true, true))
+        if (!this.canGrab(target))
             return false;
+
+        this.entityData.set(GRABBED_PREY, Optional.of(EntityReference.of(target)));
+
+        if (!target.startRiding(this, true, true)) {
+            this.entityData.set(GRABBED_PREY, Optional.empty());
+
+            return false;
+        }
 
         this.dragTarget = water;
         this.stopDash();
@@ -328,8 +348,21 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     public void releasePrey() {
-        this.ejectPassengers();
-        this.dragTarget = null;
+        var prey = this.getGrabbedPrey();
+
+        if (prey != null)
+            prey.stopRiding();
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        if (!this.level().isClientSide() && passenger == this.getGrabbedPrey()) {
+            this.entityData.set(GRABBED_PREY, Optional.empty());
+
+            this.dragTarget = null;
+        }
+
+        super.removePassenger(passenger);
     }
 
     @Nullable
@@ -354,11 +387,20 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        if (passenger != this.getGrabbedPrey())
+            return super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+
         return new Vec3(0D, 4D / 16D, 23D / 16D).scale(this.getScale()).xRot(this.swimPitch * Mth.DEG_TO_RAD).yRot(-this.yBodyRot * Mth.DEG_TO_RAD);
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
+        if (passenger != this.getGrabbedPrey()) {
+            super.positionRider(passenger, moveFunction);
+
+            return;
+        }
+
         var mouth = this.getPassengerRidingPosition(passenger);
         var pos = BlockPos.containing(mouth);
         var shape = this.level().getBlockState(pos).getCollisionShape(this.level(), pos);
@@ -473,6 +515,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         super.addAdditionalSaveData(tag);
 
         tag.putBoolean("hasEgg", this.hasEgg());
+        this.entityData.get(GRABBED_PREY).ifPresent(prey -> prey.store(tag, "grabbed_prey"));
     }
 
     @Override
@@ -480,6 +523,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         super.readAdditionalSaveData(tag);
 
         this.setHasEgg(tag.getBooleanOr("hasEgg", false));
+        this.entityData.set(GRABBED_PREY, tag.read("grabbed_prey", EntityReference.<LivingEntity>codec()));
     }
     protected Brain.Provider<CrocodileEntity> brainProvider() {
         return CrocodileAI.brainProvider();
@@ -682,6 +726,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         buidler.define(BASKING, false);
         buidler.define(DASHING, false);
         buidler.define(SPINNING, false);
+        buidler.define(GRABBED_PREY, Optional.empty());
     }
 
     private void tickEggLaying() {

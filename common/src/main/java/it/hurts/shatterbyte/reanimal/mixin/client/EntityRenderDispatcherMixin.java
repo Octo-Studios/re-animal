@@ -23,7 +23,9 @@ public abstract class EntityRenderDispatcherMixin {
         var camera = Minecraft.getInstance().gameRenderer.mainCamera();
 
         if (!camera.isDetached() && camera.entity() instanceof Player
-                && (entity.getVehicle() == camera.entity() || entity instanceof GlowStickEntity stick && stick.getAttachedEntity() == camera.entity()))
+                && (entity instanceof PerchingAnimalEntity perched && perched.getPerchHost() == camera.entity()
+                || entity instanceof HedgehogEntity && entity.getVehicle() == camera.entity()
+                || entity instanceof GlowStickEntity stick && stick.getAttachedEntity() == camera.entity()))
             cir.setReturnValue(false);
     }
 }

@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.crocodile;
 
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -202,6 +203,8 @@ public class CrocodileAI {
 
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
         return target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
+                && (target.getVehicle() != self || self.getGrabbedPrey() == target)
+                && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
                 && self.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
     }
 

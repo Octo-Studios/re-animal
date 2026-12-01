@@ -312,8 +312,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     public void stopResting() {
-        if (this.getVehicle() instanceof LivingEntity host)
-            this.leavePerch(host);
+        if (this.isPerched())
+            this.leavePerch();
 
         var face = this.getRestingFace();
 
@@ -375,15 +375,13 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 this.setOnGround(this.getClimbingSide() == Direction.DOWN);
                 this.resetFallDistance();
             }
-        } else if (this.isPerched())
-            this.setDeltaMovement(Vec3.ZERO);
-        else
+        } else
             super.travel(input);
     }
 
     @Override
     public boolean isPushable() {
-        return !this.isResting() && !this.isPerched() && super.isPushable();
+        return !this.isResting() && super.isPushable();
     }
 
     @Override

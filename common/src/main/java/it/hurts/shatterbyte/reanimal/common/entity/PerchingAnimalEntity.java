@@ -6,6 +6,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -17,12 +19,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
 
 public abstract class PerchingAnimalEntity extends Animal {
     public static final float MAX_PERCH_TILT = 45F;
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> PERCH_HOST = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> PERCH_SEED = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> PERCH_OFFSET = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
     private static final double MAX_PERCH_SPEED = 0.3D;
@@ -31,6 +39,7 @@ public abstract class PerchingAnimalEntity extends Animal {
 
     private int perchCooldown;
     private int perchTicks;
+    private boolean restoreRidingPerch;
 
     protected PerchingAnimalEntity(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -40,6 +49,7 @@ public abstract class PerchingAnimalEntity extends Animal {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
+        builder.define(PERCH_HOST, Optional.empty());
         builder.define(PERCH_SEED, 0);
         builder.define(PERCH_OFFSET, new Vector3f());
     }
@@ -49,17 +59,19 @@ public abstract class PerchingAnimalEntity extends Animal {
     }
 
     public boolean isPerched() {
-        return this.getVehicle() instanceof LivingEntity;
+        return this.getEntityData().get(PERCH_HOST).isPresent();
     }
 
-    @Override
-    public boolean canControlVehicle() {
-        return false;
+    @Nullable
+    public LivingEntity getPerchHost() {
+        var host = this.getEntityData().get(PERCH_HOST).orElse(null);
+
+        return host != null && this.level().getEntity(host.getUUID()) instanceof LivingEntity living ? living : null;
     }
 
     public boolean canPerch() {
-        return !this.isBaby() && !this.isPassenger() && !this.isVehicle() && this.hurtTime == 0
-                && !this.isInWater() && !this.isInLove() && this.perchCooldown == 0;
+        return !this.isBaby() && !this.isPerched() && !this.isPassenger() && !this.isVehicle() && this.hurtTime == 0
+                && !this.isInWater() && !this.isInLove() && this.perchCooldown == 0 && getPerchedAnimals(this).isEmpty();
     }
 
     public boolean canPerchOn(LivingEntity host) {
@@ -67,11 +79,22 @@ public abstract class PerchingAnimalEntity extends Animal {
     }
 
     public static boolean isPerchOccupied(LivingEntity host) {
-        return host.getPassengers().stream().anyMatch(passenger -> passenger instanceof PerchingAnimalEntity || passenger instanceof HedgehogEntity);
+        return host.hasPassenger(passenger -> passenger instanceof HedgehogEntity) || !getPerchedAnimals(host).isEmpty();
+    }
+
+    public static List<PerchingAnimalEntity> getPerchedAnimals(LivingEntity host) {
+        return host.level().getEntitiesOfClass(PerchingAnimalEntity.class, getPerchBounds(host), animal -> animal.getPerchHost() == host);
+    }
+
+    private static AABB getPerchBounds(LivingEntity host) {
+        var horizontalMargin = host.getBbWidth() * (Mth.SQRT_OF_TWO - 1D) * 0.5D + MAX_PERCH_SPEED;
+
+        return host.getBoundingBox().inflate(horizontalMargin, host.getBbHeight(), horizontalMargin);
     }
 
     protected boolean canStayPerched(LivingEntity host) {
         return (host instanceof Mob || host instanceof Player) && !host.isSpectator() && !host.isPassenger()
+                && !(host instanceof PerchingAnimalEntity animal && animal.isPerched())
                 && host.getBbWidth() > this.getBbWidth() && host.getBbHeight() > this.getBbHeight()
                 && host.isAlive() && !host.isInWater() && !host.isOnFire() && !(host instanceof Mob mob && mob.getTarget() != null)
                 && host.hurtTime == 0 && !host.isSwinging() && !this.isTooRestlessToPerchOn(host)
@@ -79,13 +102,16 @@ public abstract class PerchingAnimalEntity extends Animal {
     }
 
     public Vec3 getPerchPosition(LivingEntity host) {
-        var offset = this.getVehicle() == host ? this.getEntityData().get(PERCH_OFFSET) : this.findPerchOffset(host);
+        var offset = this.getPerchHost() == host ? this.getEntityData().get(PERCH_OFFSET) : this.findPerchOffset(host);
 
         return new Vec3(host.getX(), host.getBoundingBox().maxY, host.getZ()).add(
                 new Vec3(offset.x(), 0D, offset.z()).yRot(-host.yBodyRot * Mth.DEG_TO_RAD));
     }
 
     public void perchOn(LivingEntity host) {
+        if (!this.canPerch())
+            return;
+
         var offset = this.findPerchOffset(host);
 
         if (offset == null)
@@ -94,15 +120,14 @@ public abstract class PerchingAnimalEntity extends Animal {
         this.getEntityData().set(PERCH_SEED, this.random.nextInt());
         this.getEntityData().set(PERCH_OFFSET, offset);
 
-        if (this.startRiding(host, true, true)) {
-            this.perchTicks = 400 + this.random.nextInt(400);
-            this.getNavigation().stop();
-            this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-            this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
-            this.getBrain().eraseMemory(MemoryModuleType.PATH);
-            this.setDeltaMovement(Vec3.ZERO);
-            this.setPos(this.getPerchPosition(host));
-        }
+        this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
+        this.perchTicks = 400 + this.random.nextInt(400);
+        this.getNavigation().stop();
+        this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+        this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+        this.getBrain().eraseMemory(MemoryModuleType.PATH);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(this.getPerchPosition(host));
     }
 
     public abstract float getPerchFootSpan();
@@ -114,6 +139,7 @@ public abstract class PerchingAnimalEntity extends Animal {
         var width = this.getBbWidth();
         var columns = Mth.floor((host.getBbWidth() - this.getPerchFootSpan() * this.getScale()) / width) + 1;
         var count = columns * columns;
+        var perchedAnimals = getPerchedAnimals(host);
 
         for (var i = 0; i < count; i++) {
             var index = (Math.floorMod(this.getPerchSeed(), count) + i) % count;
@@ -121,15 +147,14 @@ public abstract class PerchingAnimalEntity extends Animal {
             var z = (index / columns - (columns - 1) * 0.5F) * width;
             var occupied = false;
 
-            for (var passenger : host.getPassengers()) {
-                if (passenger instanceof PerchingAnimalEntity perched) {
-                    var offset = perched.getEntityData().get(PERCH_OFFSET);
-                    var spacing = (width + perched.getBbWidth()) * 0.5F;
+            for (var perched : perchedAnimals) {
+                var offset = perched.getEntityData().get(PERCH_OFFSET);
+                var spacing = (width + perched.getBbWidth()) * 0.5F;
 
-                    if (Math.abs(x - offset.x()) < spacing && Math.abs(z - offset.z()) < spacing) {
-                        occupied = true;
-                        break;
-                    }
+                if (Math.abs(x - offset.x()) < spacing && Math.abs(z - offset.z()) < spacing) {
+                    occupied = true;
+
+                    break;
                 }
             }
 
@@ -161,21 +186,30 @@ public abstract class PerchingAnimalEntity extends Animal {
     public void tick() {
         super.tick();
 
-        if (this.level().isClientSide())
-            return;
-
-        if (this.perchCooldown > 0)
+        if (!this.level().isClientSide() && this.perchCooldown > 0)
             --this.perchCooldown;
 
-        if (this.getVehicle() instanceof LivingEntity host && (!this.canStayPerched(host) || --this.perchTicks <= 0))
-            this.leavePerch(host);
-    }
+        if (this.restoreRidingPerch) {
+            this.restoreRidingPerch = false;
 
-    @Override
-    public void rideTick() {
-        super.rideTick();
+            if (this.getVehicle() instanceof LivingEntity host) {
+                this.removeVehicle();
+                this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
 
-        if (this.getVehicle() instanceof LivingEntity host) {
+                this.perchTicks = 400 + this.random.nextInt(400);
+            }
+        }
+
+        if (!this.isPerched())
+            return;
+
+        var host = this.getPerchHost();
+        if (!this.level().isClientSide() && (host == null || !this.canStayPerched(host) || --this.perchTicks <= 0
+                || !getPerchBounds(host).intersects(this.getBoundingBox()))) {
+            this.leavePerch();
+        } else if (host != null) {
+            this.setDeltaMovement(Vec3.ZERO);
+            this.resetFallDistance();
             this.setPos(this.getPerchPosition(host));
             this.setYRot(host.yBodyRot);
             this.yBodyRot = this.getYRot();
@@ -184,13 +218,11 @@ public abstract class PerchingAnimalEntity extends Animal {
         }
     }
 
-    protected void leavePerch(LivingEntity host) {
-        var position = this.getPerchPosition(host);
-        var away = Vec3.directionFromRotation(0F, host.yBodyRot + (this.random.nextBoolean() ? 90F : -90F));
-        var target = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(position.add(away.scale(6D))));
+    protected void leavePerch() {
+        var away = Vec3.directionFromRotation(0F, this.yBodyRot + (this.random.nextBoolean() ? 90F : -90F));
+        var target = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(this.position().add(away.scale(6D))));
 
-        this.removeVehicle();
-        this.setPos(position);
+        this.getEntityData().set(PERCH_HOST, Optional.empty());
         this.delayPerching();
         this.setDeltaMovement(Vec3.ZERO);
         this.getNavigation().moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, 1D);
@@ -201,24 +233,35 @@ public abstract class PerchingAnimalEntity extends Animal {
     protected abstract void onPerchTakeoff();
 
     @Override
-    public boolean shouldBeSaved() {
-        if (this.getVehicle() instanceof Player) {
-            var reason = this.getRemovalReason();
+    public boolean startRiding(Entity vehicle, boolean force, boolean sendEventAndTriggers) {
+        if (!super.startRiding(vehicle, force, sendEventAndTriggers))
+            return false;
 
-            return reason == null || reason.shouldSave();
+        if (!this.level().isClientSide() && this.isPerched()) {
+            this.getEntityData().set(PERCH_HOST, Optional.empty());
+
+            this.delayPerching();
         }
-
-        return super.shouldBeSaved();
+        return true;
     }
 
     @Override
-    public boolean save(ValueOutput output) {
-        return this.getVehicle() instanceof Player ? super.saveAsPassenger(output) : super.save(output);
+    public void travel(Vec3 input) {
+        if (this.isPerched())
+            this.setDeltaMovement(Vec3.ZERO);
+        else
+            super.travel(input);
     }
 
     @Override
-    public boolean saveAsPassenger(ValueOutput output) {
-        return !(this.getVehicle() instanceof Player) && super.saveAsPassenger(output);
+    public boolean isPushable() {
+        return !this.isPerched() && super.isPushable();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!this.isPerched())
+            super.pushEntities();
     }
 
     @Override
@@ -226,8 +269,15 @@ public abstract class PerchingAnimalEntity extends Animal {
         super.addAdditionalSaveData(output);
 
         output.putInt("perch_seed", this.getPerchSeed());
-        var offset = this.getEntityData().get(PERCH_OFFSET);
-        output.store("perch_offset", Vec3.CODEC, new Vec3(offset.x(), offset.y(), offset.z()));
+        this.getEntityData().get(PERCH_HOST).ifPresent(host -> {
+            host.store(output, "perch_host");
+
+            output.putInt("perch_ticks", this.perchTicks);
+
+            var offset = this.getEntityData().get(PERCH_OFFSET);
+
+            output.store("perch_offset", Vec3.CODEC, new Vec3(offset.x(), offset.y(), offset.z()));
+        });
     }
 
     @Override
@@ -235,9 +285,13 @@ public abstract class PerchingAnimalEntity extends Animal {
         super.readAdditionalSaveData(input);
 
         this.getEntityData().set(PERCH_SEED, input.getIntOr("perch_seed", 0));
-        input.read("perch_offset", Vec3.CODEC).ifPresent(offset -> this.getEntityData().set(PERCH_OFFSET,
-                new Vector3f((float) offset.x, (float) offset.y, (float) offset.z)));
+        this.getEntityData().set(PERCH_HOST, input.read("perch_host", EntityReference.<LivingEntity>codec()));
+        this.perchTicks = input.getIntOr("perch_ticks", 0);
 
-        this.perchTicks = 400 + this.random.nextInt(400);
+        var offset = input.read("perch_offset", Vec3.CODEC);
+
+        offset.ifPresent(pos -> this.getEntityData().set(PERCH_OFFSET, new Vector3f((float) pos.x, (float) pos.y, (float) pos.z)));
+
+        this.restoreRidingPerch = !this.isPerched() && offset.isPresent() && (this.getPerchSeed() != 0 || !offset.get().equals(Vec3.ZERO));
     }
 }
