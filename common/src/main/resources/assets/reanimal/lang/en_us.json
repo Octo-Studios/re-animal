@@ -143,7 +143,6 @@
   "item.minecraft.potion.effect.strong_cramps": "Potion of Cramps",
   "item.minecraft.potion.effect.glowing": "Potion of Glowing",
   "item.minecraft.potion.effect.long_glowing": "Potion of Glowing",
-  "item.minecraft.potion.effect.strong_glowing": "Potion of Glowing",
 
   "item.minecraft.splash_potion.effect.quill": "Splash Potion of Quills",
   "item.minecraft.splash_potion.effect.long_quill": "Splash Potion of Quills",
@@ -153,7 +152,6 @@
   "item.minecraft.splash_potion.effect.strong_cramps": "Splash Potion of Cramps",
   "item.minecraft.splash_potion.effect.glowing": "Splash Potion of Glowing",
   "item.minecraft.splash_potion.effect.long_glowing": "Splash Potion of Glowing",
-  "item.minecraft.splash_potion.effect.strong_glowing": "Splash Potion of Glowing",
 
   "item.minecraft.lingering_potion.effect.quill": "Lingering Potion of Quills",
   "item.minecraft.lingering_potion.effect.long_quill": "Lingering Potion of Quills",
@@ -163,7 +161,6 @@
   "item.minecraft.lingering_potion.effect.strong_cramps": "Lingering Potion of Cramps",
   "item.minecraft.lingering_potion.effect.glowing": "Lingering Potion of Glowing",
   "item.minecraft.lingering_potion.effect.long_glowing": "Lingering Potion of Glowing",
-  "item.minecraft.lingering_potion.effect.strong_glowing": "Lingering Potion of Glowing",
 
   "item.minecraft.tipped_arrow.effect.quill": "Arrow of Quills",
   "item.minecraft.tipped_arrow.effect.long_quill": "Arrow of Quills",
@@ -173,7 +170,6 @@
   "item.minecraft.tipped_arrow.effect.strong_cramps": "Arrow of Cramps",
   "item.minecraft.tipped_arrow.effect.glowing": "Arrow of Glowing",
   "item.minecraft.tipped_arrow.effect.long_glowing": "Arrow of Glowing",
-  "item.minecraft.tipped_arrow.effect.strong_glowing": "Arrow of Glowing",
 
   "block.reanimal.quill_platform": "Quill Platform",
 

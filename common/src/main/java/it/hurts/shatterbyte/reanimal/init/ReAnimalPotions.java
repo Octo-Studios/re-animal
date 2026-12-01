@@ -18,7 +18,6 @@ public class ReAnimalPotions {
     public static Holder<Potion> STRONG_CRAMPS;
     public static Holder<Potion> GLOWING;
     public static Holder<Potion> LONG_GLOWING;
-    public static Holder<Potion> STRONG_GLOWING;
 
     public static void init() {
         QUILL = register("quill", new Potion("quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 270)));
@@ -29,7 +28,6 @@ public class ReAnimalPotions {
         STRONG_CRAMPS = register("strong_cramps", new Potion("strong_cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 90, 1)));
         GLOWING = register("glowing", new Potion("glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 180)));
         LONG_GLOWING = register("long_glowing", new Potion("long_glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 480)));
-        STRONG_GLOWING = register("strong_glowing", new Potion("strong_glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 90, 1)));
     }
 
     private static Holder<Potion> register(String id, Potion potion) {
