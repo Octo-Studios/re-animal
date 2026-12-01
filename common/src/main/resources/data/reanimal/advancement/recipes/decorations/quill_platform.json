@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_quill": {
+      "conditions": {
+        "items": [
+          {
+            "items": "reanimal:quill"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "reanimal:quill_platform"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_quill"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "reanimal:quill_platform"
+    ]
+  }
+}

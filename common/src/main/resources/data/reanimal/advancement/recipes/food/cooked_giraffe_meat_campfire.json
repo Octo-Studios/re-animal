@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_raw_giraffe_meat": {
+      "conditions": {
+        "items": [
+          {
+            "items": "reanimal:raw_giraffe_meat"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "reanimal:cooked_giraffe_meat_campfire"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_raw_giraffe_meat"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "reanimal:cooked_giraffe_meat_campfire"
+    ]
+  }
+}
