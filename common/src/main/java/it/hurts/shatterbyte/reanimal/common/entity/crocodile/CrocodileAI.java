@@ -479,65 +479,66 @@ public class CrocodileAI {
 
     public static class CrocodileMoveToEnvironmentTarget extends Behavior<CrocodileEntity> {
         private final float speed;
+        private WalkTarget walkTarget;
+        private long nextSearchTick;
 
         public CrocodileMoveToEnvironmentTarget(float speed) {
-            super(ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED));
+            super(ImmutableMap.of(
+                    MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
+                    MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
+                    MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
+                    MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT
+            ));
 
             this.speed = speed;
         }
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, CrocodileEntity crocodile) {
-            return crocodile.hasEnvironmentTarget()
-                    && !crocodile.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+            if (crocodile.isBaby() || !crocodile.hasEgg() || level.getGameTime() < this.nextSearchTick)
+                return false;
+
+            this.nextSearchTick = level.getGameTime() + 200;
+
+            var target = crocodile.findEggLayTarget(level);
+
+            if (target == null)
+                return false;
+
+            crocodile.setEnvironmentTarget(target);
+
+            return true;
         }
 
         @Override
         protected void start(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
-            var target = crocodile.getEnvironmentTarget();
+            this.walkTarget = new WalkTarget(crocodile.getEnvironmentTarget(), this.speed, 0);
 
-            if (target == null)
-                return;
-
-            crocodile.getBrain().setMemory(
-                    MemoryModuleType.WALK_TARGET,
-                    new WalkTarget(target, this.speed, 0)
-            );
+            crocodile.getBrain().setMemory(MemoryModuleType.WALK_TARGET, this.walkTarget);
         }
 
         @Override
         protected boolean canStillUse(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
-            if (!crocodile.hasEnvironmentTarget())
-                return false;
+            var brain = crocodile.getBrain();
+            var target = crocodile.getEnvironmentTarget();
 
-            if (crocodile.isAtEnvironmentTarget())
-                return false;
-
-            return !crocodile.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+            return target != null && crocodile.canLayEggAt(level, target) && brain.isActive(Activity.IDLE)
+                    && brain.isMemoryValue(MemoryModuleType.WALK_TARGET, this.walkTarget);
         }
 
         @Override
-        protected void tick(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
-            var target = crocodile.getEnvironmentTarget();
-
-            if (target == null)
-                return;
-
-            crocodile.getBrain().setMemory(
-                    MemoryModuleType.WALK_TARGET,
-                    new WalkTarget(target, this.speed, 0)
-            );
-
-            if (crocodile.isAtEnvironmentTarget())
-                crocodile.clearEnvironmentTarget();
+        protected boolean timedOut(long gameTime) {
+            return false;
         }
 
         @Override
         protected void stop(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
-            if (crocodile.isAtEnvironmentTarget())
-                crocodile.clearEnvironmentTarget();
+            crocodile.clearEnvironmentTarget();
 
-            crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+            var brain = crocodile.getBrain();
+
+            if (brain.isMemoryValue(MemoryModuleType.WALK_TARGET, this.walkTarget))
+                brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         }
     }
 

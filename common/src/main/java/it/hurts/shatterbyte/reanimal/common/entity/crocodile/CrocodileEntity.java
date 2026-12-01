@@ -40,10 +40,10 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -56,6 +56,7 @@ import com.geckolib.util.GeckoLibUtil;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.Optional;
 
 public class CrocodileEntity extends Animal implements GeoEntity {
@@ -427,10 +428,8 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     public boolean isAtEnvironmentTarget() {
-        if (this.environmentTarget == null)
-            return false;
-
-        return this.blockPosition().closerThan(this.environmentTarget, 2F);
+        return this.environmentTarget != null && this.environmentTarget.getY() == this.getOnPos().getY() + 1
+                && this.getBoundingBox().intersects(new AABB(this.environmentTarget));
     }
 
     @Override
@@ -730,66 +729,46 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     private void tickEggLaying() {
-        if (this.isBaby())
-            return;
-
-        if (!this.hasEgg())
+        if (this.isBaby() || !this.hasEgg() || !this.onGround())
             return;
 
         var level = (ServerLevel) this.level();
-        var pos = this.blockPosition();
+        var pos = this.isAtEnvironmentTarget() ? this.environmentTarget : this.blockPosition().atY(this.getOnPos().getY() + 1);
 
         if (this.canLayEggAt(level, pos)) {
             this.layEgg(level, pos);
             this.setHasEgg(false);
-        } else if (this.tickCount % 200 == 0 && !this.hasEnvironmentTarget()) {
-            var target = this.findEggLayTarget(level);
-            if (target != null)
-                this.setEnvironmentTarget(target);
+            this.clearEnvironmentTarget();
         }
     }
 
-    private boolean canLayEggAt(ServerLevel level, BlockPos pos) {
-        BlockPos groundPos = pos.below();
-        BlockState groundState = level.getBlockState(groundPos);
-        
-        boolean isValidGround = groundState.is(BlockTags.SAND) || groundState.is(Blocks.MUD);
-        boolean isSpaceClear = level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty();
-        
-        return isValidGround && isSpaceClear;
+    boolean canLayEggAt(ServerLevel level, BlockPos pos) {
+        var ground = level.getBlockState(pos.below());
+
+        return (ground.is(BlockTags.SAND) || ground.is(Blocks.MUD)) && level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty();
     }
 
     @Nullable
-    private BlockPos findEggLayTarget(ServerLevel level) {
+    BlockPos findEggLayTarget(ServerLevel level) {
         var origin = this.blockPosition();
         var random = this.getRandom();
+        var targets = new HashSet<BlockPos>();
 
-        for (int i = 0; i < 40; i++) {
-            var dx = random.nextInt(17) - 8;
-            var dz = random.nextInt(17) - 8;
+        for (var i = 0; i < 40; i++) {
+            var column = origin.offset(random.nextInt(17) - 8, 0, random.nextInt(17) - 8);
 
-            var x = origin.getX() + dx;
-            var z = origin.getZ() + dz;
-            
-            var topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-
-            if (topY <= level.getMinY())
+            if (!level.hasChunkAt(column))
                 continue;
 
-            var eggPos = new BlockPos(x, topY, z);
-            var ground = eggPos.below();
-            BlockState stateBelow = level.getBlockState(ground);
+            var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
 
-            if (!stateBelow.is(BlockTags.SAND) && !stateBelow.is(Blocks.MUD))
-                continue;
-
-            if (!level.getBlockState(eggPos).isAir() || !level.getFluidState(eggPos).isEmpty())
-                continue;
-
-            return eggPos;
+            if (this.canLayEggAt(level, pos))
+                targets.add(pos);
         }
 
-        return null;
+        var path = this.getNavigation().createPath(targets, 0);
+
+        return path != null && path.canReach() ? path.getTarget() : null;
     }
 
     private void layEgg(ServerLevel level, BlockPos pos) {
