@@ -239,9 +239,11 @@ public class PenguinAI {
                 if (penguin.distanceToSqr(item) > 1.5D * 1.5D)
                     return;
 
-                item.getItem().shrink(1);
+                var stack = item.getItem();
 
-                if (item.getItem().isEmpty())
+                if (stack.getCount() > 1)
+                    item.setItem(stack.copyWithCount(stack.getCount() - 1));
+                else
                     item.discard();
 
                 penguin.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);

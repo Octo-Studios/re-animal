@@ -473,9 +473,9 @@ public class VultureAI {
                 var stack = targetItem.getItem();
 
                 if (!stack.isEmpty() && stack.is(ReAnimalTags.Items.VULTURE_FOOD)) {
-                    stack.shrink(1);
-
-                    if (stack.isEmpty())
+                    if (stack.getCount() > 1)
+                        targetItem.setItem(stack.copyWithCount(stack.getCount() - 1));
+                    else
                         targetItem.discard();
                 }
 
