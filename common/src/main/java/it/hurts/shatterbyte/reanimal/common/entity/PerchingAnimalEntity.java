@@ -22,6 +22,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 public abstract class PerchingAnimalEntity extends Animal {
+    public static final float MAX_PERCH_TILT = 45F;
     private static final EntityDataAccessor<Integer> PERCH_SEED = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> PERCH_OFFSET = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
     private static final double MAX_PERCH_SPEED = 0.3D;
@@ -146,7 +147,9 @@ public abstract class PerchingAnimalEntity extends Animal {
     private boolean isTooRestlessToPerchOn(LivingEntity host) {
         var movement = host.position().subtract(host.xo, host.yo, host.zo);
 
-        return host.isSprinting() || movement.horizontalDistanceSqr() > MAX_PERCH_SPEED * MAX_PERCH_SPEED
+        return host.isSprinting() || host.isSleeping() || host.isFallFlying() || host.isVisuallySwimming() || host.isAutoSpinAttack()
+                || Math.abs(host.getXRot()) > MAX_PERCH_TILT
+                || movement.horizontalDistanceSqr() > MAX_PERCH_SPEED * MAX_PERCH_SPEED
                 || host.getKnownMovement().horizontalDistanceSqr() > MAX_PERCH_SPEED * MAX_PERCH_SPEED
                 || Math.abs(movement.y) > MAX_PERCH_VERTICAL_SPEED
                 || Math.abs(host.getKnownMovement().y) > MAX_PERCH_VERTICAL_SPEED
@@ -181,7 +184,7 @@ public abstract class PerchingAnimalEntity extends Animal {
         }
     }
 
-    public void leavePerch(LivingEntity host) {
+    protected void leavePerch(LivingEntity host) {
         var position = this.getPerchPosition(host);
         var away = Vec3.directionFromRotation(0F, host.yBodyRot + (this.random.nextBoolean() ? 90F : -90F));
         var target = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(position.add(away.scale(6D))));
