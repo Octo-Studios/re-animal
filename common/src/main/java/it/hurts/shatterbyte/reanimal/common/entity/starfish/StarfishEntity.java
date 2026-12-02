@@ -9,7 +9,7 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
-import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
+import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -56,7 +56,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber, Bucketable {
+public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
     private static final RawAnimation WOBBLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
 
@@ -111,10 +111,12 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
         return new StarfishNavigation(this, level);
     }
 
+    @Override
     public boolean isEating() {
         return this.eating;
     }
 
+    @Override
     public void setEating(boolean eating) {
         this.eating = eating;
     }

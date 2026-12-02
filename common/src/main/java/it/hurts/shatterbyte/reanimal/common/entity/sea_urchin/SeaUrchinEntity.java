@@ -7,7 +7,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
-import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
+import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
@@ -50,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 
-public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber, Bucketable {
+public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.sea_urchin.idle");
     private static final RawAnimation WOBBLE = RawAnimation.begin().thenLoop("animation.sea_urchin.wobbling");
 
@@ -152,12 +152,19 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
         builder.define(ROLL_ROTATION, new Quaternionf());
     }
 
+    @Override
     public boolean isEating() {
         return this.entityData.get(EATING);
     }
 
+    @Override
     public void setEating(boolean eating) {
         this.entityData.set(EATING, eating);
+    }
+
+    @Override
+    public boolean canEatBlocks() {
+        return !this.isRolling();
     }
 
     public boolean isRolling() {
