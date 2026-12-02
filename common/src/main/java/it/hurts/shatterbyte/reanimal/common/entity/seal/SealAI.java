@@ -5,7 +5,6 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -28,19 +27,17 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class SealAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super SealEntity>>> SENSOR_TYPES = ImmutableList.of(
             SensorType.NEAREST_LIVING_ENTITIES,
             SensorType.HURT_BY,
-            ReAnimalSensorTypes.SEAL_TEMPTATIONS,
+            SensorType.FOOD_TEMPTATIONS,
             SensorType.NEAREST_ADULT
     );
 
@@ -176,10 +173,6 @@ public class SealAI {
 
         if (!previousActivity.equals(brain.getActiveNonCoreActivity()))
             ((Brain<SealEntity>) brain).stopAll((ServerLevel) entity.level(), entity);
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.SEAL_FOOD);
     }
 
     private static BlockPos findWater(ServerLevel level, SealEntity seal, BlockPos origin) {

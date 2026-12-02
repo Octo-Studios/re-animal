@@ -5,8 +5,6 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
@@ -17,16 +15,14 @@ import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class MeerkatAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super MeerkatEntity>>> SENSOR_TYPES = ImmutableList.of(
             SensorType.NEAREST_LIVING_ENTITIES,
             SensorType.HURT_BY,
-            ReAnimalSensorTypes.MEERKAT_TEMPTATIONS,
+            SensorType.FOOD_TEMPTATIONS,
             SensorType.NEAREST_ADULT
     );
 
@@ -124,9 +120,5 @@ public class MeerkatAI {
 
     public static void updateActivity(MeerkatEntity entity) {
         entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.IDLE));
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.MEERKAT_FOOD);
     }
 }

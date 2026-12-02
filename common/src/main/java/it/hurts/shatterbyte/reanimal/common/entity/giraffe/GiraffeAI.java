@@ -5,7 +5,6 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.Path;
@@ -33,13 +31,12 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class GiraffeAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super GiraffeEntity>>> SENSOR_TYPES = ImmutableList.of(
             SensorType.NEAREST_LIVING_ENTITIES,
             SensorType.HURT_BY,
-            ReAnimalSensorTypes.GIRAFFE_TEMPTATIONS,
+            SensorType.FOOD_TEMPTATIONS,
             SensorType.NEAREST_ADULT
     );
 
@@ -141,10 +138,6 @@ public class GiraffeAI {
 
     public static void updateActivity(GiraffeEntity entity) {
         entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, entity.eatingLeaves ? Activity.WORK : Activity.IDLE));
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.GIRAFFE_FOOD);
     }
 
     public static class EatLeavesBehavior extends Behavior<GiraffeEntity> {

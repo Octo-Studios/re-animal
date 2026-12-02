@@ -6,7 +6,6 @@ import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.SeekShallowWater;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -30,7 +29,6 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.ai.util.RandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
@@ -38,13 +36,12 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class HippopotamusAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super HippopotamusEntity>>> SENSOR_TYPES = ImmutableList.of(
             SensorType.NEAREST_LIVING_ENTITIES,
             SensorType.HURT_BY,
-            ReAnimalSensorTypes.HIPPOPOTAMUS_TEMPTATIONS,
+            SensorType.FOOD_TEMPTATIONS,
             SensorType.NEAREST_ADULT,
             SensorType.NEAREST_PLAYERS
     );
@@ -180,10 +177,6 @@ public class HippopotamusAI {
     private static boolean needsAir(HippopotamusEntity entity) {
         return entity.getAirSupply() < entity.getMaxAirSupply() / 3
                 || entity.getBrain().isActive(Activity.REST) && entity.getAirSupply() < entity.getMaxAirSupply();
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.HIPPOPOTAMUS_FOOD);
     }
 
     private static Optional<LivingEntity> getAttackTarget(HippopotamusEntity entity) {

@@ -6,8 +6,6 @@ import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
@@ -20,17 +18,15 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class PigeonAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super PigeonEntity>>> SENSOR_TYPES = ImmutableList.of(
             SensorType.NEAREST_LIVING_ENTITIES,
             SensorType.HURT_BY,
-            ReAnimalSensorTypes.PIGEON_TEMPTATIONS,
+            SensorType.FOOD_TEMPTATIONS,
             SensorType.NEAREST_ADULT
     );
 
@@ -125,9 +121,5 @@ public class PigeonAI {
 
     public static void updateActivity(PigeonEntity entity) {
         entity.getBrain().setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, entity.isScared() ? Activity.AVOID : Activity.IDLE));
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.PIGEON_FOOD);
     }
 }

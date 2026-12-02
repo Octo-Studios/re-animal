@@ -29,17 +29,15 @@ import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 
 public class HedgehogAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super HedgehogEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY, ReAnimalSensorTypes.HEDGEHOG_TEMPTATIONS, SensorType.NEAREST_ADULT, ReAnimalSensorTypes.HEDGEHOG_SCARE_DETECTED
+            SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY, SensorType.FOOD_TEMPTATIONS, SensorType.NEAREST_ADULT, ReAnimalSensorTypes.HEDGEHOG_SCARE_DETECTED
     );
 
     private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
@@ -203,10 +201,6 @@ public class HedgehogAI {
         return entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .flatMap(visible -> visible.findClosest(target -> target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY)
                         && Sensor.isEntityAttackable(level, entity, target)));
-    }
-
-    public static Predicate<ItemStack> getTemptations() {
-        return stack -> stack.is(ReAnimalTags.Items.HEDGEHOG_FOOD);
     }
 
     public static class HedgehogDigging extends Behavior<HedgehogEntity> {
