@@ -143,7 +143,7 @@ public class SealAI {
                 : ImmutableList.of(Activity.PANIC, Activity.IDLE));
 
         if (!previousActivity.equals(brain.getActiveNonCoreActivity()))
-            ((Brain<SealEntity>) brain).stopAll((ServerLevel) entity.level(), entity);
+            brain.stopAll((ServerLevel) entity.level(), entity);
     }
 
     private static BlockPos findWater(ServerLevel level, SealEntity seal, BlockPos origin) {

@@ -133,7 +133,7 @@ public class HippopotamusAI {
     }
 
     public static void updateActivity(HippopotamusEntity entity) {
-        var brain = (Brain<HippopotamusEntity>) entity.getBrain();
+        var brain = entity.getBrain();
         var needsAir = needsAir(entity);
 
         if (needsAir != brain.isActive(Activity.REST))

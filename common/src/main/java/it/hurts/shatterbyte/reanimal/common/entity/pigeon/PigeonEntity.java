@@ -172,7 +172,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         if (!this.isPerched()) {
             PigeonAI.updateActivity(this);
 
-            ((Brain<PigeonEntity>) this.getBrain()).tick(serverLevel, this);
+            this.getBrain().tick(serverLevel, this);
         }
 
         super.customServerAiStep(serverLevel);
@@ -295,7 +295,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
             return;
 
         if (!this.isScared() && !this.isPanicking())
-            ((Brain<PigeonEntity>) this.getBrain()).stopAll(level, this);
+            this.getBrain().stopAll(level, this);
 
         this.scare(100);
 
@@ -361,6 +361,12 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     @Override
     protected Brain<PigeonEntity> makeBrain(Brain.Packed packed) {
         return PigeonAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<PigeonEntity> getBrain() {
+        return (Brain<PigeonEntity>) super.getBrain();
     }
 
     @Override

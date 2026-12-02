@@ -87,7 +87,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
             this.tickScared(serverLevel);
 
         if (!this.isPerched()) {
-            ((Brain<DragonflyEntity>) this.getBrain()).tick(serverLevel, this);
+            this.getBrain().tick(serverLevel, this);
 
             DragonflyAI.updateActivity(this);
         }
@@ -119,6 +119,17 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     @Override
     protected Brain<DragonflyEntity> makeBrain(Brain.Packed packed) {
         return DragonflyAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<DragonflyEntity> getBrain() {
+        return (Brain<DragonflyEntity>) super.getBrain();
+    }
+
+    @Override
+    protected void stopBrainTasks(ServerLevel level) {
+        this.getBrain().stopAll(level, this);
     }
 
     @Override

@@ -132,7 +132,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
-        var brain = (Brain<HippopotamusEntity>) this.getBrain();
+        var brain = this.getBrain();
         var lastAttacker = this.getLastHurtByMob();
 
         if (lastAttacker != null && HippopotamusAI.isValidTarget(this, lastAttacker))
@@ -145,9 +145,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
             }
         });
 
-        var level = this.level();
-
-        ((Brain<HippopotamusEntity>) this.getBrain()).tick(serverLevel, this);
+        brain.tick(serverLevel, this);
 
         HippopotamusAI.updateActivity(this);
 
@@ -180,6 +178,12 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     @Override
     protected Brain<HippopotamusEntity> makeBrain(Brain.Packed packed) {
         return HippopotamusAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<HippopotamusEntity> getBrain() {
+        return (Brain<HippopotamusEntity>) super.getBrain();
     }
 
     @Override

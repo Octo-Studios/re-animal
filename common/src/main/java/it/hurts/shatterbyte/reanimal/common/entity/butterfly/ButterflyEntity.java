@@ -132,7 +132,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
             this.tickScared(serverLevel);
 
         if (!this.isPerched()) {
-            ((Brain<ButterflyEntity>) this.getBrain()).tick(serverLevel, this);
+            this.getBrain().tick(serverLevel, this);
 
             ButterflyAI.updateActivity(this);
         }
@@ -164,6 +164,17 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     @Override
     protected Brain<ButterflyEntity> makeBrain(Brain.Packed packed) {
         return ButterflyAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<ButterflyEntity> getBrain() {
+        return (Brain<ButterflyEntity>) super.getBrain();
+    }
+
+    @Override
+    protected void stopBrainTasks(ServerLevel level) {
+        this.getBrain().stopAll(level, this);
     }
 
     @Override

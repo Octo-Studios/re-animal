@@ -181,7 +181,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
         SealAI.updateActivity(this);
 
-        ((Brain<SealEntity>) this.getBrain()).tick(serverLevel, this);
+        this.getBrain().tick(serverLevel, this);
 
         super.customServerAiStep(serverLevel);
     }
@@ -290,6 +290,12 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     @Override
     protected Brain<SealEntity> makeBrain(Brain.Packed packed) {
         return SealAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<SealEntity> getBrain() {
+        return (Brain<SealEntity>) super.getBrain();
     }
 
     public boolean canRideAdult(SealEntity adult) {

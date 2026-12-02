@@ -13,7 +13,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -163,6 +162,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 && this.level().noCollision(this, this.getBoundingBox().expandTowards(target.subtract(this.position())));
     }
 
+    protected abstract void stopBrainTasks(ServerLevel level);
+
     protected boolean updateShelterNavigation(ServerLevel level) {
         var exposed = this.isExposedToPrecipitation();
 
@@ -171,15 +172,15 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         this.seekingShelter = exposed;
 
-        var brain = (Brain<FlyingInsectEntity>) this.getBrain();
-
-        brain.stopAll(level, this);
+        this.stopBrainTasks(level);
 
         this.stopResting();
 
         this.getNavigation().stop();
 
         this.getMoveControl().setWait();
+
+        var brain = this.getBrain();
 
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
