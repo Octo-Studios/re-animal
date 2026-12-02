@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -95,9 +96,13 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
         @Override
         protected void renderBone(RenderPassInfo renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
             var data = (BallRenderData) renderPassInfo.getGeckolibData(BALL);
-            var modelData = data.item().get(DataComponents.CUSTOM_MODEL_DATA);
-            var name = modelData == null ? null : modelData.getString(this.part);
-            var texture = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/" + (name == null ? BallItem.DEFAULT_MODEL_DATA.getString(this.part) : name) + ".png");
+            var modelData = data.item().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA);
+            var name = modelData.getString(this.part);
+
+            if (name == null || DyeColor.CODEC.byName(name) == null)
+                name = BallItem.DEFAULT_MODEL_DATA.getString(this.part);
+
+            var texture = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/" + name + ".png");
             var light = renderPassInfo.packedLight();
             var overlay = renderPassInfo.packedOverlay();
 
