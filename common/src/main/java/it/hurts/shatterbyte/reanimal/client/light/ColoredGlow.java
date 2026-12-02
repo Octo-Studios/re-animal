@@ -238,10 +238,14 @@ public final class ColoredGlow {
             markDirty(level, block);
         } else if ((!state.pos.equals(block) || state.rgb != rgb || state.range != source.range())
                 && (candidate.entity() instanceof Player || tick - state.lastDirty >= REDIRTY_DELAY)) {
-            markDirty(level, state.pos);
+            var moved = !state.pos.equals(block);
+
+            if (moved)
+                markDirty(level, state.pos);
+
             markDirty(level, block);
 
-            if (!state.pos.equals(block) || state.range != source.range()) {
+            if (moved || state.range != source.range()) {
                 state.reach = GlowReach.flood(level, block, source.range());
                 state.lastFlood = tick;
             }
