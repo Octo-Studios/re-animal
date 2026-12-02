@@ -330,14 +330,13 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     public void tick() {
         super.tick();
 
-        var level = this.level();
         var brightening = this.entityData.get(BRIGHTENING);
 
         this.previousGlowStrength = this.glowStrength;
         this.glowStrength = Mth.approach(this.glowStrength, brightening ? 1F : 0F,
                 brightening ? 1F / BRIGHTEN_TICKS : 1F / GLOW_FADE_TICKS);
 
-        if (level.isClientSide())
+        if (!(this.level() instanceof ServerLevel level))
             return;
 
         if (this.brightenTicks > 0 && --this.brightenTicks == 0)
@@ -352,7 +351,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
         if (!this.isBaby()) {
             for (var target : targets)
-                if (target.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 3F))
+                if (target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 3F))
                     target.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 200, 0));
         }
     }
@@ -366,7 +365,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker != null && attacker.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
+            if (attacker != null && attacker.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
                 attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 

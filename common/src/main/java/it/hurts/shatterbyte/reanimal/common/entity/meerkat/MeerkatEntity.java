@@ -30,7 +30,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -105,16 +104,10 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     public void aiStep() {
         super.aiStep();
 
-        var targetPlayer = this.findNearbyPlayer();
-
-        if (!this.level().isClientSide())
-            this.updateStandState(this.shouldStand());
+        if (this.level() instanceof ServerLevel level)
+            this.tickStanding(level);
 
         if (this.getStandState() != StandState.ON_ALL_FOURS) {
-            this.getNavigation().stop();
-
-            this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
             this.setJumping(false);
 
             this.zza = 0F;
@@ -122,13 +115,6 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
             if (this.onGround())
                 this.setDeltaMovement(0D, this.getDeltaMovement().y, 0D);
-
-            if (targetPlayer != null) {
-                this.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
-
-                this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
-            } else
-                this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
         }
     }
 
@@ -272,8 +258,26 @@ public class MeerkatEntity extends Animal implements GeoEntity {
         return true;
     }
 
-    private Player findNearbyPlayer() {
-        return this.level().getNearestPlayer(this, STAND_PLAYER_RADIUS);
+    private void tickStanding(ServerLevel level) {
+        this.updateStandState(this.shouldStand());
+
+        if (this.getStandState() == StandState.ON_ALL_FOURS)
+            return;
+
+        this.getNavigation().stop();
+
+        var brain = this.getBrain();
+
+        brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
+        var targetPlayer = level.getNearestPlayer(this, STAND_PLAYER_RADIUS);
+
+        if (targetPlayer != null) {
+            brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
+
+            this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
+        } else
+            brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
     }
 
     public StandState getStandState() {

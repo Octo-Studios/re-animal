@@ -223,9 +223,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     public void tick() {
         super.tick();
 
-        var level = this.level();
-
-        if (level.isClientSide())
+        if (!(this.level() instanceof ServerLevel level))
             return;
 
         if (this.getVehicle() instanceof Player player && player.isPassenger())
@@ -243,7 +241,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
                 if (target == owner)
                     continue;
 
-                var damaged = target.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), this.getState() == HedgehogState.SCARED ? 5 : 1);
+                var damaged = target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), this.getState() == HedgehogState.SCARED ? 5 : 1);
 
                 damagedSomeone = damagedSomeone || damaged && !target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY);
             }
@@ -318,7 +316,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
             if (attacker != null)
-                attacker.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), 1F);
+                attacker.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), 1F);
         }
 
         return result;
@@ -632,7 +630,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         if (!(target instanceof Player player))
             return false;
 
-        if (!(attacker instanceof Phantom phantom))
+        if (!(attacker instanceof Phantom phantom) || !(phantom.level() instanceof ServerLevel level))
             return false;
 
         if (!phantom.isAlive())
@@ -641,7 +639,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         if (getOnHead(player) == null)
             return false;
 
-        phantom.hurt(player.damageSources().thorns(player), 5F);
+        phantom.hurtServer(level, player.damageSources().thorns(player), 5F);
 
         return true;
     }

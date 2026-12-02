@@ -38,7 +38,6 @@ import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -238,18 +237,10 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     public void aiStep() {
         super.aiStep();
 
-        var targetPlayer = this.findNearbyPlayer();
-        var shouldStand = targetPlayer != null && this.onGround() && !((RedPandaNavigation) this.getNavigation()).isInTree()
-                && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
-
-        if (!this.level().isClientSide())
-            this.updateStandState(shouldStand);
+        if (this.level() instanceof ServerLevel level)
+            this.tickStanding(level);
 
         if (this.getStandState() != StandState.ON_ALL_FOURS) {
-            this.getNavigation().stop();
-
-            this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-
             this.setJumping(false);
 
             this.zza = 0F;
@@ -257,13 +248,6 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
             if (this.onGround())
                 this.setDeltaMovement(0D, this.getDeltaMovement().y, 0D);
-
-            if (targetPlayer != null) {
-                this.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
-
-                this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
-            } else
-                this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
         }
     }
 
@@ -381,8 +365,28 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
         this.setClimbingSide(Direction.from3DDataValue(tag.getIntOr("ClimbingSide", Direction.DOWN.get3DDataValue())), Vec3.ZERO);
     }
 
-    private Player findNearbyPlayer() {
-        return this.level().getNearestPlayer(this, STAND_PLAYER_RADIUS);
+    private void tickStanding(ServerLevel level) {
+        var targetPlayer = level.getNearestPlayer(this, STAND_PLAYER_RADIUS);
+        var shouldStand = targetPlayer != null && this.onGround() && !((RedPandaNavigation) this.getNavigation()).isInTree()
+                && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+
+        this.updateStandState(shouldStand);
+
+        if (this.getStandState() == StandState.ON_ALL_FOURS)
+            return;
+
+        this.getNavigation().stop();
+
+        var brain = this.getBrain();
+
+        brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
+        if (targetPlayer != null) {
+            brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
+
+            this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
+        } else
+            brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
     }
 
     public StandState getStandState() {

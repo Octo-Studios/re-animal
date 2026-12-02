@@ -160,9 +160,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
         this.surfaceRotation.slerp(this.getClimbingSide().getOpposite().getRotation(), 0.25F);
 
-        var level = this.level();
-
-        if (level.isClientSide())
+        if (!(this.level() instanceof ServerLevel level))
             return;
 
         if (!this.isBaby()) {
@@ -170,7 +168,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
                     candidate -> !(candidate instanceof StarfishEntity) && !(candidate instanceof SeaUrchinEntity));
 
             for (var target : targets)
-                if (target.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 5F))
+                if (target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 5F))
                     target.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 200, 0));
         }
     }
@@ -181,18 +179,18 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
         super.baseTick();
 
-        if (!this.isNoAi())
-            this.handleAirSupply(air);
+        if (this.level() instanceof ServerLevel level && !this.isNoAi())
+            this.handleAirSupply(level, air);
     }
 
-    protected void handleAirSupply(int airSupply) {
+    protected void handleAirSupply(ServerLevel level, int airSupply) {
         if (this.isAlive() && !this.isInWater()) {
             this.setAirSupply(airSupply - 1);
 
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
 
-                this.hurt(this.damageSources().dryOut(), 2F);
+                this.hurtServer(level, this.damageSources().dryOut(), 2F);
             }
         } else {
             this.setAirSupply(this.getMaxAirSupply());
@@ -214,7 +212,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
         if (result) {
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker != null && attacker.hurtOrSimulate(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 3F))
+            if (attacker != null && attacker.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 3F))
                 attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 

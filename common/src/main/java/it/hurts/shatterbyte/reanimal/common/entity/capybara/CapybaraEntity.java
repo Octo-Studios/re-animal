@@ -163,9 +163,11 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
             this.tickSitTransition();
 
         if (this.getSitState() != SitState.STANDING) {
-            this.getNavigation().stop();
+            if (!this.level().isClientSide()) {
+                this.getNavigation().stop();
 
-            this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+            }
 
             this.setJumping(false);
 

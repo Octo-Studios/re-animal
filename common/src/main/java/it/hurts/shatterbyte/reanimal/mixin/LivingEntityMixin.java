@@ -27,6 +27,6 @@ public abstract class LivingEntityMixin {
 
         original.call(target, level, source, damage);
 
-        QuillMobEffect.onLivingHurt(target, source, health - target.getHealth());
+        QuillMobEffect.onLivingHurt(level, target, source, health - target.getHealth());
     }
 }
