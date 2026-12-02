@@ -17,6 +17,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Unit;
 import net.minecraft.util.Util;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -39,6 +40,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.IntFunction;
 
 public class HippopotamusEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hippopotamus.idle");
@@ -121,7 +124,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     public void setLayState(LayState state) {
-        this.entityData.set(LAY_STATE, state.ordinal());
+        this.entityData.set(LAY_STATE, state.getId());
     }
 
     public void startAttackAnimation() {
@@ -221,7 +224,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
         super.defineSynchedData(builder);
 
         builder.define(ATTACKING, false);
-        builder.define(LAY_STATE, LayState.STANDING.ordinal());
+        builder.define(LAY_STATE, LayState.STANDING.getId());
     }
 
     @Override
@@ -377,15 +380,23 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     public enum LayState {
-        STANDING,
-        LAYING_DOWN,
-        LAYING,
-        GETTING_UP;
+        STANDING(0),
+        LAYING_DOWN(1),
+        LAYING(2),
+        GETTING_UP(3);
+
+        private static final IntFunction<LayState> BY_ID = ByIdMap.continuous(LayState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        LayState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
 
         public static LayState byId(int id) {
-            var states = LayState.values();
-
-            return id >= 0 && id < states.length ? states[id] : STANDING;
+            return BY_ID.apply(id);
         }
     }
 }

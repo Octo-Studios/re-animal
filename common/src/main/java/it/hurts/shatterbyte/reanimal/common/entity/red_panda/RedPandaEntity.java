@@ -23,6 +23,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -48,6 +49,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import java.util.function.IntFunction;
 
 public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber {
     private static final RawAnimation ADULT_IDLE = RawAnimation.begin().thenLoop("animation.red_panda.idle");
@@ -308,7 +311,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
-        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.ordinal());
+        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
         builder.define(CLIMBING_SIDE, Direction.DOWN);
         builder.define(CLIMBING_FACING, new Vector3f(0F, 0F, -1F));
     }
@@ -394,7 +397,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     public void setStandState(StandState state) {
-        this.entityData.set(STAND_STATE, state.ordinal());
+        this.entityData.set(STAND_STATE, state.getId());
     }
 
     private void updateStandState(boolean shouldStand) {
@@ -426,18 +429,23 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     public enum StandState {
-        ON_ALL_FOURS,
-        ASCENDING,
-        STANDING,
-        DESCENDING;
+        ON_ALL_FOURS(0),
+        ASCENDING(1),
+        STANDING(2),
+        DESCENDING(3);
+
+        private static final IntFunction<StandState> BY_ID = ByIdMap.continuous(StandState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        StandState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
 
         public static StandState byId(int id) {
-            var states = values();
-
-            if (id < 0 || id >= states.length)
-                return ON_ALL_FOURS;
-
-            return states[id];
+            return BY_ID.apply(id);
         }
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
+import java.util.function.IntFunction;
 
 public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRideableJumping {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ostrich.idle");
@@ -279,11 +281,11 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     private SitState getSitState() {
-        return SitState.values()[this.entityData.get(SIT_STATE)];
+        return SitState.byId(this.entityData.get(SIT_STATE));
     }
 
     private void setSitState(SitState state) {
-        this.entityData.set(SIT_STATE, state.ordinal());
+        this.entityData.set(SIT_STATE, state.getId());
     }
 
     @Override
@@ -498,7 +500,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         builder.define(SADDLED, false);
         builder.define(KICKING, false);
         builder.define(COURTING, false);
-        builder.define(SIT_STATE, SitState.STANDING.ordinal());
+        builder.define(SIT_STATE, SitState.STANDING.getId());
     }
 
     @Override
@@ -641,9 +643,23 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     private enum SitState {
-        STANDING,
-        SITTING_DOWN,
-        SITTING,
-        GETTING_UP
+        STANDING(0),
+        SITTING_DOWN(1),
+        SITTING(2),
+        GETTING_UP(3);
+
+        private static final IntFunction<SitState> BY_ID = ByIdMap.continuous(SitState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        SitState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
+
+        public static SitState byId(int id) {
+            return BY_ID.apply(id);
+        }
     }
 }

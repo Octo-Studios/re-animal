@@ -16,6 +16,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
@@ -36,6 +37,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.IntFunction;
 
 public class GiraffeEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.giraffe.idle");
@@ -97,7 +100,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     public void setGrazeState(GrazeState state) {
-        this.entityData.set(GRAZE_STATE, state.ordinal());
+        this.entityData.set(GRAZE_STATE, state.getId());
     }
 
     @Override
@@ -240,7 +243,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
-        builder.define(GRAZE_STATE, GrazeState.STANDING.ordinal());
+        builder.define(GRAZE_STATE, GrazeState.STANDING.getId());
         builder.define(KICKING, false);
     }
 
@@ -390,15 +393,23 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     public enum GrazeState {
-        STANDING,
-        GRAZING_DOWN,
-        GRAZING,
-        GETTING_UP;
+        STANDING(0),
+        GRAZING_DOWN(1),
+        GRAZING(2),
+        GETTING_UP(3);
+
+        private static final IntFunction<GrazeState> BY_ID = ByIdMap.continuous(GrazeState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        GrazeState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
 
         public static GrazeState byId(int id) {
-            var states = GrazeState.values();
-
-            return id >= 0 && id < states.length ? states[id] : STANDING;
+            return BY_ID.apply(id);
         }
     }
 }

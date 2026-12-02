@@ -18,6 +18,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +41,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.IntFunction;
 
 public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.capybara.idle");
@@ -361,7 +364,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
-        builder.define(SIT_STATE, SitState.STANDING.ordinal());
+        builder.define(SIT_STATE, SitState.STANDING.getId());
     }
 
     @Override
@@ -376,7 +379,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     public void setSitState(SitState state) {
-        this.getEntityData().set(SIT_STATE, state.ordinal());
+        this.getEntityData().set(SIT_STATE, state.getId());
     }
 
     @Override
@@ -427,18 +430,23 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     public enum SitState {
-        STANDING,
-        SITTING_DOWN,
-        SITTING,
-        GETTING_UP;
+        STANDING(0),
+        SITTING_DOWN(1),
+        SITTING(2),
+        GETTING_UP(3);
+
+        private static final IntFunction<SitState> BY_ID = ByIdMap.continuous(SitState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        SitState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
 
         public static SitState byId(int id) {
-            var states = values();
-
-            if (id < 0 || id >= states.length)
-                return STANDING;
-
-            return states[id];
+            return BY_ID.apply(id);
         }
     }
 }

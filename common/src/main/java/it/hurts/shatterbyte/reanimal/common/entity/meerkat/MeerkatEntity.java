@@ -17,6 +17,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -34,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+
+import java.util.function.IntFunction;
 
 public class MeerkatEntity extends Animal implements GeoEntity {
     private static final RawAnimation ADULT_IDLE = RawAnimation.begin().thenLoop("animation.meerkat.idle");
@@ -175,7 +178,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
-        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.ordinal());
+        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
     }
 
     @Override
@@ -285,7 +288,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     public void setStandState(StandState state) {
-        this.entityData.set(STAND_STATE, state.ordinal());
+        this.entityData.set(STAND_STATE, state.getId());
     }
 
     private void updateStandState(boolean shouldStand) {
@@ -317,18 +320,23 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     public enum StandState {
-        ON_ALL_FOURS,
-        ASCENDING,
-        STANDING,
-        DESCENDING;
+        ON_ALL_FOURS(0),
+        ASCENDING(1),
+        STANDING(2),
+        DESCENDING(3);
+
+        private static final IntFunction<StandState> BY_ID = ByIdMap.continuous(StandState::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+
+        private final int id;
+
+        StandState(int id) {
+            this.id = id;
+        }
+
+        public int getId() { return this.id; }
 
         public static StandState byId(int id) {
-            var states = values();
-
-            if (id < 0 || id >= states.length)
-                return ON_ALL_FOURS;
-
-            return states[id];
+            return BY_ID.apply(id);
         }
     }
 }
