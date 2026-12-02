@@ -34,6 +34,7 @@ public class ReAnimalBlocks {
 
         GLOW_LIGHT = register("glow_light", props -> new GlowLightBlock(
                 props
+                        .replaceable()
                         .strength(0.0F)
                         .lightLevel(state -> state.getValue(GlowLightBlock.LEVEL))
                         .noCollision()
