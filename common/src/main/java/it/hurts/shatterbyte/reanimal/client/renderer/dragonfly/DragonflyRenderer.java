@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.dragonfly;
 
-import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.dragonfly.DragonflyModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.InsectRenderer;
 import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
@@ -17,12 +16,8 @@ public class DragonflyRenderer extends InsectRenderer<DragonflyEntity> {
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState state && state.isBaby;
-
-        this.shadowRadius = isBaby ? 0.125F : 0.25F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.125F : 0.25F;
     }
 
     @Override

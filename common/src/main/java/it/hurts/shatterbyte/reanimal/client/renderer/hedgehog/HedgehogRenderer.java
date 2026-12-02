@@ -6,7 +6,6 @@ import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.GeoRenderState;
@@ -22,16 +21,19 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState les && les.isBaby;
-        this.shadowRadius = isBaby ? 0.175F : 0.35F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState.shadowRadius;
     }
 
     @Override
     public void extractRenderState(HedgehogEntity entity, EntityRenderState renderState, float partialTick) {
         super.extractRenderState(entity, renderState, partialTick);
+
+        var curled = entity.getState() == HedgehogEntity.HedgehogState.SCARED;
+        if (entity.isBaby())
+            renderState.shadowRadius = curled ? 0.14F : 0.175F;
+        else
+            renderState.shadowRadius = curled ? 0.275F : 0.35F;
 
         var transform = entity.isOnHead() ? MobPerch.extract(entity, renderState, partialTick, (entity.isBaby() ? 3F : 5.5F) / 16F) : null;
 

@@ -15,24 +15,29 @@ import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 
 public class PenguinRenderer extends GeoEntityRenderer<PenguinEntity, EntityRenderState> {
     private static final DataTicket<Float> BODY_PITCH = DataTicket.create("reanimal_penguin_body_pitch", Float.class);
+    private static final DataTicket<Boolean> SLIDING = DataTicket.create("reanimal_penguin_sliding", Boolean.class);
 
     public PenguinRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new PenguinModel());
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState les && les.isBaby;
-        this.shadowRadius = isBaby ? 0.175F : 0.35F;
+    protected float getShadowRadius(EntityRenderState renderState) {
+        var sliding = ((GeoRenderState) renderState).getGeckolibData(SLIDING);
 
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+        if (renderState instanceof LivingEntityRenderState living && living.isBaby)
+            return sliding ? 0.225F : 0.175F;
+
+        return sliding ? 0.45F : 0.35F;
     }
 
     @Override
     public void extractRenderState(PenguinEntity entity, EntityRenderState renderState, float partialTick) {
         super.extractRenderState(entity, renderState, partialTick);
 
-        ((GeoRenderState) renderState).addGeckolibData(BODY_PITCH, entity.getBodyPitch(partialTick));
+        var geoState = (GeoRenderState) renderState;
+        geoState.addGeckolibData(BODY_PITCH, entity.getBodyPitch(partialTick));
+        geoState.addGeckolibData(SLIDING, entity.isSliding());
         HeadTracking.setMode(renderState, entity.isSliding() || entity.isDiving() || entity.isInWater() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

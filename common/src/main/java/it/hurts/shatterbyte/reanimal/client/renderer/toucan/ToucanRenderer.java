@@ -18,12 +18,8 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity, EntityRender
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby;
-
-        this.shadowRadius = isBaby ? 0.175F : 0.35F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.175F : 0.35F;
     }
 
     @Override

@@ -16,12 +16,8 @@ public class HippopotamusRenderer extends GeoEntityRenderer<HippopotamusEntity, 
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby;
-
-        this.shadowRadius = isBaby ? 0.35F : 1F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.35F : 1F;
     }
 
     @Override

@@ -4,7 +4,6 @@ import it.hurts.shatterbyte.reanimal.client.model.meerkat.MeerkatModel;
 import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.RenderPassInfo;
@@ -16,14 +15,20 @@ public class MeerkatRenderer extends GeoEntityRenderer<MeerkatEntity, EntityRend
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    public void extractRenderState(MeerkatEntity entity, EntityRenderState renderState, float partialTick) {
+        super.extractRenderState(entity, renderState, partialTick);
 
-        boolean isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState les && les.isBaby;
-        if (isBaby)
-            this.shadowRadius = 0.35F * 0.5F;
+        var standing = entity.getStandState() == MeerkatEntity.StandState.STANDING;
+
+        if (entity.isBaby())
+            renderState.shadowRadius = standing ? 0.15F : 0.2F;
         else
-            this.shadowRadius = 0.35F;
+            renderState.shadowRadius = standing ? 0.225F : 0.35F;
+    }
+
+    @Override
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState.shadowRadius;
     }
 
     @Override

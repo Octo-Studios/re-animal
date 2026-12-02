@@ -49,11 +49,8 @@ public class CapybaraRenderer extends GeoEntityRenderer<CapybaraEntity, EntityRe
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState les && les.isBaby;
-        this.shadowRadius = isBaby ? 0.25F : 0.5F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.25F : 0.5F;
     }
 
     @Override

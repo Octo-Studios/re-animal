@@ -39,10 +39,7 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby;
-        this.shadowRadius = isBaby ? 0.125F : 0.25F;
-
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.125F : 0.25F;
     }
 }

@@ -44,8 +44,11 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
                 new SoftGlowLayer.Glow("main_tentacles", -0.25F, 0.55F, 0.04F),
                 new SoftGlowLayer.Glow("main_tentacles", -0.375F, 0.55F, 0.04F)
         }));
+    }
 
-        this.shadowRadius = 0.3F;
+    @Override
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.125F : 0.3F;
     }
 
     @Override

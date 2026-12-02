@@ -45,15 +45,8 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
     }
 
     @Override
-    public void scaleModelForRender(RenderPassInfo renderPassInfo, float widthScale, float heightScale) {
-        super.scaleModelForRender(renderPassInfo, widthScale, heightScale);
-
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState les && les.isBaby;
-
-        if (isBaby)
-            this.shadowRadius = 0.5F * 0.5F;
-        else
-            this.shadowRadius = 0.5F;
+    protected float getShadowRadius(EntityRenderState renderState) {
+        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.25F : 0.5F;
     }
 
     @Override
