@@ -54,16 +54,22 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
 
     public static HitResult pickAttached(LocalPlayer player, Entity cameraEntity, float partialTick, HitResult original) {
         var client = Minecraft.getInstance();
+        var range = player.entityInteractionRange();
+        var eye = player.getEyePosition();
+        var sticks = client.level.getEntitiesOfClass(GlowStickEntity.class, new AABB(eye, eye).inflate(range),
+                stick -> player.isWithinEntityInteractionRange(stick, 0D));
+
+        if (sticks.isEmpty())
+            return original;
+
         var from = cameraEntity.getEyePosition(partialTick);
-        var blockHit = cameraEntity.pick(player.entityInteractionRange(), partialTick, false);
+        var blockHit = cameraEntity.pick(range, partialTick, false);
         var to = blockHit.getLocation();
+        var originalDistance = from.distanceToSqr(original.getLocation());
         var closest = from.distanceToSqr(to);
         var result = original;
 
-        for (var entity : client.level.entitiesForRendering()) {
-            if (!(entity instanceof GlowStickEntity stick) || !player.isWithinEntityInteractionRange(stick, 0D))
-                continue;
-
+        for (var stick : sticks) {
             var host = stick.getAttachedEntity();
 
             if (host == null || host == cameraEntity && !client.gameRenderer.mainCamera().isDetached())
@@ -78,7 +84,7 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
             var distance = from.distanceToSqr(hit);
 
             if (distance >= closest || original instanceof EntityHitResult entityHit && entityHit.getEntity() != host
-                    && distance >= from.distanceToSqr(entityHit.getLocation()))
+                    && distance >= originalDistance)
                 continue;
 
             closest = distance;
