@@ -38,12 +38,17 @@ public final class BallRecipeDisplays {
         return recipes;
     }
 
-    private static RecipeHolder<ShapedRecipe> createRecipe(String name, List<DyeColor> colors) {
+    public static CraftingInput createInput(List<DyeColor> colors) {
         var dyes = colors.stream()
                 .map(color -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color.getName() + "_dye"))))
                 .toList();
         var leather = new ItemStack(Items.LEATHER);
-        var input = CraftingInput.of(3, 3, List.of(dyes.get(0), leather, dyes.get(1), leather, ItemStack.EMPTY, leather, dyes.get(3), leather, dyes.get(2)));
+
+        return CraftingInput.of(3, 3, List.of(dyes.get(0), leather, dyes.get(1), leather, ItemStack.EMPTY, leather, dyes.get(3), leather, dyes.get(2)));
+    }
+
+    private static RecipeHolder<ShapedRecipe> createRecipe(String name, List<DyeColor> colors) {
+        var input = createInput(colors);
         var ingredients = input.items().stream()
                 .map(stack -> stack.isEmpty() ? Optional.<Ingredient>empty() : Optional.of(Ingredient.of(stack.getItem())))
                 .toList();

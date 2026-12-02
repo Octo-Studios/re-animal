@@ -2,22 +2,27 @@ package it.hurts.shatterbyte.reanimal.client.compat.jei;
 
 import it.hurts.shatterbyte.reanimal.client.compat.BallRecipeDisplays;
 import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
 public class BallCraftingExtension implements ICraftingCategoryExtension<BallRecipe> {
@@ -57,25 +62,50 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
 
     @Override
     public void setRecipe(RecipeHolder<BallRecipe> recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
+        var focusedInput = focuses.getItemStackFocuses(RecipeIngredientRole.OUTPUT)
+                .map(focus -> focus.getTypedValue().getIngredient())
+                .filter(stack -> stack.is(ReAnimalItems.BALL))
+                .map(stack -> stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings())
+                .map(names -> names.stream().map(name -> DyeColor.byName(name, null)).toList())
+                .filter(colors -> colors.size() == 4 && colors.stream().allMatch(Objects::nonNull))
+                .map(BallRecipeDisplays::createInput)
+                .findFirst();
+
+        if (focusedInput.isPresent()) {
+            var input = focusedInput.get();
+            var ingredients = input.items().stream().map(stack -> stack.isEmpty() ? List.<ItemStack>of() : List.of(stack)).toList();
+
+            craftingGridHelper.createAndSetInputs(builder, ingredients, 3, 3);
+            craftingGridHelper.createAndSetOutputs(builder, List.of(recipe.value().assemble(input)));
+
+            return;
+        }
+
         craftingGridHelper.createAndSetInputs(builder, this.inputs, 3, 3);
         craftingGridHelper.createAndSetOutputs(builder, this.outputs);
     }
 
     @Override
     public void onDisplayedIngredientsUpdate(RecipeHolder<BallRecipe> recipe, List<IRecipeSlotDrawable> slots, IFocusGroup focuses) {
-        var dyes = new ArrayList<>(this.inputs.getFirst().stream().map(ItemStack::getItem).toList());
+        if (slots.getLast().getAllIngredientsList().size() == 1)
+            return;
 
-        Collections.shuffle(dyes);
-
-        focuses.getItemStackFocuses(RecipeIngredientRole.INPUT)
-                .map(focus -> focus.getTypedValue().getIngredient().getItem())
-                .filter(dyes::contains)
+        var random = ThreadLocalRandom.current();
+        var firstColor = focuses.getItemStackFocuses(RecipeIngredientRole.INPUT)
+                .map(focus -> focus.getTypedValue().getIngredient().get(DataComponents.DYE))
+                .filter(Objects::nonNull)
                 .findFirst()
-                .ifPresent(dye -> Collections.swap(dyes, 0, dyes.indexOf(dye)));
+                .orElseGet(() -> DyeColor.VALUES.get(random.nextInt(DyeColor.VALUES.size())));
 
-        var leather = this.inputs.get(1).getFirst();
-        var input = CraftingInput.of(3, 3, List.of(new ItemStack(dyes.get(0)), leather, new ItemStack(dyes.get(1)), leather,
-                ItemStack.EMPTY, leather, new ItemStack(dyes.get(2)), leather, new ItemStack(dyes.get(3))));
+        var palette = random.nextBoolean() ? List.of(firstColor) : DyeColor.VALUES;
+        var colors = new ArrayList<DyeColor>();
+
+        colors.add(firstColor);
+
+        while (colors.size() < 4)
+            colors.add(palette.get(random.nextInt(palette.size())));
+
+        var input = BallRecipeDisplays.createInput(colors);
 
         for (var slot : List.of(0, 2, 6, 8))
             slots.get(slot).createDisplayOverrides().add(input.getItem(slot));
