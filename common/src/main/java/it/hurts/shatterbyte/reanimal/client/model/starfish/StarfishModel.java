@@ -4,7 +4,9 @@ import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.client.model.AnimalVariantTextures;
 import it.hurts.shatterbyte.reanimal.common.entity.starfish.StarfishEntity;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
@@ -28,9 +30,9 @@ public class StarfishModel extends GeoModel<StarfishEntity> {
 
     @Override
     public Identifier getTextureResource(GeoRenderState renderState) {
-        var prefix = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? "starfish_baby_" : "starfish_";
+        var baby = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby;
 
-        return Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/" + prefix + renderState.getOrDefaultGeckolibData(VARIANT, 0) + ".png");
+        return AnimalVariantTextures.get(ReAnimalEntities.STARFISH, baby, renderState.getOrDefaultGeckolibData(VARIANT, 0));
     }
 
     @Override

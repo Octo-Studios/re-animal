@@ -8,6 +8,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -46,7 +47,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
+public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, VariantAnimal {
     private static final int WATER_DAMAGE_DELAY = 100;
     private static final int WATER_DAMAGE_INTERVAL = 20;
 
@@ -71,6 +72,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
 
     private boolean hoveringNearFlower;
 
+    @Override
     public int getVariant() {
         return this.getEntityData().get(VARIANT);
     }

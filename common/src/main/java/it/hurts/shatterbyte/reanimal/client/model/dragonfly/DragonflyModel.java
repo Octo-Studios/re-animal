@@ -4,7 +4,9 @@ import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.client.model.AnimalVariantTextures;
 import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
@@ -26,9 +28,9 @@ public class DragonflyModel extends GeoModel<DragonflyEntity> {
 
     @Override
     public Identifier getTextureResource(GeoRenderState renderState) {
-        var prefix = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? "dragonfly_baby_" : "dragonfly_";
+        var baby = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby;
 
-        return Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/" + prefix + renderState.getOrDefaultGeckolibData(VARIANT, 0) + ".png");
+        return AnimalVariantTextures.get(ReAnimalEntities.DRAGONFLY, baby, renderState.getOrDefaultGeckolibData(VARIANT, 0));
     }
 
     @Override

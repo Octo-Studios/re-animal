@@ -11,6 +11,7 @@ import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
+import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -55,7 +56,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable {
+public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
     private static final RawAnimation WOBBLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
 
@@ -120,6 +121,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
         this.eating = eating;
     }
 
+    @Override
     public int getVariant() {
         return this.getEntityData().get(VARIANT);
     }

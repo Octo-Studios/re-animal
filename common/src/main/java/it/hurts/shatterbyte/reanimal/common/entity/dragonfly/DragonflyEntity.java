@@ -7,6 +7,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -38,7 +39,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
+public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.dragonfly.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.dragonfly.walk");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.dragonfly.fly");
@@ -51,6 +52,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
 
     private boolean scared;
 
+    @Override
     public int getVariant() {
         return this.getEntityData().get(VARIANT);
     }

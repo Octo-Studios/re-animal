@@ -8,6 +8,7 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
+import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -54,7 +55,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
+public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.jellyfish.idle");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.jellyfish.swim");
     private static final RawAnimation LAND = RawAnimation.begin().thenLoop("animation.jellyfish.land");
@@ -126,6 +127,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
         return 0.05F + 0.0285F * (Math.floorMod(this.getId() * 31, 100) / 100F);
     }
 
+    @Override
     public int getVariant() {
         return this.getEntityData().get(VARIANT);
     }
