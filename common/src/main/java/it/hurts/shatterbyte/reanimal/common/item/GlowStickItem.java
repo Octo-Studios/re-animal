@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.common.item;
 
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -76,6 +75,6 @@ public class GlowStickItem extends Item {
         if (!isHeld)
             return;
 
-        GlowStickEntity.tryPlaceGlowLight(level, BlockPos.containing(player.position()));
+        GlowStickEntity.tryPlaceGlowLight(level, player.blockPosition());
     }
 }

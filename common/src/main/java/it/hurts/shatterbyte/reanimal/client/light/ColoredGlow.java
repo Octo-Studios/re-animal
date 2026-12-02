@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.jellyfish.JellyfishEntity;
 import it.hurts.shatterbyte.reanimal.common.item.GlowStickItem;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -15,8 +16,10 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 
@@ -56,22 +59,27 @@ public final class ColoredGlow {
 
         for (var entity : level.entitiesForRendering())
             if (entity instanceof GlowStickEntity stick && stick.getItem().getItem() instanceof GlowStickItem item)
-                found.add(new Candidate(stick.getId(), GlowSource.at(stick.position().add(0.0D, 0.12D, 0.0D), GlowColors.of(item))));
+                found.add(new Candidate(stick, GlowSource.at(stick.position().add(0.0D, 0.12D, 0.0D), GlowColors.of(item))));
             else if (entity instanceof JellyfishEntity jellyfish)
-                found.add(new Candidate(jellyfish.getId(), GlowSource.at(jellyfish.getBoundingBox().getCenter(), GlowColors.of(jellyfish, 1F), jellyfish.getLightLevel())));
+                found.add(new Candidate(jellyfish, GlowSource.at(jellyfish.getBoundingBox().getCenter(), GlowColors.of(jellyfish, 1F), jellyfish.getLightLevel())));
 
         for (var player : level.players()) {
             var held = heldStick(player);
 
-            if (held != null)
-                found.add(new Candidate(player.getId(), GlowSource.at(player.position().add(0.0D, 1.0D, 0.0D), GlowColors.of(held))));
+            if (held != null) {
+                var pos = GlowStickEntity.findLightPos(level, player.blockPosition());
+
+                if (pos != null && level.getBlockState(pos).is(ReAnimalBlocks.GLOW_LIGHT))
+                    found.add(new Candidate(player, GlowSource.at(Vec3.atCenterOf(pos), GlowColors.of(held))));
+            }
         }
 
         var alive = new IntOpenHashSet();
         var active = new ArrayList<GlowSource>();
 
         for (var candidate : found) {
-            alive.add(candidate.id());
+            alive.add(candidate.entity().getId());
+
             active.add(follow(level, candidate));
         }
 
@@ -219,14 +227,17 @@ public final class ColoredGlow {
         var source = candidate.source();
         var block = BlockPos.containing(source.x(), source.y(), source.z());
         var rgb = source.rgb();
-        var state = TRACKED.get(candidate.id());
+        var id = candidate.entity().getId();
+        var state = TRACKED.get(id);
 
         if (state == null) {
             state = new Tracked(block, rgb, source.range(), tick, GlowReach.flood(level, block, source.range()));
 
-            TRACKED.put(candidate.id(), state);
+            TRACKED.put(id, state);
+
             markDirty(level, block);
-        } else if ((!state.pos.equals(block) || state.rgb != rgb || state.range != source.range()) && tick - state.lastDirty >= REDIRTY_DELAY) {
+        } else if ((!state.pos.equals(block) || state.rgb != rgb || state.range != source.range())
+                && (candidate.entity() instanceof Player || tick - state.lastDirty >= REDIRTY_DELAY)) {
             markDirty(level, state.pos);
             markDirty(level, block);
 
@@ -297,7 +308,7 @@ public final class ColoredGlow {
         );
     }
 
-    private record Candidate(int id, GlowSource source) {
+    private record Candidate(Entity entity, GlowSource source) {
     }
 
     private static final class Tracked {

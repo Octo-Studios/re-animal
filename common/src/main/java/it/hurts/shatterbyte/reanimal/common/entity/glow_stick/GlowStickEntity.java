@@ -41,6 +41,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.glow_stick.idle");
@@ -514,7 +515,8 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             glowLight.refresh(lightLevel);
     }
 
-    private static BlockPos findLightPos(Level level, BlockPos base) {
+    @Nullable
+    public static BlockPos findLightPos(Level level, BlockPos base) {
         var candidates = new BlockPos[]{
                 base,
                 base.above(),
