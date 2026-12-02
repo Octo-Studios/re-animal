@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.common.entity.hedgehog;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
@@ -19,6 +18,7 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
@@ -31,66 +31,41 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 public class HedgehogAI {
-    private static final ImmutableList<SensorType<? extends Sensor<? super HedgehogEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY, SensorType.FOOD_TEMPTATIONS, SensorType.NEAREST_ADULT, ReAnimalSensorTypes.HEDGEHOG_SCARE_DETECTED
+    static final Brain.Provider<HedgehogEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES, SensorType.HURT_BY, SensorType.FOOD_TEMPTATIONS, SensorType.NEAREST_ADULT, ReAnimalSensorTypes.HEDGEHOG_SCARE_DETECTED
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity(),
+                    initScaredActivity(),
+                    initFightActivity(),
+                    ActivityData.create(Activity.DIG, 0, ImmutableList.of())
+            )
     );
 
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY,
-            MemoryModuleType.ATTACK_TARGET,
-            MemoryModuleType.ATTACK_COOLING_DOWN
-    );
+    private static OneShot<HedgehogEntity> rollOut() {
+        return BehaviorBuilder.create(
+                instance -> instance.group(instance.absent(MemoryModuleType.DANGER_DETECTED_RECENTLY))
+                        .apply(instance, accessor -> (level, entity, id) -> {
+                            if (entity.isScared()) {
+                                entity.rollOut();
 
-    public static Brain.Provider<HedgehogEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
+                                return true;
+                            } else
+                                return false;
+                        })
+        );
     }
 
-    private static final OneShot<HedgehogEntity> HEDGEHOG_ROLLING_OUT = BehaviorBuilder.create(
-            instance -> instance.group(instance.absent(MemoryModuleType.DANGER_DETECTED_RECENTLY))
-                    .apply(instance, accessor -> (level, entity, id) -> {
-                        if (entity.isScared()) {
-                            entity.rollOut();
-
-                            return true;
-                        } else
-                            return false;
-                    })
-    );
-
-    public static Brain<?> makeBrain(Brain<HedgehogEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-        initScaredActivity(brain);
-        initFightActivity(brain);
-        BrainUtil.addActivity(brain, Activity.DIG, 0, ImmutableList.of());
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<HedgehogEntity> brain) {
-        BrainUtil.<HedgehogEntity>addActivity(brain,
+    private static ActivityData<HedgehogEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -109,13 +84,13 @@ public class HedgehogAI {
                         },
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
                         new CountDownCooldownTicks(MemoryModuleType.GAZE_COOLDOWN_TICKS),
-                        HEDGEHOG_ROLLING_OUT
+                        rollOut()
                 )
         );
     }
 
-    private static void initIdleActivity(Brain<HedgehogEntity> brain) {
-        BrainUtil.<HedgehogEntity>addActivity(brain,
+    private static ActivityData<HedgehogEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -150,8 +125,8 @@ public class HedgehogAI {
         );
     }
 
-    private static void initScaredActivity(Brain<HedgehogEntity> brain) {
-        BrainUtil.<HedgehogEntity>addActivityWithConditions(brain,
+    private static ActivityData<HedgehogEntity> initScaredActivity() {
+        return ActivityData.create(
                 Activity.PANIC,
                 ImmutableList.of(Pair.of(0, new HedgehogBallUp())),
                 Set.of(
@@ -161,8 +136,8 @@ public class HedgehogAI {
         );
     }
 
-    private static void initFightActivity(Brain<HedgehogEntity> brain) {
-        BrainUtil.<HedgehogEntity>addActivityAndRemoveMemoryWhenStopped(brain,
+    private static ActivityData<HedgehogEntity> initFightActivity() {
+        return ActivityData.create(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(

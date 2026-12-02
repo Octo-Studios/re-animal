@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -34,63 +35,33 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 public class HippopotamusAI {
-    private static final ImmutableList<SensorType<? extends Sensor<? super HippopotamusEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES,
-            SensorType.HURT_BY,
-            SensorType.FOOD_TEMPTATIONS,
-            SensorType.NEAREST_ADULT,
-            SensorType.NEAREST_PLAYERS
-    );
-
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.IS_PREGNANT,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY,
-            MemoryModuleType.ATTACK_TARGET,
-            MemoryModuleType.ATTACK_COOLING_DOWN,
-            MemoryModuleType.NEAREST_VISIBLE_PLAYER
+    static final Brain.Provider<HippopotamusEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES,
+                    SensorType.HURT_BY,
+                    SensorType.FOOD_TEMPTATIONS,
+                    SensorType.NEAREST_ADULT,
+                    SensorType.NEAREST_PLAYERS
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initRestActivity(),
+                    initIdleActivity(),
+                    BrainUtil.panicActivity(),
+                    initFightActivity()
+            )
     );
 
     public static final int ATTACK_ANIMATION_TICKS = 12;
     private static final int ATTACK_HIT_TICK = ATTACK_ANIMATION_TICKS - 1;
     private static final int ATTACK_COOLDOWN_TICKS = 20;
 
-    public static Brain.Provider<HippopotamusEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<HippopotamusEntity> brain) {
-        initCoreActivity(brain);
-        initRestActivity(brain);
-        initIdleActivity(brain);
-        BrainUtil.addPanicActivity(brain);
-        initFightActivity(brain);
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<HippopotamusEntity> brain) {
-        BrainUtil.<HippopotamusEntity>addActivity(brain,
+    private static ActivityData<HippopotamusEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -105,8 +76,8 @@ public class HippopotamusAI {
         );
     }
 
-    private static void initIdleActivity(Brain<HippopotamusEntity> brain) {
-        BrainUtil.<HippopotamusEntity>addActivity(brain,
+    private static ActivityData<HippopotamusEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(HippopotamusAI::findNearestAttackableEntity)),
@@ -140,16 +111,16 @@ public class HippopotamusAI {
         );
     }
 
-    private static void initRestActivity(Brain<HippopotamusEntity> brain) {
-        BrainUtil.<HippopotamusEntity>addActivity(brain,
+    private static ActivityData<HippopotamusEntity> initRestActivity() {
+        return ActivityData.create(
                 Activity.REST,
                 0,
                 ImmutableList.of(new BreatheAirBehavior())
         );
     }
 
-    private static void initFightActivity(Brain<HippopotamusEntity> brain) {
-        BrainUtil.<HippopotamusEntity>addActivityAndRemoveMemoryWhenStopped(brain,
+    private static ActivityData<HippopotamusEntity> initFightActivity() {
+        return ActivityData.create(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(

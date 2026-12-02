@@ -474,13 +474,9 @@ public class PenguinEntity extends Animal implements GeoEntity {
         return true;
     }
 
-    protected Brain.Provider<PenguinEntity> brainProvider() {
-        return PenguinAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return PenguinAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<PenguinEntity> makeBrain(Brain.Packed packed) {
+        return PenguinAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

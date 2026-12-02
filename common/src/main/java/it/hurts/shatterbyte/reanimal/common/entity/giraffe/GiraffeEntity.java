@@ -201,13 +201,9 @@ public class GiraffeEntity extends Animal implements GeoEntity {
             super.travel(travelVector);
     }
 
-    protected Brain.Provider<GiraffeEntity> brainProvider() {
-        return GiraffeAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return GiraffeAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<GiraffeEntity> makeBrain(Brain.Packed packed) {
+        return GiraffeAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

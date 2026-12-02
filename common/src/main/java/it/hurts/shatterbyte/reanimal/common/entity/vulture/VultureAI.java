@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.common.entity.vulture;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -12,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -19,7 +19,6 @@ import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -28,52 +27,26 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
-import java.util.Set;
+import java.util.List;
 
 public class VultureAI {
     private static final double MAX_PREY_DISTANCE_SQR = 64D * 64D;
 
-    private static final ImmutableList<SensorType<? extends Sensor<? super VultureEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES,
-            SensorType.HURT_BY,
-            SensorType.FOOD_TEMPTATIONS,
-            SensorType.NEAREST_ADULT
+    static final Brain.Provider<VultureEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES,
+                    SensorType.HURT_BY,
+                    SensorType.FOOD_TEMPTATIONS,
+                    SensorType.NEAREST_ADULT
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity()
+            )
     );
 
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY
-    );
-
-    public static Brain.Provider<VultureEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<VultureEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<VultureEntity> brain) {
-        BrainUtil.<VultureEntity>addActivity(brain,
+    private static ActivityData<VultureEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -86,8 +59,8 @@ public class VultureAI {
         );
     }
 
-    private static void initIdleActivity(Brain<VultureEntity> brain) {
-        BrainUtil.<VultureEntity>addActivity(brain,
+    private static ActivityData<VultureEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 8F, UniformInt.of(30, 60))),

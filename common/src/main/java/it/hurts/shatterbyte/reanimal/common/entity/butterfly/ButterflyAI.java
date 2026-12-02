@@ -15,65 +15,38 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public class ButterflyAI {
-    private static final ImmutableList<SensorType<? extends Sensor<? super ButterflyEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES,
-            SensorType.HURT_BY,
-            SensorType.FOOD_TEMPTATIONS,
-            SensorType.NEAREST_ADULT
+    static final Brain.Provider<ButterflyEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES,
+                    SensorType.HURT_BY,
+                    SensorType.FOOD_TEMPTATIONS,
+                    SensorType.NEAREST_ADULT
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity(),
+                    BrainUtil.panicActivity(),
+                    ActivityData.create(Activity.HIDE, 0, ImmutableList.of(new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)))
+            )
     );
 
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY
-    );
-
-    public static Brain.Provider<ButterflyEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<ButterflyEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-        BrainUtil.addPanicActivity(brain);
-        BrainUtil.<ButterflyEntity>addActivity(brain, Activity.HIDE, 0, ImmutableList.of(
-                new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)
-        ));
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<ButterflyEntity> brain) {
-        BrainUtil.<ButterflyEntity>addActivity(brain,
+    private static ActivityData<ButterflyEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -87,8 +60,8 @@ public class ButterflyAI {
         );
     }
 
-    private static void initIdleActivity(Brain<ButterflyEntity> brain) {
-        BrainUtil.<ButterflyEntity>addActivity(brain,
+    private static ActivityData<ButterflyEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),

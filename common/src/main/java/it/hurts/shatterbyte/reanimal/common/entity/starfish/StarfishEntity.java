@@ -270,13 +270,9 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
         return true;
     }
 
-    protected Brain.Provider<StarfishEntity> brainProvider() {
-        return StarfishAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return StarfishAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<StarfishEntity> makeBrain(Brain.Packed packed) {
+        return StarfishAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

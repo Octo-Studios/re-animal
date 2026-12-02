@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -33,61 +34,32 @@ import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 public class CrocodileAI {
-    private static final ImmutableList<SensorType<? extends Sensor<? super CrocodileEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES,
-            SensorType.HURT_BY,
-            SensorType.FOOD_TEMPTATIONS,
-            SensorType.NEAREST_ADULT,
-            SensorType.NEAREST_PLAYERS
-    );
-
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY,
-            MemoryModuleType.ATTACK_TARGET,
-            MemoryModuleType.ATTACK_COOLING_DOWN,
-            MemoryModuleType.NEAREST_VISIBLE_PLAYER
+    static final Brain.Provider<CrocodileEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES,
+                    SensorType.HURT_BY,
+                    SensorType.FOOD_TEMPTATIONS,
+                    SensorType.NEAREST_ADULT,
+                    SensorType.NEAREST_PLAYERS
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity(),
+                    BrainUtil.panicActivity(),
+                    initFightActivity()
+            )
     );
 
     public static final int BITE_ANIMATION_TICKS = 20;
     public static final int SPIN_ANIMATION_TICKS = 32;
     private static final int ATTACK_COOLDOWN_TICKS = 20;
 
-    public static Brain.Provider<CrocodileEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<CrocodileEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-        BrainUtil.addPanicActivity(brain);
-        initFightActivity(brain);
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<CrocodileEntity> brain) {
-        BrainUtil.<CrocodileEntity>addActivity(brain,
+    private static ActivityData<CrocodileEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -101,8 +73,8 @@ public class CrocodileAI {
         );
     }
 
-    private static void initIdleActivity(Brain<CrocodileEntity> brain) {
-        BrainUtil.<CrocodileEntity>addActivity(brain,
+    private static ActivityData<CrocodileEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(CrocodileAI::findNearestAttackableEntity)),
@@ -140,8 +112,8 @@ public class CrocodileAI {
         );
     }
 
-    private static void initFightActivity(Brain<CrocodileEntity> brain) {
-        BrainUtil.<CrocodileEntity>addActivityAndRemoveMemoryWhenStopped(brain,
+    private static ActivityData<CrocodileEntity> initFightActivity() {
+        return ActivityData.create(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(

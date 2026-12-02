@@ -329,13 +329,9 @@ public class ToucanEntity extends Animal implements GeoEntity {
         this.resetFallDistance();
     }
 
-    protected Brain.Provider<ToucanEntity> brainProvider() {
-        return ToucanAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return ToucanAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<ToucanEntity> makeBrain(Brain.Packed packed) {
+        return ToucanAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

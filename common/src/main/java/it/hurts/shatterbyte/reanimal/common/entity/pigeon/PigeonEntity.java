@@ -358,13 +358,9 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         this.resetFallDistance();
     }
 
-    protected Brain.Provider<PigeonEntity> brainProvider() {
-        return PigeonAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return PigeonAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<PigeonEntity> makeBrain(Brain.Packed packed) {
+        return PigeonAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

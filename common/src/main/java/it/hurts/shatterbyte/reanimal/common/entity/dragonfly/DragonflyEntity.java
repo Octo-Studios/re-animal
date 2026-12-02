@@ -116,13 +116,9 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
         this.setVariant(tag.getIntOr("variant", 0));
     }
 
-    protected Brain.Provider<DragonflyEntity> brainProvider() {
-        return DragonflyAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return DragonflyAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<DragonflyEntity> makeBrain(Brain.Packed packed) {
+        return DragonflyAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

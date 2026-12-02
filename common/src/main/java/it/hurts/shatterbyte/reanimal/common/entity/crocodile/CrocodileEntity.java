@@ -545,13 +545,9 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         this.entityData.set(GRABBED_PREY, tag.read("grabbed_prey", EntityReference.<LivingEntity>codec()));
     }
 
-    protected Brain.Provider<CrocodileEntity> brainProvider() {
-        return CrocodileAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return CrocodileAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<CrocodileEntity> makeBrain(Brain.Packed packed) {
+        return CrocodileAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

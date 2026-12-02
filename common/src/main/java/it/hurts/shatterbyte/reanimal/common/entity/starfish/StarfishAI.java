@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EatBlockOnSurface;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
@@ -14,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
@@ -35,55 +35,27 @@ import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 public class StarfishAI {
-    private static final ImmutableList<SensorType<? extends Sensor<? super StarfishEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES,
-            SensorType.HURT_BY,
-            SensorType.FOOD_TEMPTATIONS,
-            SensorType.NEAREST_ADULT
+    static final Brain.Provider<StarfishEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES,
+                    SensorType.HURT_BY,
+                    SensorType.FOOD_TEMPTATIONS,
+                    SensorType.NEAREST_ADULT
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity(),
+                    initFightActivity(),
+                    ActivityData.create(Activity.WORK, 0, ImmutableList.of())
+            )
     );
 
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.IS_PANICKING,
-            MemoryModuleType.HURT_BY,
-            MemoryModuleType.HURT_BY_ENTITY,
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.TEMPTING_PLAYER,
-            MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
-            MemoryModuleType.GAZE_COOLDOWN_TICKS,
-            MemoryModuleType.BREED_TARGET,
-            MemoryModuleType.ATTACK_TARGET,
-            MemoryModuleType.ATTACK_COOLING_DOWN,
-            MemoryModuleType.NEAREST_VISIBLE_ADULT,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY
-    );
-
-    public static Brain.Provider<StarfishEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<StarfishEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-        initFightActivity(brain);
-        BrainUtil.addActivity(brain, Activity.WORK, 0, ImmutableList.of());
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<StarfishEntity> brain) {
-        BrainUtil.<StarfishEntity>addActivity(brain,
+    private static ActivityData<StarfishEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -97,8 +69,8 @@ public class StarfishAI {
         );
     }
 
-    private static void initIdleActivity(Brain<StarfishEntity> brain) {
-        BrainUtil.<StarfishEntity>addActivity(brain,
+    private static ActivityData<StarfishEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -130,8 +102,8 @@ public class StarfishAI {
         );
     }
 
-    private static void initFightActivity(Brain<StarfishEntity> brain) {
-        BrainUtil.<StarfishEntity>addActivityAndRemoveMemoryWhenStopped(brain,
+    private static ActivityData<StarfishEntity> initFightActivity() {
+        return ActivityData.create(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(

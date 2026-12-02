@@ -91,13 +91,9 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         super.customServerAiStep(serverLevel);
     }
 
-    protected Brain.Provider<CapybaraEntity> brainProvider() {
-        return CapybaraAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return CapybaraAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<CapybaraEntity> makeBrain(Brain.Packed packed) {
+        return CapybaraAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     public boolean canRideAdult(CapybaraEntity adult) {

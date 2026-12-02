@@ -3,11 +3,11 @@ package it.hurts.shatterbyte.reanimal.common.entity.jellyfish;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.LookAtTargetSink;
@@ -17,48 +17,27 @@ import net.minecraft.world.entity.ai.behavior.RandomLookAround;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
-import java.util.Set;
+import java.util.List;
 
 public class JellyfishAI {
     static final double BREED_DISTANCE = 2D;
     private static final double FLEE_DISTANCE = 10D;
 
-    private static final ImmutableList<SensorType<? extends Sensor<? super JellyfishEntity>>> SENSOR_TYPES = ImmutableList.of(
-            SensorType.NEAREST_LIVING_ENTITIES
+    static final Brain.Provider<JellyfishEntity> BRAIN_PROVIDER = Brain.provider(
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES
+            ),
+            entity -> List.of(
+                    initCoreActivity(),
+                    initIdleActivity()
+            )
     );
 
-    private static final ImmutableList<MemoryModuleType<?>> MEMORY_TYPES = ImmutableList.of(
-            MemoryModuleType.WALK_TARGET,
-            MemoryModuleType.LOOK_TARGET,
-            MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-            MemoryModuleType.PATH,
-            MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-            MemoryModuleType.DANGER_DETECTED_RECENTLY,
-            MemoryModuleType.AVOID_TARGET,
-            MemoryModuleType.BREED_TARGET
-    );
-
-    public static Brain.Provider<JellyfishEntity> brainProvider() {
-        return BrainUtil.provider(MEMORY_TYPES, SENSOR_TYPES);
-    }
-
-    public static Brain<?> makeBrain(Brain<JellyfishEntity> brain) {
-        initCoreActivity(brain);
-        initIdleActivity(brain);
-
-        brain.setCoreActivities(Set.of(Activity.CORE));
-        brain.setDefaultActivity(Activity.IDLE);
-        brain.useDefaultActivity();
-
-        return brain;
-    }
-
-    private static void initCoreActivity(Brain<JellyfishEntity> brain) {
-        BrainUtil.<JellyfishEntity>addActivity(brain,
+    private static ActivityData<JellyfishEntity> initCoreActivity() {
+        return ActivityData.create(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -68,8 +47,8 @@ public class JellyfishAI {
         );
     }
 
-    private static void initIdleActivity(Brain<JellyfishEntity> brain) {
-        BrainUtil.<JellyfishEntity>addActivity(brain,
+    private static ActivityData<JellyfishEntity> initIdleActivity() {
+        return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(1, new JellyfishBreed()),

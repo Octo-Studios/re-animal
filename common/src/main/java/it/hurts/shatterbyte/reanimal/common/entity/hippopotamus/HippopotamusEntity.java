@@ -177,13 +177,9 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
             this.getNavigation().stop();
     }
 
-    protected Brain.Provider<HippopotamusEntity> brainProvider() {
-        return HippopotamusAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return HippopotamusAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<HippopotamusEntity> makeBrain(Brain.Packed packed) {
+        return HippopotamusAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

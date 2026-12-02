@@ -172,13 +172,9 @@ public class KiwiEntity extends Animal implements GeoEntity {
         super.travel(travelVector);
     }
 
-    protected Brain.Provider<KiwiEntity> brainProvider() {
-        return KiwiAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return KiwiAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<KiwiEntity> makeBrain(Brain.Packed packed) {
+        return KiwiAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

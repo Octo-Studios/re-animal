@@ -287,13 +287,9 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
             this.entityData.set(SWIM_ROLL, (float) roll * Math.signum(this.swimRollType));
     }
 
-    protected Brain.Provider<SealEntity> brainProvider() {
-        return SealAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return SealAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<SealEntity> makeBrain(Brain.Packed packed) {
+        return SealAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     public boolean canRideAdult(SealEntity adult) {

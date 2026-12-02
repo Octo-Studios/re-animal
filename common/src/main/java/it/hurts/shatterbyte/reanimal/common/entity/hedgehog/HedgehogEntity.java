@@ -403,13 +403,9 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             this.refreshDimensions();
     }
 
-    protected Brain.Provider<HedgehogEntity> brainProvider() {
-        return HedgehogAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return HedgehogAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<HedgehogEntity> makeBrain(Brain.Packed packed) {
+        return HedgehogAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

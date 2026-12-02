@@ -312,13 +312,9 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
         }
     }
 
-    protected Brain.Provider<JellyfishEntity> brainProvider() {
-        return JellyfishAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return JellyfishAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<JellyfishEntity> makeBrain(Brain.Packed packed) {
+        return JellyfishAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

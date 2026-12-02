@@ -329,13 +329,9 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
         return true;
     }
 
-    protected Brain.Provider<SeaUrchinEntity> brainProvider() {
-        return SeaUrchinAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return SeaUrchinAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<SeaUrchinEntity> makeBrain(Brain.Packed packed) {
+        return SeaUrchinAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

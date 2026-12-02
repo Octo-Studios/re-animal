@@ -181,13 +181,9 @@ public class VultureEntity extends Animal implements GeoEntity {
         this.resetFallDistance();
     }
 
-    protected Brain.Provider<VultureEntity> brainProvider() {
-        return VultureAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return VultureAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<VultureEntity> makeBrain(Brain.Packed packed) {
+        return VultureAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

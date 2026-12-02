@@ -229,13 +229,9 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
         super.customServerAiStep(serverLevel);
     }
 
-    protected Brain.Provider<RedPandaEntity> brainProvider() {
-        return RedPandaAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return RedPandaAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<RedPandaEntity> makeBrain(Brain.Packed packed) {
+        return RedPandaAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

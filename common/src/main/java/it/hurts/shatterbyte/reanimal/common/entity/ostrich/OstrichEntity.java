@@ -484,13 +484,9 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         return super.getPassengerRidingPosition(entity).add(0, -1, 0);
     }
 
-    protected Brain.Provider<OstrichEntity> brainProvider() {
-        return OstrichAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return OstrichAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<OstrichEntity> makeBrain(Brain.Packed packed) {
+        return OstrichAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override

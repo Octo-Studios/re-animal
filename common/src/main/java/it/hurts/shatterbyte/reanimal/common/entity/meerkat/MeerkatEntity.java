@@ -96,13 +96,9 @@ public class MeerkatEntity extends Animal implements GeoEntity {
         super.customServerAiStep(serverLevel);
     }
 
-    protected Brain.Provider<MeerkatEntity> brainProvider() {
-        return MeerkatAI.brainProvider();
-    }
-
     @Override
-    protected Brain<?> makeBrain(Brain.Packed packed) {
-        return MeerkatAI.makeBrain(this.brainProvider().makeBrain(this, packed));
+    protected Brain<MeerkatEntity> makeBrain(Brain.Packed packed) {
+        return MeerkatAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }
 
     @Override
