@@ -1,12 +1,14 @@
 package it.hurts.shatterbyte.reanimal.neoforge;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import net.minecraft.network.syncher.EntityDataSerializer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -16,6 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Mod(ReAnimal.MODID)
 public class ReAnimalNeoForge {
     public ReAnimalNeoForge(IEventBus modBus) {
+        QuillPlatformDamageSource.setLootPlayerProvider(FakePlayerFactory::get);
+
         var initialized = new AtomicBoolean();
 
         modBus.addListener(RegisterEvent.class, event -> {

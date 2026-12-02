@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.fabric;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEntity;
@@ -13,6 +14,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -32,6 +34,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public class ReAnimalFabric implements ModInitializer {
     @Override
     public void onInitialize() {
+        QuillPlatformDamageSource.setLootPlayerProvider(FakePlayer::get);
+
         ReAnimal.init();
 
         FabricEntityDataRegistry.register(Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_state"), ReAnimalEntityDataSerializers.HEDGEHOG_STATE);

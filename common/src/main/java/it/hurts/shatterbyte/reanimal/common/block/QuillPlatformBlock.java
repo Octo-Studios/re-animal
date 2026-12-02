@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.common.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -8,15 +7,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.AttachFace;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -88,7 +84,7 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
         var shape = this.getPlatformShape(state).move(pos.getX(), pos.getY(), pos.getZ());
         var entityBox = entity.getBoundingBox();
 
-        boolean intersects = false;
+        var intersects = false;
 
         for (var box : shape.toAabbs()) {
             if (box.intersects(entityBox)) {
@@ -109,10 +105,8 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
 
             var motion = living.getDeltaMovement();
 
-            if (living.hurtOrSimulate(serverLevel.damageSources().cactus(), 1F)) {
+            if (living.hurtServer(serverLevel, new QuillPlatformDamageSource(serverLevel), 1F))
                 living.setDeltaMovement(motion);
-                living.setLastHurtByMob(null);
-            }
         }
     }
 }
