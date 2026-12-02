@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.ostrich;
 
 import com.geckolib.cache.model.GeoBone;
 import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.PerBoneRender;
 import com.geckolib.renderer.base.RenderPassInfo;
@@ -15,7 +14,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 import java.util.function.BiConsumer;
 
-public class OstrichSaddleLayer<R extends EntityRenderState & GeoRenderState> extends GeoRenderLayer<OstrichEntity, Void, R> {
+public class OstrichSaddleLayer<R extends EntityRenderState> extends GeoRenderLayer<OstrichEntity, Void, R> {
     private static final DataTicket<Boolean> SADDLED = DataTicket.create("reanimal_ostrich_saddled", Boolean.class);
 
     private final OstrichSaddleModel saddleModel = new OstrichSaddleModel();

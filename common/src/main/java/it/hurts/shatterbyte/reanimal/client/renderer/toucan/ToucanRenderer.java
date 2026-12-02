@@ -14,7 +14,7 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity, EntityRender
     public ToucanRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new ToucanModel());
 
-        this.withRenderLayer(new ToucanFoodLayer(renderManager, this));
+        this.withRenderLayer(new ToucanFoodLayer<>(renderManager, this));
     }
 
     @Override
@@ -28,7 +28,7 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity, EntityRender
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         snapshots.ifPresent("food", snapshot -> snapshot.skipRender(true));

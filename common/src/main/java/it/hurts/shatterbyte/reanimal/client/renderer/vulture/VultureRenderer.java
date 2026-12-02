@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.vulture;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.vulture.VultureModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
@@ -27,17 +26,17 @@ public class VultureRenderer extends GeoEntityRenderer<VultureEntity, EntityRend
 
     @Override
     public void addRenderData(VultureEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(BANK, entity.getBank(partialTick));
+        renderState.addGeckolibData(BANK, entity.getBank(partialTick));
 
         HeadTracking.setMode(renderState, entity.isGliding() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, true);
 
-        snapshots.ifPresent("body", snapshot -> snapshot.setRotZ(snapshot.getRotZ() + renderPassInfo.renderState().getOrDefaultGeckolibData(BANK, 0F) * Mth.DEG_TO_RAD));
+        snapshots.ifPresent("body", snapshot -> snapshot.setRotZ(snapshot.getRotZ() + renderPassInfo.getOrDefaultGeckolibData(BANK, 0F) * Mth.DEG_TO_RAD));
     }
 }

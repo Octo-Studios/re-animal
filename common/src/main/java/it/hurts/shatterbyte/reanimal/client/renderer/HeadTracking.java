@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer;
 
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -19,7 +18,7 @@ public final class HeadTracking {
     }
 
     public static void setMode(EntityRenderState renderState, int mode) {
-        ((GeoRenderState) renderState).addGeckolibData(MODE, mode);
+        renderState.addGeckolibData(MODE, mode);
     }
 
     public static void apply(RenderPassInfo<?> info, BoneSnapshots snapshots, boolean withPitch) {

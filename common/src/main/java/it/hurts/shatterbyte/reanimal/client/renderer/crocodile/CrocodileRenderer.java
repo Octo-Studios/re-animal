@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.crocodile;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.math.Axis;
 import it.hurts.shatterbyte.reanimal.client.model.crocodile.CrocodileModel;
@@ -23,9 +22,9 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity, Entity
 
     @Override
     public void addRenderData(CrocodileEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
+        renderState.addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
 
-        ((GeoRenderState) renderState).addGeckolibData(HEAD_TRACKING, !entity.isAttacking() && !entity.isAmbushing()
+        renderState.addGeckolibData(HEAD_TRACKING, !entity.isAttacking() && !entity.isAmbushing()
                 && !entity.isBasking() && !entity.isDashing() && entity.getGrabbedPrey() == null);
     }
 
@@ -35,24 +34,24 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity, Entity
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
         super.adjustRenderPose(renderPassInfo);
 
         if (!(renderPassInfo.renderState() instanceof LivingEntityRenderState livingState) || !livingState.isInWater)
             return;
 
-        renderPassInfo.poseStack().rotateDegrees(Axis.XP, (float) renderPassInfo.renderState().getGeckolibData(SWIM_PITCH));
+        renderPassInfo.poseStack().rotateDegrees(Axis.XP, renderPassInfo.getGeckolibData(SWIM_PITCH));
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         if (!(renderPassInfo.renderState() instanceof LivingEntityRenderState livingState)
-                || !(boolean) renderPassInfo.renderState().getGeckolibData(HEAD_TRACKING))
+                || !renderPassInfo.getGeckolibData(HEAD_TRACKING))
             return;
 
-        var pitch = livingState.isInWater ? (float) renderPassInfo.renderState().getGeckolibData(SWIM_PITCH) : 0F;
+        var pitch = livingState.isInWater ? renderPassInfo.getGeckolibData(SWIM_PITCH) : 0F;
 
         snapshots.ifPresent("head", snapshot -> {
             snapshot.setRotY(snapshot.getRotY() - Mth.clamp(livingState.yRot * 0.5F, -20F, 20F) * Mth.DEG_TO_RAD);

@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.penguin;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.penguin.PenguinModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
@@ -23,7 +22,7 @@ public class PenguinRenderer extends GeoEntityRenderer<PenguinEntity, EntityRend
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        var sliding = ((GeoRenderState) renderState).getGeckolibData(SLIDING);
+        var sliding = renderState.getGeckolibData(SLIDING);
 
         if (renderState instanceof LivingEntityRenderState livingState && livingState.isBaby)
             return sliding ? 0.225F : 0.175F;
@@ -33,19 +32,17 @@ public class PenguinRenderer extends GeoEntityRenderer<PenguinEntity, EntityRend
 
     @Override
     public void addRenderData(PenguinEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        var geoState = (GeoRenderState) renderState;
-
-        geoState.addGeckolibData(BODY_PITCH, entity.getBodyPitch(partialTick));
-        geoState.addGeckolibData(SLIDING, entity.isSliding());
+        renderState.addGeckolibData(BODY_PITCH, entity.getBodyPitch(partialTick));
+        renderState.addGeckolibData(SLIDING, entity.isSliding());
 
         HeadTracking.setMode(renderState, entity.isSliding() || entity.isDiving() || entity.isInWater() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
-        var pitch = (float) renderPassInfo.renderState().getGeckolibData(BODY_PITCH);
+        var pitch = renderPassInfo.getGeckolibData(BODY_PITCH);
 
         snapshots.ifPresent("body", snapshot -> snapshot.setRotX(snapshot.getRotX() - pitch * Mth.DEG_TO_RAD));
 

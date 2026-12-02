@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer;
 import com.geckolib.animatable.GeoAnimatable;
 import com.geckolib.cache.model.GeoBone;
 import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.PerBoneRender;
 import com.geckolib.renderer.base.RenderPassInfo;
@@ -27,7 +26,7 @@ import org.joml.Vector3f;
 
 import java.util.function.BiConsumer;
 
-public class SoftGlowLayer<R extends EntityRenderState & GeoRenderState> extends GeoRenderLayer<GeoAnimatable, Void, R> {
+public class SoftGlowLayer<T extends GeoAnimatable, R extends EntityRenderState> extends GeoRenderLayer<T, Void, R> {
     private static final DataTicket<Integer> COLOR = DataTicket.create("reanimal_glow_color", Integer.class);
     private static final DataTicket<Float> INTENSITY = DataTicket.create("reanimal_glow_intensity", Float.class);
     private static final DataTicket<Float> RADIUS_SCALE = DataTicket.create("reanimal_glow_radius_scale", Float.class);
@@ -37,11 +36,11 @@ public class SoftGlowLayer<R extends EntityRenderState & GeoRenderState> extends
     private final Glow[] glows;
     private final Glow[] babyGlows;
 
-    public SoftGlowLayer(GeoRenderer renderer, Glow... glows) {
+    public SoftGlowLayer(GeoRenderer<T, Void, R> renderer, Glow... glows) {
         this(renderer, glows, glows);
     }
 
-    public SoftGlowLayer(GeoRenderer renderer, Glow[] glows, Glow[] babyGlows) {
+    public SoftGlowLayer(GeoRenderer<T, Void, R> renderer, Glow[] glows, Glow[] babyGlows) {
         super(renderer);
 
         this.glows = glows;
@@ -49,7 +48,7 @@ public class SoftGlowLayer<R extends EntityRenderState & GeoRenderState> extends
     }
 
     @Override
-    public void addRenderData(GeoAnimatable animatable, Void relatedObject, R renderState, float partialTick) {
+    public void addRenderData(T animatable, Void relatedObject, R renderState, float partialTick) {
         var color = animatable instanceof JellyfishEntity jellyfish ? GlowColors.of(jellyfish, partialTick)
                 : GlowColors.of((GlowStickItem) ((GlowStickEntity) animatable).getItem().getItem());
         var intensity = animatable instanceof JellyfishEntity jellyfish ? jellyfish.getGlowIntensity(partialTick) : 1F;

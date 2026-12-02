@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.toucan;
 
 import com.geckolib.cache.model.GeoBone;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.layer.builtin.ItemInHandGeoLayer;
 import com.geckolib.util.RenderUtil;
@@ -16,7 +15,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 import java.util.List;
 
-public class ToucanFoodLayer<R extends EntityRenderState & GeoRenderState> extends ItemInHandGeoLayer<ToucanEntity, Void, R> {
+public class ToucanFoodLayer<R extends EntityRenderState> extends ItemInHandGeoLayer<ToucanEntity, Void, R> {
     public ToucanFoodLayer(EntityRendererProvider.Context context, GeoRenderer<ToucanEntity, Void, R> renderer) {
         super(context, renderer, "food", null);
     }

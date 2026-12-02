@@ -2,8 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.glow_stick;
 
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -40,7 +38,7 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
     public GlowStickRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new GlowStickModel());
 
-        this.withRenderLayer(new SoftGlowLayer(this,
+        this.withRenderLayer(new SoftGlowLayer<>(this,
                 new SoftGlowLayer.Glow("bb_main", 0.125F, 0.32F, 0.45F),
                 new SoftGlowLayer.Glow("bb_main", 0.25F, 0.32F, 0.45F),
                 new SoftGlowLayer.Glow("bb_main", 0.375F, 0.32F, 0.45F),
@@ -96,14 +94,14 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
 
     private Vec3 pick(GlowStickEntity entity, Vec3 rayStart, Vec3 rayEnd, float partialTick) {
         var state = this.createRenderState(entity, partialTick);
-        var attachment = ((GeoRenderState) state).getGeckolibData(MobPerch.TRANSFORM);
+        var attachment = state.getGeckolibData(MobPerch.TRANSFORM);
 
         if (attachment != null && attachment.transformDirection(0F, 1F, 0F, new Vector3f()).dot(
                 new Vector3f((float) (rayEnd.x - rayStart.x), (float) (rayEnd.y - rayStart.y), (float) (rayEnd.z - rayStart.z))) >= 0F)
             return null;
 
         var poseStack = new PoseStack();
-        var renderPassInfo = RenderPassInfo.create((GeoRenderer) this, (GeoRenderState) state, poseStack, new CameraRenderState(), false);
+        var renderPassInfo = RenderPassInfo.create(this, state, poseStack, new CameraRenderState(), false);
 
         this.scaleModelForRender(renderPassInfo, 1F, 1F);
         this.adjustRenderPose(renderPassInfo);
@@ -124,13 +122,11 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
 
     @Override
     public void addRenderData(GlowStickEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        var geoState = (GeoRenderState) renderState;
-
-        geoState.addGeckolibData(GLOW_YAW, entity.getRenderYaw(partialTick));
-        geoState.addGeckolibData(GLOW_HEIGHT, entity.getRenderHeight(partialTick));
-        geoState.addGeckolibData(GLOW_TUMBLE, entity.getRenderTumble(partialTick));
-        geoState.addGeckolibData(GLOW_FACE, entity.getStuckFace() == null ? -1 : entity.getStuckFace().get3DDataValue());
-        geoState.addGeckolibData(MobPerch.TRANSFORM, MobPerch.extract(entity, renderState, partialTick));
+        renderState.addGeckolibData(GLOW_YAW, entity.getRenderYaw(partialTick));
+        renderState.addGeckolibData(GLOW_HEIGHT, entity.getRenderHeight(partialTick));
+        renderState.addGeckolibData(GLOW_TUMBLE, entity.getRenderTumble(partialTick));
+        renderState.addGeckolibData(GLOW_FACE, entity.getStuckFace() == null ? -1 : entity.getStuckFace().get3DDataValue());
+        renderState.addGeckolibData(MobPerch.TRANSFORM, MobPerch.extract(entity, renderState, partialTick));
     }
 
     @Override
@@ -139,18 +135,17 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
-        var geoState = (GeoRenderState) renderPassInfo.renderState();
-        var attachment = geoState.getGeckolibData(MobPerch.TRANSFORM);
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
+        var attachment = renderPassInfo.getGeckolibData(MobPerch.TRANSFORM);
 
         if (attachment != null)
             renderPassInfo.poseStack().mulPose(attachment);
 
-        var yaw = geoState.getOrDefaultGeckolibData(GLOW_YAW, 0F);
-        var tumble = geoState.getOrDefaultGeckolibData(GLOW_TUMBLE, 90F);
-        var height = geoState.getOrDefaultGeckolibData(GLOW_HEIGHT, 0.07F);
+        var yaw = renderPassInfo.getOrDefaultGeckolibData(GLOW_YAW, 0F);
+        var tumble = renderPassInfo.getOrDefaultGeckolibData(GLOW_TUMBLE, 90F);
+        var height = renderPassInfo.getOrDefaultGeckolibData(GLOW_HEIGHT, 0.07F);
 
-        var face = geoState.getOrDefaultGeckolibData(GLOW_FACE, -1);
+        var face = renderPassInfo.getOrDefaultGeckolibData(GLOW_FACE, -1);
 
         if (face >= 0) {
             var direction = Direction.from3DDataValue(face);

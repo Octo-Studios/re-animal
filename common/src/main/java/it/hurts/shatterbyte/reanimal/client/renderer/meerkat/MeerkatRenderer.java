@@ -32,7 +32,7 @@ public class MeerkatRenderer extends GeoEntityRenderer<MeerkatEntity, EntityRend
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, false);

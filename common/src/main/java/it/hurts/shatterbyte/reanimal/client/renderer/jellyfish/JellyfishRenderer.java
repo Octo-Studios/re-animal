@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.jellyfish;
 
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.math.Axis;
 import it.hurts.shatterbyte.reanimal.client.light.GlowColors;
@@ -25,7 +24,7 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
     public JellyfishRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new JellyfishModel());
 
-        this.withRenderLayer(new SoftGlowLayer(this, new SoftGlowLayer.Glow[]{
+        this.withRenderLayer(new SoftGlowLayer<>(this, new SoftGlowLayer.Glow[]{
                 new SoftGlowLayer.Glow("body", 0F, 1.2F, 0.44F),
                 new SoftGlowLayer.Glow("body", 0F, 0.7F, 0.28F),
                 new SoftGlowLayer.Glow("main_tentacles", -0.3125F, 0.55F, 0.07F),
@@ -60,7 +59,7 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
 
     @Override
     public void addRenderData(JellyfishEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(LAND_PROGRESS, entity.getLandProgress(partialTick));
+        renderState.addGeckolibData(LAND_PROGRESS, entity.getLandProgress(partialTick));
     }
 
     @Override
@@ -77,10 +76,10 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
         super.adjustRenderPose(renderPassInfo);
 
-        var landProgress = (float) renderPassInfo.renderState().getGeckolibData(LAND_PROGRESS);
+        var landProgress = renderPassInfo.getGeckolibData(LAND_PROGRESS);
 
         if (renderPassInfo.renderState() instanceof LivingEntityRenderState livingState) {
             renderPassInfo.poseStack().translate(0, Mth.lerp(landProgress, livingState.isBaby ? 0.23F : 0.5F, 0F), 0);

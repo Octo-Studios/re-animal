@@ -4,8 +4,6 @@ import com.geckolib.cache.model.GeoBone;
 import com.geckolib.cache.model.cuboid.CuboidGeoBone;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -61,7 +59,9 @@ public final class MobPerch {
             return null;
         }
 
-        return extract(animal, host, animalState, partialTick, footSpan * animal.getScale(), boneName);
+        var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(host);
+
+        return extract(animal, host, renderer, animalState, partialTick, footSpan * animal.getScale(), boneName);
     }
 
     public static Matrix4f extract(GlowStickEntity stick, EntityRenderState stickState, float partialTick) {
@@ -73,11 +73,12 @@ public final class MobPerch {
             return null;
         }
 
-        return extract(stick, host, stickState, partialTick, 0F, null);
+        var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(host);
+
+        return extract(stick, host, renderer, stickState, partialTick, 0F, null);
     }
 
-    private static Matrix4f extract(Entity animal, LivingEntity host, EntityRenderState animalState, float partialTick, float footSpan, String boneName) {
-        var renderer = (EntityRenderer<LivingEntity, EntityRenderState>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(host);
+    private static <R extends EntityRenderState> Matrix4f extract(Entity animal, LivingEntity host, EntityRenderer<? super LivingEntity, R> renderer, EntityRenderState animalState, float partialTick, float footSpan, String boneName) {
         var state = renderer.createRenderState(host, partialTick);
         var poseStack = new PoseStack();
         var offset = renderer.getRenderOffset(state);
@@ -98,16 +99,15 @@ public final class MobPerch {
                 var occupied = getAttachment(perched, host, partialTick);
 
                 if (!occupied.bound && perched.getId() < animal.getId())
-                    extract(perched, host, new EntityRenderState(), partialTick, perched.getPerchFootSpan() * perched.getScale(), null);
+                    extract(perched, host, renderer, new EntityRenderState(), partialTick, perched.getPerchFootSpan() * perched.getScale(), null);
 
                 if (occupied.bound)
                     attachment.occupied.add(occupied);
             }
         }
 
-        if (renderer instanceof GeoEntityRenderer<?, ?> geoEntityRenderer) {
-            var geoRenderer = (GeoRenderer) geoEntityRenderer;
-            var renderPassInfo = RenderPassInfo.create(geoRenderer, (GeoRenderState) state, poseStack, new CameraRenderState(), false);
+        if (renderer instanceof GeoEntityRenderer<?, R> geoRenderer) {
+            var renderPassInfo = RenderPassInfo.create(geoRenderer, state, poseStack, new CameraRenderState(), false);
 
             geoRenderer.scaleModelForRender(renderPassInfo, 1F, 1F);
             geoRenderer.adjustRenderPose(renderPassInfo);

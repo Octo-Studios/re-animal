@@ -21,7 +21,7 @@ public class HippopotamusRenderer extends GeoEntityRenderer<HippopotamusEntity, 
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, true);

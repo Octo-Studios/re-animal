@@ -4,7 +4,6 @@ import com.geckolib.cache.model.GeoBone;
 import com.geckolib.cache.model.cuboid.CuboidGeoBone;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.builtin.CustomBoneTextureGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -52,7 +51,7 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
 
     @Override
     public void addRenderData(BallEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(BALL, new BallRenderData(entity.getRenderRotation(partialTick),
+        renderState.addGeckolibData(BALL, new BallRenderData(entity.getRenderRotation(partialTick),
                 entity.getImpact().normalize(), entity.getSquash(partialTick), entity.getItem()));
     }
 
@@ -62,8 +61,8 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
-        var data = (BallRenderData) renderPassInfo.getGeckolibData(BALL);
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
+        var data = renderPassInfo.getGeckolibData(BALL);
         var poseStack = renderPassInfo.poseStack();
 
         poseStack.translate(0D, 0.25D, 0D);
@@ -87,7 +86,7 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
     private record BallRenderData(Quaternionf rotation, Vec3 normal, float squash, ItemStack item) {
     }
 
-    private static class PanelLayer extends CustomBoneTextureGeoLayer {
+    private static class PanelLayer extends CustomBoneTextureGeoLayer<BallEntity, Void, EntityRenderState> {
         private final int part;
 
         private PanelLayer(BallRenderer renderer, int part) {
@@ -97,8 +96,8 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
         }
 
         @Override
-        protected void renderBone(RenderPassInfo renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
-            var data = (BallRenderData) renderPassInfo.getGeckolibData(BALL);
+        protected void renderBone(RenderPassInfo<EntityRenderState> renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
+            var data = renderPassInfo.getGeckolibData(BALL);
             var modelData = data.item().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA);
             var name = modelData.getString(this.part);
 

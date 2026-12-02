@@ -14,7 +14,7 @@ public class OstrichRenderer extends GeoEntityRenderer<OstrichEntity, EntityRend
     public OstrichRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new OstrichModel());
 
-        this.withRenderLayer(new OstrichSaddleLayer(this));
+        this.withRenderLayer(new OstrichSaddleLayer<>(this));
     }
 
     @Override
@@ -28,7 +28,7 @@ public class OstrichRenderer extends GeoEntityRenderer<OstrichEntity, EntityRend
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, true);

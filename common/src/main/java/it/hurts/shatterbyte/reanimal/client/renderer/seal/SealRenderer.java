@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.seal;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.seal.SealModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
@@ -16,7 +15,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -35,38 +33,36 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
 
     @Override
     public void addRenderData(SealEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        var geoState = (GeoRenderState) renderState;
-
-        geoState.addGeckolibData(SealEntity.SLAP_PARTICLE, false);
-        geoState.addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
-        geoState.addGeckolibData(SWIM_ROLL, entity.getSwimRoll(partialTick));
-        geoState.addGeckolibData(MobPerch.TRANSFORM, entity.getVehicle() instanceof SealEntity ? MobPerch.extract(entity, renderState, partialTick, 0F, "body_1") : null);
+        renderState.addGeckolibData(SealEntity.SLAP_PARTICLE, false);
+        renderState.addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
+        renderState.addGeckolibData(SWIM_ROLL, entity.getSwimRoll(partialTick));
+        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.getVehicle() instanceof SealEntity ? MobPerch.extract(entity, renderState, partialTick, 0F, "body_1") : null);
     }
 
     @Override
-    public void preRenderPass(RenderPassInfo renderPassInfo, SubmitNodeCollector renderTasks) {
+    public void preRenderPass(RenderPassInfo<EntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
         super.preRenderPass(renderPassInfo, renderTasks);
 
-        var transform = (Matrix4f) renderPassInfo.renderState().getGeckolibData(MobPerch.TRANSFORM);
+        var transform = renderPassInfo.getGeckolibData(MobPerch.TRANSFORM);
 
         if (transform != null)
             renderPassInfo.poseStack().mulPose(transform);
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
-        if (renderPassInfo.renderState().getGeckolibData(MobPerch.TRANSFORM) == null)
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
+        if (renderPassInfo.getGeckolibData(MobPerch.TRANSFORM) == null)
             super.adjustRenderPose(renderPassInfo);
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
-        if (renderPassInfo.renderState().getGeckolibData(MobPerch.TRANSFORM) != null)
+        if (renderPassInfo.getGeckolibData(MobPerch.TRANSFORM) != null)
             return;
 
-        if (renderPassInfo.renderState().getOrDefaultGeckolibData(SealEntity.SLAP_PARTICLE, false)) {
+        if (renderPassInfo.getOrDefaultGeckolibData(SealEntity.SLAP_PARTICLE, false)) {
             var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
             var options = new ImpactParticleOptions(isBaby ? 0.5F : 1F);
 
@@ -75,8 +71,8 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
                             worldPos.x, worldPos.y, worldPos.z, 0D, 0.25D, 0D));
         }
 
-        var pitch = (float) renderPassInfo.renderState().getGeckolibData(SWIM_PITCH);
-        var roll = (float) renderPassInfo.renderState().getGeckolibData(SWIM_ROLL) * Mth.DEG_TO_RAD;
+        var pitch = renderPassInfo.getGeckolibData(SWIM_PITCH);
+        var roll = renderPassInfo.getGeckolibData(SWIM_ROLL) * Mth.DEG_TO_RAD;
 
         snapshots.ifPresent("body_1", snapshot -> {
             var rotation = new Quaternionf().rotationX(pitch * Mth.DEG_TO_RAD).rotateZ(roll)

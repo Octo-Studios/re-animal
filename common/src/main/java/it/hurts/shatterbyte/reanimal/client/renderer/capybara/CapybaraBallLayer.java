@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.capybara;
 
 import com.geckolib.cache.model.GeoBone;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.layer.builtin.ItemInHandGeoLayer;
 import com.geckolib.util.RenderUtil;
@@ -16,7 +15,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 import java.util.List;
 
-public class CapybaraBallLayer<R extends EntityRenderState & GeoRenderState> extends ItemInHandGeoLayer<CapybaraEntity, Void, R> {
+public class CapybaraBallLayer<R extends EntityRenderState> extends ItemInHandGeoLayer<CapybaraEntity, Void, R> {
     public CapybaraBallLayer(EntityRendererProvider.Context context, GeoRenderer<CapybaraEntity, Void, R> renderer) {
         super(context, renderer, "nose_ball", null);
     }

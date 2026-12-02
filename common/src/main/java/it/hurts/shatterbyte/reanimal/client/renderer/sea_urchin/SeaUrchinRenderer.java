@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.sea_urchin;
 
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.sea_urchin.SeaUrchinModel;
@@ -21,16 +20,16 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
 
     @Override
     public void addRenderData(SeaUrchinEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(ROLL_ROTATION, entity.getRenderRotation(partialTick));
+        renderState.addGeckolibData(ROLL_ROTATION, entity.getRenderRotation(partialTick));
     }
 
     @Override
-    protected void applyRotations(RenderPassInfo renderPassInfo, PoseStack poseStack, float nativeScale) {
+    protected void applyRotations(RenderPassInfo<EntityRenderState> renderPassInfo, PoseStack poseStack, float nativeScale) {
         var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
         var centerHeight = (isBaby ? 2.5D : 6D) / 16D;
 
         poseStack.translate(0D, centerHeight, 0D);
-        poseStack.rotate((Quaternionf) renderPassInfo.renderState().getGeckolibData(ROLL_ROTATION));
+        poseStack.rotate(renderPassInfo.getGeckolibData(ROLL_ROTATION));
         poseStack.translate(0D, -centerHeight, 0D);
 
         super.applyRotations(renderPassInfo, poseStack, nativeScale);

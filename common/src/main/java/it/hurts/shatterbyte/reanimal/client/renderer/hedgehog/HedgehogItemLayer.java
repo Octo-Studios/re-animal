@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.hedgehog;
 
 import com.geckolib.cache.model.GeoBone;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.layer.builtin.BlockAndItemGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,7 +14,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 import java.util.List;
 
-public class HedgehogItemLayer<R extends EntityRenderState & GeoRenderState> extends BlockAndItemGeoLayer<HedgehogEntity, Void, R> {
+public class HedgehogItemLayer<R extends EntityRenderState> extends BlockAndItemGeoLayer<HedgehogEntity, Void, R> {
     public HedgehogItemLayer(EntityRendererProvider.Context context, GeoRenderer<HedgehogEntity, Void, R> renderer) {
         super(context, renderer);
     }

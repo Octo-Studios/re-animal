@@ -26,7 +26,7 @@ public class KiwiRenderer extends GeoEntityRenderer<KiwiEntity, EntityRenderStat
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, true);

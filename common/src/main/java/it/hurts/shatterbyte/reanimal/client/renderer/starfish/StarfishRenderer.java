@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.starfish;
 
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.starfish.StarfishModel;
@@ -22,13 +21,13 @@ public class StarfishRenderer extends GeoEntityRenderer<StarfishEntity, EntityRe
 
     @Override
     public void addRenderData(StarfishEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
+        renderState.addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
     }
 
     @Override
-    protected void applyRotations(RenderPassInfo renderPassInfo, PoseStack poseStack, float nativeScale) {
+    protected void applyRotations(RenderPassInfo<EntityRenderState> renderPassInfo, PoseStack poseStack, float nativeScale) {
         var state = (LivingEntityRenderState) renderPassInfo.renderState();
-        var rotation = ((GeoRenderState) state).getGeckolibData(SURFACE_ROTATION);
+        var rotation = state.getGeckolibData(SURFACE_ROTATION);
         var up = rotation.transformPositiveY(new Vector3f());
         var halfHeight = state.boundingBoxHeight * 0.5F / nativeScale;
         var centerHeight = halfHeight * Math.abs(up.y) + state.boundingBoxWidth * 0.5F / nativeScale * (1F - Math.abs(up.y));

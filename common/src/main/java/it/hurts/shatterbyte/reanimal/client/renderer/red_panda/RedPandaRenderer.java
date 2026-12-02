@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.client.renderer.red_panda;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.red_panda.RedPandaModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
@@ -24,15 +23,15 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
 
     @Override
     public void addRenderData(RedPandaEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        ((GeoRenderState) renderState).addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
+        renderState.addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
 
         HeadTracking.setMode(renderState, entity.isClimbing() || entity.isInLeaves(entity.position()) ? HeadTracking.RESET : HeadTracking.FOLLOW);
     }
 
     @Override
-    public void adjustRenderPose(RenderPassInfo renderPassInfo) {
+    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
         var state = (LivingEntityRenderState) renderPassInfo.renderState();
-        var rotation = new Quaternionf((Quaternionf) ((GeoRenderState) state).getGeckolibData(SURFACE_ROTATION));
+        var rotation = new Quaternionf(state.getGeckolibData(SURFACE_ROTATION));
         var up = rotation.transform(new Vector3f(0F, 1F, 0F));
         var halfHeight = state.boundingBoxHeight * 0.5F;
         var centerHeight = halfHeight * Math.abs(up.y) + state.boundingBoxWidth * 0.5F * (1F - Math.abs(up.y));
@@ -49,7 +48,7 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
     }
 
     @Override
-    public void adjustModelBonesForRender(RenderPassInfo renderPassInfo, BoneSnapshots snapshots) {
+    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
         super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
         HeadTracking.apply(renderPassInfo, snapshots, false);
