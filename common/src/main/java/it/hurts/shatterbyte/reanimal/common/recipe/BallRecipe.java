@@ -20,13 +20,15 @@ public class BallRecipe extends CustomRecipe {
 
     public static final RecipeSerializer<BallRecipe> SERIALIZER = new RecipeSerializer<>(MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
 
+    public static final List<Integer> DYE_SLOTS = List.of(0, 2, 8, 6);
+
     @Override
     public boolean matches(CraftingInput input, Level level) {
         if (input.width() != 3 || input.height() != 3 || !input.getItem(4).isEmpty())
             return false;
 
-        for (var slot = 0; slot < 9; slot += 2) {
-            if (slot != 4 && !input.getItem(slot).has(DataComponents.DYE))
+        for (var slot : DYE_SLOTS) {
+            if (!input.getItem(slot).has(DataComponents.DYE))
                 return false;
         }
 
@@ -41,7 +43,7 @@ public class BallRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingInput input) {
         var ball = new ItemStack(ReAnimalItems.BALL);
-        var dyes = List.of(0, 2, 8, 6).stream().map(slot -> input.getItem(slot).get(DataComponents.DYE)).toList();
+        var dyes = DYE_SLOTS.stream().map(slot -> input.getItem(slot).get(DataComponents.DYE)).toList();
 
         ball.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), dyes.stream().map(DyeColor::getName).toList(), List.of()));
 

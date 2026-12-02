@@ -20,6 +20,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,12 +40,17 @@ public final class BallRecipeDisplays {
     }
 
     public static CraftingInput createInput(List<DyeColor> colors) {
-        var dyes = colors.stream()
-                .map(color -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color.getName() + "_dye"))))
-                .toList();
-        var leather = new ItemStack(Items.LEATHER);
+        var items = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.LEATHER)));
 
-        return CraftingInput.of(3, 3, List.of(dyes.get(0), leather, dyes.get(1), leather, ItemStack.EMPTY, leather, dyes.get(3), leather, dyes.get(2)));
+        items.set(4, ItemStack.EMPTY);
+
+        for (var panel = 0; panel < BallRecipe.DYE_SLOTS.size(); panel++) {
+            var dye = Identifier.withDefaultNamespace(colors.get(panel).getName() + "_dye");
+
+            items.set(BallRecipe.DYE_SLOTS.get(panel), new ItemStack(BuiltInRegistries.ITEM.getValue(dye)));
+        }
+
+        return CraftingInput.of(3, 3, items);
     }
 
     private static RecipeHolder<ShapedRecipe> createRecipe(String name, List<DyeColor> colors) {

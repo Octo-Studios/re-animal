@@ -107,7 +107,7 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
 
         var input = BallRecipeDisplays.createInput(colors);
 
-        for (var slot : List.of(0, 2, 6, 8))
+        for (var slot : BallRecipe.DYE_SLOTS)
             slots.get(slot).createDisplayOverrides().add(input.getItem(slot));
 
         slots.getLast().createDisplayOverrides().add(recipe.value().assemble(input));
