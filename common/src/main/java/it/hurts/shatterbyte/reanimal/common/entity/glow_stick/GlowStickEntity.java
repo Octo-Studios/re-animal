@@ -495,19 +495,26 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         if (level.isClientSide())
             return;
 
-        var pos = findLightPos(level, basePos, lightLevel);
+        var pos = findLightPos(level, basePos);
+
         if (pos == null)
             return;
 
-        var fluidState = level.getFluidState(pos);
-        var glowState = ReAnimalBlocks.GLOW_LIGHT.defaultBlockState()
-                .setValue(GlowLightBlock.WATERLOGGED, fluidState.is(FluidTags.WATER))
-                .setValue(GlowLightBlock.LEVEL, lightLevel);
+        var state = level.getBlockState(pos);
 
-        level.setBlock(pos, glowState, 3);
+        if (!state.is(ReAnimalBlocks.GLOW_LIGHT)) {
+            var glowState = ReAnimalBlocks.GLOW_LIGHT.defaultBlockState()
+                    .setValue(GlowLightBlock.WATERLOGGED, state.getFluidState().is(FluidTags.WATER))
+                    .setValue(GlowLightBlock.LEVEL, lightLevel);
+
+            level.setBlock(pos, glowState, 3);
+        }
+
+        if (level.getBlockEntity(pos) instanceof GlowLightBlockEntity glowLight)
+            glowLight.refresh(lightLevel);
     }
 
-    private static BlockPos findLightPos(Level level, BlockPos base, int lightLevel) {
+    private static BlockPos findLightPos(Level level, BlockPos base) {
         var candidates = new BlockPos[]{
                 base,
                 base.above(),
@@ -518,16 +525,9 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
                 base.west()
         };
 
-        for (var pos : candidates) {
-            var state = level.getBlockState(pos);
-            if (state.is(ReAnimalBlocks.GLOW_LIGHT) && state.getValue(GlowLightBlock.LEVEL) == lightLevel) {
-                var blockEntity = level.getBlockEntity(pos);
-                if (blockEntity instanceof GlowLightBlockEntity glowLight)
-                    glowLight.refresh();
-
-                return null;
-            }
-        }
+        for (var pos : candidates)
+            if (level.getBlockState(pos).is(ReAnimalBlocks.GLOW_LIGHT))
+                return pos;
 
         for (var pos : candidates) {
             if (canPlaceLightAt(level, pos))
