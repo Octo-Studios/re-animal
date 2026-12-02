@@ -9,9 +9,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class PigeonDroppingEntity extends ThrowableItemProjectile {
     private static final int MAX_LIFETIME = 200;
@@ -19,6 +21,7 @@ public class PigeonDroppingEntity extends ThrowableItemProjectile {
     private static final int MAX_SPLATS = 5;
     private static final double SPLAT_MIN_DISTANCE = 0.12D;
     private static final double SPLAT_MAX_DISTANCE = 0.5D;
+    private static final double SPLAT_SURFACE_OFFSET = 0.01D;
     private static final double SPLAT_LAYER_STEP = 0.004D;
     private static final double SPLAT_HEIGHT_TOLERANCE = 0.25D;
 
@@ -62,7 +65,7 @@ public class PigeonDroppingEntity extends ThrowableItemProjectile {
         var location = hit.getLocation();
         var count = MIN_SPLATS + this.random.nextInt(MAX_SPLATS - MIN_SPLATS + 1);
 
-        for (int i = 0; i < count; i++) {
+        for (var i = 0; i < count; i++) {
             var angle = this.random.nextDouble() * Math.PI * 2D;
             var distance = i == 0 ? 0D : SPLAT_MIN_DISTANCE + this.random.nextDouble() * (SPLAT_MAX_DISTANCE - SPLAT_MIN_DISTANCE);
             var x = location.x + Math.cos(angle) * distance;
@@ -72,24 +75,23 @@ public class PigeonDroppingEntity extends ThrowableItemProjectile {
             if (Double.isNaN(y))
                 continue;
 
-            level.sendParticles(ReAnimalParticleTypes.PIGEON_SPLAT, x, y + 0.01D + i * SPLAT_LAYER_STEP, z, 1, 0D, 0D, 0D, 0D);
+            level.sendParticles(ReAnimalParticleTypes.PIGEON_SPLAT, x, y + SPLAT_SURFACE_OFFSET + i * SPLAT_LAYER_STEP, z, 1, 0D, 0D, 0D, 0D);
         }
     }
 
     private double findSurface(ServerLevel level, double x, double referenceY, double z) {
-        var above = BlockPos.containing(x, referenceY + 0.02D, z);
+        var from = new Vec3(x, referenceY + SPLAT_HEIGHT_TOLERANCE + SPLAT_SURFACE_OFFSET, z);
+        var to = new Vec3(x, referenceY - SPLAT_HEIGHT_TOLERANCE - 1D, z);
+        var hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 
-        if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty() || !level.getFluidState(above).isEmpty())
+        if (hit.getType() != HitResult.Type.BLOCK || hit.isInside())
             return Double.NaN;
 
-        var below = above.below();
-        var shape = level.getBlockState(below).getCollisionShape(level, below);
+        var top = hit.getLocation().y;
 
-        if (shape.isEmpty())
+        if (Math.abs(top - referenceY) > SPLAT_HEIGHT_TOLERANCE || !level.getFluidState(BlockPos.containing(x, top + SPLAT_SURFACE_OFFSET, z)).isEmpty())
             return Double.NaN;
 
-        var top = below.getY() + shape.max(Direction.Axis.Y);
-
-        return Math.abs(top - referenceY) <= SPLAT_HEIGHT_TOLERANCE ? top : Double.NaN;
+        return top;
     }
 }
