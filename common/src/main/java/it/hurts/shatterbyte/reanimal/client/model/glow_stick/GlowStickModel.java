@@ -5,6 +5,7 @@ import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
 public class GlowStickModel extends GeoModel<GlowStickEntity> {
@@ -12,6 +13,11 @@ public class GlowStickModel extends GeoModel<GlowStickEntity> {
 
     private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "glow_stick");
     private static final Identifier ANIMATION = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "glow_stick");
+
+    @Override
+    public void addAdditionalStateData(GlowStickEntity entity, Object extraData, GeoRenderState renderState) {
+        renderState.addGeckolibData(ITEM_NAME, BuiltInRegistries.ITEM.getKey(entity.getItem().getItem()).getPath());
+    }
 
     @Override
     public Identifier getModelResource(GeoRenderState renderState) {

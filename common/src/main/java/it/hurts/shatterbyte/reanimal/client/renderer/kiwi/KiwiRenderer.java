@@ -16,9 +16,7 @@ public class KiwiRenderer extends GeoEntityRenderer<KiwiEntity, EntityRenderStat
     }
 
     @Override
-    public void extractRenderState(KiwiEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(KiwiEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         HeadTracking.setMode(renderState, entity.isKicking() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

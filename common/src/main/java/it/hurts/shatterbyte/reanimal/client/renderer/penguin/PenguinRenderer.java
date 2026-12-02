@@ -32,13 +32,12 @@ public class PenguinRenderer extends GeoEntityRenderer<PenguinEntity, EntityRend
     }
 
     @Override
-    public void extractRenderState(PenguinEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(PenguinEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         var geoState = (GeoRenderState) renderState;
 
         geoState.addGeckolibData(BODY_PITCH, entity.getBodyPitch(partialTick));
         geoState.addGeckolibData(SLIDING, entity.isSliding());
+
         HeadTracking.setMode(renderState, entity.isSliding() || entity.isDiving() || entity.isInWater() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

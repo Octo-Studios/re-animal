@@ -35,10 +35,14 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
             renderState.shadowRadius = curled ? 0.14F : 0.175F;
         else
             renderState.shadowRadius = curled ? 0.275F : 0.35F;
+    }
 
+    @Override
+    public void addRenderData(HedgehogEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         var transform = entity.isOnHead() ? MobPerch.extract(entity, renderState, partialTick, (entity.isBaby() ? 3F : 5.5F) / 16F) : null;
 
         ((GeoRenderState) renderState).addGeckolibData(MobPerch.TRANSFORM, transform);
+
         HeadTracking.setMode(renderState, entity.isOnHead() ? HeadTracking.RESET : entity.isDigging() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

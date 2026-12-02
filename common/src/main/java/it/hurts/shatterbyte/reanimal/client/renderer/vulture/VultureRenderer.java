@@ -26,10 +26,9 @@ public class VultureRenderer extends GeoEntityRenderer<VultureEntity, EntityRend
     }
 
     @Override
-    public void extractRenderState(VultureEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(VultureEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(BANK, entity.getBank(partialTick));
+
         HeadTracking.setMode(renderState, entity.isGliding() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

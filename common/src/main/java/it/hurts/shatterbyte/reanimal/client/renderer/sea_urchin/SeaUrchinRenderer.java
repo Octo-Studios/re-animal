@@ -20,9 +20,7 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
     }
 
     @Override
-    public void extractRenderState(SeaUrchinEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(SeaUrchinEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(ROLL_ROTATION, entity.getRenderRotation(partialTick));
     }
 

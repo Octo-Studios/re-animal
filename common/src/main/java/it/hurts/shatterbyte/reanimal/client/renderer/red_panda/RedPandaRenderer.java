@@ -23,10 +23,9 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
     }
 
     @Override
-    public void extractRenderState(RedPandaEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(RedPandaEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
+
         HeadTracking.setMode(renderState, entity.isClimbing() || entity.isInLeaves(entity.position()) ? HeadTracking.RESET : HeadTracking.FOLLOW);
     }
 

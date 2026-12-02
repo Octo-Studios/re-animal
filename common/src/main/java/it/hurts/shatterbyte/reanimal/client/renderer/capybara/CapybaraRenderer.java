@@ -22,9 +22,7 @@ public class CapybaraRenderer extends GeoEntityRenderer<CapybaraEntity, EntityRe
     }
 
     @Override
-    public void extractRenderState(CapybaraEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(CapybaraEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         var ridingAdult = entity.getVehicle() instanceof CapybaraEntity;
         var transform = ridingAdult ? MobPerch.extract(entity, renderState, partialTick, 0F, "body") : null;
 

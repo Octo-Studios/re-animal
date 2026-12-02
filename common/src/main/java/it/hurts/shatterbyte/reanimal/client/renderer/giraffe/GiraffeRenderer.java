@@ -16,9 +16,7 @@ public class GiraffeRenderer extends GeoEntityRenderer<GiraffeEntity, EntityRend
     }
 
     @Override
-    public void extractRenderState(GiraffeEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(GiraffeEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         HeadTracking.setMode(renderState, entity.isGrazing() || entity.isKicking() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

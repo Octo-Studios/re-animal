@@ -22,9 +22,7 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity, Entity
     }
 
     @Override
-    public void extractRenderState(CrocodileEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(CrocodileEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
 
         ((GeoRenderState) renderState).addGeckolibData(HEAD_TRACKING, !entity.isAttacking() && !entity.isAmbushing()

@@ -21,9 +21,7 @@ public class StarfishRenderer extends GeoEntityRenderer<StarfishEntity, EntityRe
     }
 
     @Override
-    public void extractRenderState(StarfishEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(StarfishEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
     }
 

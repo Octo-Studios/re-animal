@@ -18,9 +18,7 @@ public class OstrichRenderer extends GeoEntityRenderer<OstrichEntity, EntityRend
     }
 
     @Override
-    public void extractRenderState(OstrichEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(OstrichEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         HeadTracking.setMode(renderState, entity.isKicking() || entity.isCourting() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

@@ -56,7 +56,10 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
         super.extractRenderState(entity, renderState, partialTick);
 
         renderState.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+    }
 
+    @Override
+    public void addRenderData(JellyfishEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(LAND_PROGRESS, entity.getLandProgress(partialTick));
     }
 

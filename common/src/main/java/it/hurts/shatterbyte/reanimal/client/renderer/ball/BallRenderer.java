@@ -48,7 +48,10 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
             renderState.y = position.y;
             renderState.z = position.z;
         }
+    }
 
+    @Override
+    public void addRenderData(BallEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         ((GeoRenderState) renderState).addGeckolibData(BALL, new BallRenderData(entity.getRenderRotation(partialTick),
                 entity.getImpact().normalize(), entity.getSquash(partialTick), entity.getItem()));
     }

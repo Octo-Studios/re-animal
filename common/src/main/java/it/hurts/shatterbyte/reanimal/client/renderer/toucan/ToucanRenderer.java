@@ -23,9 +23,7 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity, EntityRender
     }
 
     @Override
-    public void extractRenderState(ToucanEntity entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(ToucanEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         HeadTracking.setMode(renderState, entity.isEating() || entity.isFlying() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 

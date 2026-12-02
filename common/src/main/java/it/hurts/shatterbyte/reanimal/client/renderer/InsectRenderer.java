@@ -26,9 +26,7 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
     }
 
     @Override
-    public void extractRenderState(T entity, EntityRenderState renderState, float partialTick) {
-        super.extractRenderState(entity, renderState, partialTick);
-
+    public void addRenderData(T entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
         var geoState = (GeoRenderState) renderState;
 
         geoState.addGeckolibData(REST_ROTATION, entity.getRestRotation(partialTick));
