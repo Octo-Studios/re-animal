@@ -2,15 +2,10 @@ package it.hurts.shatterbyte.reanimal.fabric;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
-import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
-import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEntity;
-import it.hurts.shatterbyte.reanimal.common.entity.seal.SealEntity;
-import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
@@ -25,11 +20,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 public class ReAnimalFabric implements ModInitializer {
     @Override
@@ -47,7 +39,7 @@ public class ReAnimalFabric implements ModInitializer {
 
         ReAnimalEntities.registerAttributes(FabricDefaultAttributeRegistry::register);
 
-        registerSpawnPlacements();
+        ReAnimalSpawnPlacements.registerAll(SpawnPlacements::register);
         registerSpawns();
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> HedgehogEntity.onEntityJoin(entity));
@@ -60,28 +52,6 @@ public class ReAnimalFabric implements ModInitializer {
         });
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !HedgehogEntity.tryBlockPhantomDamage(entity, source.getEntity()));
-    }
-
-    private static void registerSpawnPlacements() {
-        SpawnPlacements.register(ReAnimalEntities.HEDGEHOG, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.HEDGEHOGS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.OSTRICH, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements::checkSavannaSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.KIWI, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.JUNGLE_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.PIGEON, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.TOUCAN, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.JUNGLE_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.BUTTERFLY, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ButterflyEntity::checkButterflySpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.VULTURE, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, VultureEntity::checkVultureSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.CAPYBARA, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.JUNGLE_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.RED_PANDA, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.JUNGLE_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.MEERKAT, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements::checkSavannaSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.SEAL, ReAnimalSpawnPlacements.ON_ICE_OR_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, SealEntity::checkSealSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.HIPPOPOTAMUS, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.SWAMP_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.CROCODILE, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.SWAMP_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.GIRAFFE, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements::checkSavannaSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.DRAGONFLY, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ReAnimalSpawnPlacements.onSurface(ReAnimalTags.Blocks.SWAMP_ANIMALS_SPAWNABLE_ON));
-        SpawnPlacements.register(ReAnimalEntities.PENGUIN, ReAnimalSpawnPlacements.ON_ICE_OR_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, PenguinEntity::checkPenguinSpawnRules);
-        SpawnPlacements.register(ReAnimalEntities.SEA_URCHIN, SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR, (type, level, spawnType, pos, random) -> true);
-        SpawnPlacements.register(ReAnimalEntities.STARFISH, SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR, (type, level, spawnType, pos, random) -> true);
-        SpawnPlacements.register(ReAnimalEntities.JELLYFISH, SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, spawnType, pos, random) -> true);
     }
 
     private static void registerSpawns() {
