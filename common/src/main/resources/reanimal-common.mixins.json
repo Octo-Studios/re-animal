@@ -19,6 +19,7 @@
     "client.EntityRenderDispatcherMixin",
     "client.FluidRendererMixin",
     "client.ItemFeatureRendererMixin",
+    "client.LevelExtractorMixin",
     "client.LightmapRenderStateExtractorMixin",
     "client.LocalPlayerMixin",
     "client.ModelBlockRendererMixin",

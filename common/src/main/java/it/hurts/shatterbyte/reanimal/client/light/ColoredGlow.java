@@ -51,7 +51,10 @@ public final class ColoredGlow {
         var camera = Minecraft.getInstance().getCameraEntity();
 
         if (camera == null) {
-            reset(level);
+            for (var state : TRACKED.values())
+                markDirty(level, state.pos);
+
+            clear();
 
             return;
         }
@@ -296,14 +299,12 @@ public final class ColoredGlow {
         }
     }
 
-    private static void reset(ClientLevel level) {
-        if (level != null)
-            for (var state : TRACKED.values())
-                markDirty(level, state.pos);
-
+    public static void clear() {
         TRACKED.clear();
 
         sources = NONE;
+        tick = 0L;
+        lightmapDirty = false;
     }
 
     private static void markDirty(ClientLevel level, BlockPos pos) {
