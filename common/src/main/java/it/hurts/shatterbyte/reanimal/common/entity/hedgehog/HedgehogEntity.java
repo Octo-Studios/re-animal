@@ -243,7 +243,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
                 var damaged = target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.HEDGEHOG_SPIKES), this.getState() == HedgehogState.SCARED ? 5 : 1);
 
-                damagedSomeone = damagedSomeone || damaged && !target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY);
+                damagedSomeone = damagedSomeone || damaged && !target.is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY);
             }
 
             if (damagedSomeone)
@@ -515,10 +515,10 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     public boolean isScaredBy(LivingEntity entity) {
         if (!this.getBoundingBox().inflate(5F, 2F, 5F).intersects(entity.getBoundingBox()))
             return false;
-        else if (entity.getType().builtInRegistryHolder().is(EntityTypeTags.UNDEAD))
+        else if (entity.is(EntityTypeTags.UNDEAD))
             return true;
         else if (this.getLastHurtByMob() == entity)
-            return this.isBaby() || !entity.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY);
+            return this.isBaby() || !entity.is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY);
         else if (entity instanceof Player player) {
             if (player.isSpectator())
                 return false;

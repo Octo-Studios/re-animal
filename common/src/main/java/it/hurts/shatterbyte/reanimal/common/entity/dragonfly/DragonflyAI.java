@@ -131,7 +131,7 @@ public class DragonflyAI {
                 ImmutableList.of(
                         StopAttackingIfTargetInvalid.create((level, target) -> target.isInWater()
                                 || FlyingInsectEntity.hasPrecipitationAt(level, target.blockPosition())
-                                || !target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)),
+                                || !target.is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)),
                         new ChasePrey(),
                         MeleeAttack.create(DragonflyAI::canHunt, 20)
                 ),
@@ -153,7 +153,7 @@ public class DragonflyAI {
         return entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .flatMap(visible -> visible.findClosest(target -> !target.isInWater()
                         && !FlyingInsectEntity.hasPrecipitationAt(level, target.blockPosition())
-                        && target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)
+                        && target.is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)
                         && Sensor.isEntityAttackable(level, entity, target)
                         && (!raining || entity.canFlyDirectlyTo(preyPosition(entity, target))
                                 || checkPath && canPathToPrey(entity, target))));

@@ -174,7 +174,7 @@ public class HedgehogAI {
 
     private static Optional<LivingEntity> findNearestPrey(ServerLevel level, HedgehogEntity entity) {
         return entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
-                .flatMap(visible -> visible.findClosest(target -> target.getType().builtInRegistryHolder().is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY)
+                .flatMap(visible -> visible.findClosest(target -> target.is(ReAnimalTags.EntityTypes.HEDGEHOG_PREY)
                         && Sensor.isEntityAttackable(level, entity, target)));
     }
 
