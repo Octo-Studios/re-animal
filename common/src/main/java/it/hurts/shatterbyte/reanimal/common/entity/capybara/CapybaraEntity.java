@@ -207,8 +207,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
                 this.setItemSlot(EquipmentSlot.MAINHAND, held.copyWithCount(1));
                 this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
 
-                if (!player.getAbilities().instabuild)
-                    held.shrink(1);
+                held.consume(1, player);
             }
 
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
@@ -217,8 +216,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         if (this.isFood(held)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        held.shrink(1);
+                    held.consume(1, player);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -237,8 +235,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        held.shrink(1);
+                    held.consume(1, player);
 
                     this.heal(2F);
                 }

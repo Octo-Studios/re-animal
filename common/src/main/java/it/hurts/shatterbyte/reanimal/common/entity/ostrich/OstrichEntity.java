@@ -184,8 +184,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         if (this.isFood(stack)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        stack.shrink(1);
+                    stack.consume(1, player);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -204,8 +203,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        stack.shrink(1);
+                    stack.consume(1, player);
 
                     this.heal(2F);
                 }
@@ -223,8 +221,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             if (!level.isClientSide()) {
                 this.setSaddled(true);
 
-                if (!player.getAbilities().instabuild)
-                    stack.shrink(1);
+                stack.consume(1, player);
 
                 level.playSound(null, this, SoundEvents.HORSE_SADDLE, this.getSoundSource(), 1F, 1F);
 

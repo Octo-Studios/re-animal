@@ -59,8 +59,7 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
 
         player.awardStat(Stats.ITEM_USED.get(this));
 
-        if (!player.getAbilities().instabuild)
-            stack.shrink(1);
+        stack.consume(1, player);
 
         return InteractionResult.SUCCESS;
     }

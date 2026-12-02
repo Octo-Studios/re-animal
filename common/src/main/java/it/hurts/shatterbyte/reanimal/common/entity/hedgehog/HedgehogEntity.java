@@ -171,8 +171,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             if (this.isFood(held)) {
                 if (!this.isTame()) {
                     if (!level.isClientSide()) {
-                        if (!player.getAbilities().instabuild)
-                            held.shrink(1);
+                        held.consume(1, player);
 
                         if (this.random.nextInt(3) == 0) {
                             this.tame(player);
@@ -191,8 +190,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
                 if (owner == player && this.getHealth() < this.getMaxHealth()) {
                     if (!level.isClientSide()) {
-                        if (!player.getAbilities().instabuild)
-                            held.shrink(1);
+                        held.consume(1, player);
 
                         this.heal(2F);
                     }
@@ -209,8 +207,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             if (!level.isClientSide()) {
                 this.setStack(held.copy());
 
-                if (!player.getAbilities().instabuild)
-                    held.shrink(held.getCount());
+                held.consume(held.getCount(), player);
             }
 
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;

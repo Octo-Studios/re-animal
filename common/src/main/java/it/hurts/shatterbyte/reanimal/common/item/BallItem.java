@@ -58,8 +58,7 @@ public class BallItem extends Item {
 
             level.addFreshEntity(ball);
 
-            if (!player.getAbilities().instabuild)
-                stack.shrink(1);
+            stack.consume(1, player);
         }
 
         player.awardStat(Stats.ITEM_USED.get(this));

@@ -384,8 +384,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         if (this.isFood(held)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        held.shrink(1);
+                    held.consume(1, player);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -400,8 +399,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    if (!player.getAbilities().instabuild)
-                        held.shrink(1);
+                    held.consume(1, player);
 
                     this.heal(2F);
                 }
