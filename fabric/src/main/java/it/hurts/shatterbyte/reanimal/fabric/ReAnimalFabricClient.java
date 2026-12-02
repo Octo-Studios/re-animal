@@ -69,7 +69,6 @@ public class ReAnimalFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ReAnimalEntities.PIGEON_DROPPING, PigeonDroppingRenderer::new);
         EntityRendererRegistry.register(ReAnimalEntities.VULTURE_EGG, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ReAnimalEntities.PENGUIN_EGG, ThrownItemRenderer::new);
-        EntityRendererRegistry.register(ReAnimalEntities.CROCODILE_EGG, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ReAnimalEntities.GLOW_STICK, GlowStickRenderer::new);
         EntityRendererRegistry.register(ReAnimalEntities.BALL, BallRenderer::new);
         EntityRendererRegistry.register(ReAnimalEntities.QUILL_ARROW, QuillArrowRenderer::new);

@@ -75,7 +75,6 @@ public class ReAnimalNeoForgeClient {
         event.registerEntityRenderer(ReAnimalEntities.PIGEON_DROPPING, PigeonDroppingRenderer::new);
         event.registerEntityRenderer(ReAnimalEntities.VULTURE_EGG, ThrownItemRenderer::new);
         event.registerEntityRenderer(ReAnimalEntities.PENGUIN_EGG, ThrownItemRenderer::new);
-        event.registerEntityRenderer(ReAnimalEntities.CROCODILE_EGG, ThrownItemRenderer::new);
         event.registerEntityRenderer(ReAnimalEntities.GLOW_STICK, GlowStickRenderer::new);
         event.registerEntityRenderer(ReAnimalEntities.BALL, BallRenderer::new);
         event.registerEntityRenderer(ReAnimalEntities.QUILL_ARROW, QuillArrowRenderer::new);

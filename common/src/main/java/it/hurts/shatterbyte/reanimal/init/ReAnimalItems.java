@@ -57,7 +57,7 @@ public class ReAnimalItems {
     public static ToucanEgg TOUCAN_EGG;
     public static VultureEgg VULTURE_EGG;
     public static PenguinEgg PENGUIN_EGG;
-    public static CrocodileEgg CROCODILE_EGG;
+    public static BlockItem CROCODILE_EGG;
 
     public static Item BUTTERFLY_POLLEN;
     public static Item QUILL;
@@ -152,7 +152,7 @@ public class ReAnimalItems {
         TOUCAN_EGG = register("toucan_egg", props -> new ToucanEgg(props));
         VULTURE_EGG = register("vulture_egg", props -> new VultureEgg(props));
         PENGUIN_EGG = register("penguin_egg", props -> new PenguinEgg(props));
-        CROCODILE_EGG = register("crocodile_egg", props -> new CrocodileEgg(ReAnimalBlocks.CROCODILE_EGG, props.useBlockDescriptionPrefix()));
+        CROCODILE_EGG = register("crocodile_egg", props -> new BlockItem(ReAnimalBlocks.CROCODILE_EGG, props.useBlockDescriptionPrefix()));
 
         BUTTERFLY_POLLEN = register("butterfly_pollen", props -> new BoneMealItem(props));
         QUILL = register("quill", props -> new Item(props));
