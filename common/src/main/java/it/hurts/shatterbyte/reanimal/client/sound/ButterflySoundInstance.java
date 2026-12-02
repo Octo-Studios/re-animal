@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 public class ButterflySoundInstance extends AbstractTickableSoundInstance {
     private static final float VOLUME_MAX = 0.9F;
     private static final float SPEED_MIN = 0.01F;
+    private static final float SPEED_MAX = 0.5F;
     private final ButterflyEntity butterfly;
 
     public ButterflySoundInstance(ButterflyEntity butterfly) {
@@ -39,10 +40,12 @@ public class ButterflySoundInstance extends AbstractTickableSoundInstance {
             return;
         }
 
-        float speed = (float) butterfly.getDeltaMovement().horizontalDistance();
+        var speed = (float) butterfly.getDeltaMovement().horizontalDistance();
         if (speed >= SPEED_MIN) {
-            this.pitch = Mth.lerp(Mth.clamp(speed, getMinPitch(), getMaxPitch()), getMinPitch(), getMaxPitch());
-            this.volume = Mth.lerp(Mth.clamp(speed, 0.0F, 0.5F), 0.0F, VOLUME_MAX);
+            var speedFactor = Mth.clampedMap(speed, SPEED_MIN, SPEED_MAX, 0.0F, 1.0F);
+            
+            this.pitch = Mth.lerp(speedFactor, getMinPitch(), getMaxPitch());
+            this.volume = speedFactor * VOLUME_MAX;
         } else {
             this.pitch = 0.0F;
             this.volume = 0.0F;
