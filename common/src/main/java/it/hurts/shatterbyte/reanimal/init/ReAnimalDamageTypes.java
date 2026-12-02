@@ -14,6 +14,10 @@ import net.minecraft.world.entity.Mob;
 import org.jspecify.annotations.Nullable;
 
 public class ReAnimalDamageTypes {
+    public static final ResourceKey<DamageType> CRAMPS = ResourceKey.create(
+            Registries.DAMAGE_TYPE,
+            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps")
+    );
     public static final ResourceKey<DamageType> HEDGEHOG_SPIKES = ResourceKey.create(
             Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_spikes")

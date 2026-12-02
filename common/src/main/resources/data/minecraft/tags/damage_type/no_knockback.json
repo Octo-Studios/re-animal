@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "reanimal:cramps",
     "reanimal:starfish_attack"
   ]
 }

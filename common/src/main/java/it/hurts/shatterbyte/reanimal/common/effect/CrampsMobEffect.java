@@ -1,7 +1,11 @@
 package it.hurts.shatterbyte.reanimal.common.effect;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,7 +14,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class CrampsMobEffect extends MobEffect {
     private static final Identifier MOVE_SPEED_MODIFIER = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps_move_speed");
-    private static final Identifier SWIM_SPEED_MODIFIER = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps_swim_speed");
 
     public CrampsMobEffect() {
         super(MobEffectCategory.HARMFUL, 0x991616);
@@ -19,16 +22,18 @@ public class CrampsMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity entity, int amplifier) {
-        entity.hurt(entity.damageSources().cactus(), 1 + amplifier);
+    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+        var type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ReAnimalDamageTypes.CRAMPS);
+
+        entity.hurtServer(level, new DamageSource(type), 1 + amplifier);
 
         return true;
     }
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        int i = 25 >> amplifier;
+        var interval = 25 >> amplifier;
 
-        return i == 0 || duration % i == 0;
+        return interval == 0 || duration % interval == 0;
     }
 }

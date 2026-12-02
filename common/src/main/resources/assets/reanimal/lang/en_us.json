@@ -185,6 +185,8 @@
   "death.attack.reanimal.starfish_spikes.item": "%1$s was pricked by %2$s using %3$s",
   "death.attack.reanimal.jellyfish_sting": "%1$s was stung by a jellyfish",
   "death.attack.reanimal.jellyfish_sting.player": "%1$s was stung by %2$s",
+  "death.attack.reanimal.cramps": "%1$s succumbed to cramps",
+  "death.attack.reanimal.cramps.player": "%1$s succumbed to cramps while trying to escape %2$s",
 
   "subtitles.reanimal.entity.ball.bounce": "Ball bounces",
   "subtitles.reanimal.entity.ball.splash": "Ball splashes",
