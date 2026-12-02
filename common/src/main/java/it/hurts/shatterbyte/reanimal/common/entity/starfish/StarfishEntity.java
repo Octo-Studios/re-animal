@@ -8,6 +8,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
@@ -18,7 +19,6 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalMobEffects;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -45,7 +45,6 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -317,22 +316,12 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     @Override
     public void saveToBucketTag(ItemStack bucket) {
-        Bucketable.saveDefaultDataToBucketTag(this, bucket);
-
-        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, bucket, tag -> {
-            tag.putInt("variant", this.getVariant());
-            tag.putInt("Age", this.getAge());
-            tag.putBoolean("AgeLocked", this.isAgeLocked());
-        });
+        AnimalBucketData.save(this, bucket, this.getVariant());
     }
 
     @Override
     public void loadFromBucketTag(CompoundTag tag) {
-        Bucketable.loadDefaultDataFromBucketTag(this, tag);
-
-        this.setVariant(tag.getIntOr("variant", 0));
-        this.setAge(tag.getIntOr("Age", 0));
-        this.setAgeLocked(tag.getBooleanOr("AgeLocked", false));
+        AnimalBucketData.load(this, tag, this::setAgeLocked, this::setVariant);
     }
 
     @Override
