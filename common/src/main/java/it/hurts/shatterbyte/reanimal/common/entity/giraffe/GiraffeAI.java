@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -97,7 +98,7 @@ public class GiraffeAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(1, new GrazeBehavior()),
-                        Pair.of(2, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(3, new AnimalMakeLove(ReAnimalEntities.GIRAFFE, 1F, 1)),
                         Pair.of(
                                 4,
@@ -186,6 +187,7 @@ public class GiraffeAI {
                 if (isInReach(pos, eyePosition, reach)) {
                     this.target = pos.immutable();
                     this.path = null;
+
                     return true;
                 }
 
@@ -201,6 +203,7 @@ public class GiraffeAI {
                 if (path != null && path.canReach()) {
                     this.target = pos.immutable();
                     this.path = path;
+
                     return true;
                 }
             }
@@ -212,8 +215,11 @@ public class GiraffeAI {
         protected void start(ServerLevel level, GiraffeEntity entity, long gameTime) {
             this.eatTime = 0;
             this.eatDuration = EAT_DURATION.sample(entity.getRandom());
+
             entity.eatingLeaves = true;
+
             updateActivity(entity);
+
             entity.getNavigation().moveTo(this.path, 1D);
         }
 
@@ -243,6 +249,7 @@ public class GiraffeAI {
             }
 
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
 
             if (this.eatTime % 4 == 0) {
@@ -260,7 +267,9 @@ public class GiraffeAI {
                     level.destroyBlock(this.target, false, entity);
 
                 entity.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+
                 entity.gameEvent(GameEvent.EAT);
+
                 entity.ate();
             }
         }
@@ -268,8 +277,11 @@ public class GiraffeAI {
         @Override
         protected void stop(ServerLevel level, GiraffeEntity entity, long gameTime) {
             entity.eatingLeaves = false;
+
             entity.getNavigation().stop();
+
             entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             this.nextSearchTick = gameTime + SEARCH_INTERVAL;
 
             if (this.eatTime == this.eatDuration)

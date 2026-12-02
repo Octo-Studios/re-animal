@@ -1,17 +1,17 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.vulture;
 
-import it.hurts.shatterbyte.reanimal.client.model.vulture.VultureModel;
-import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.GeoRenderState;
-import net.minecraft.util.Mth;
+import com.geckolib.renderer.base.RenderPassInfo;
+import it.hurts.shatterbyte.reanimal.client.model.vulture.VultureModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
+import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
+import net.minecraft.util.Mth;
 
 public class VultureRenderer extends GeoEntityRenderer<VultureEntity, EntityRenderState> {
     private static final DataTicket<Float> BANK = DataTicket.create("reanimal_vulture_bank", Float.class);
@@ -22,7 +22,7 @@ public class VultureRenderer extends GeoEntityRenderer<VultureEntity, EntityRend
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState les && les.isBaby ? 0.2F : 0.5F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.2F : 0.5F;
     }
 
     @Override

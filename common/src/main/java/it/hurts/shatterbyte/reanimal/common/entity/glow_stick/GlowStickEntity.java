@@ -45,13 +45,16 @@ import org.jspecify.annotations.Nullable;
 
 public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.glow_stick.idle");
+
     private static final double BOUNCE_DAMPING = 0.7D;
     private static final double BOUNCE_Y_CUTOFF = 0.18D;
+
     public static final float SIZE = 0.4F;
 
     private static final int MAX_LIFETIME = 6000;
     private static final UniformInt ATTACH_DURATION = UniformInt.of(600, 1200);
     private static final int DETACH_COOLDOWN = 20;
+
     private static final float STUCK_RENDER_HEIGHT = 0.085F;
 
     private static final EntityDataAccessor<Float> RENDER_YAW = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.FLOAT);
@@ -62,6 +65,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private static final EntityDataAccessor<Vector3fc> ATTACHED_OFFSET = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.VECTOR3);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private float renderYaw;
     private float renderYawO;
     private float renderTumble;
@@ -70,8 +74,10 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private float renderHeightO = 0.07F;
     private float tumbleSpeed;
     private int restTicks;
+
     private int lifetimeTicks;
     private boolean stuckRendered;
+
     private EntityReference<LivingEntity> attachedTo;
     private int attachedTicks;
     private int attachmentCooldown;
@@ -84,8 +90,8 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
 
-        builder.define(RENDER_YAW, 0.0F);
-        builder.define(RENDER_TUMBLE, 90.0F);
+        builder.define(RENDER_YAW, 0F);
+        builder.define(RENDER_TUMBLE, 90F);
         builder.define(SETTLED, false);
         builder.define(STUCK_FACE, -1);
         builder.define(ATTACHED_ENTITY, -1);
@@ -130,14 +136,14 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         this.spawnImpactParticle(hitPos, normal, motion);
 
-        var bounce = motion.subtract(normal.scale(2.0D * motion.dot(normal))).scale(BOUNCE_DAMPING);
+        var bounce = motion.subtract(normal.scale(2D * motion.dot(normal))).scale(BOUNCE_DAMPING);
 
         if (result.getDirection().getAxis() == Direction.Axis.Y && Math.abs(bounce.y) < BOUNCE_Y_CUTOFF)
-            bounce = new Vec3(bounce.x, 0.0D, bounce.z);
+            bounce = new Vec3(bounce.x, 0D, bounce.z);
 
         var pos = new Vec3(hitPos.x + normal.x * 0.01D, hitPos.y + normal.y * 0.01D, hitPos.z + normal.z * 0.01D);
 
-        for (int i = 0; i < 2 && bounce.lengthSqr() > 1.0E-8D; i++) {
+        for (var i = 0; i < 2 && bounce.lengthSqr() > 1.0E-8D; i++) {
             var hit = this.level().clip(new ClipContext(pos, pos.add(bounce), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 
             if (hit.getType() != HitResult.Type.BLOCK)
@@ -152,9 +158,10 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
             this.spawnImpactParticle(hitLocation, hitNormal, bounce);
 
-            bounce = bounce.subtract(hitNormal.scale(2.0D * bounce.dot(hitNormal))).scale(BOUNCE_DAMPING);
+            bounce = bounce.subtract(hitNormal.scale(2D * bounce.dot(hitNormal))).scale(BOUNCE_DAMPING);
+
             if (hit.getDirection().getAxis() == Direction.Axis.Y && Math.abs(bounce.y) < BOUNCE_Y_CUTOFF)
-                bounce = new Vec3(bounce.x, 0.0D, bounce.z);
+                bounce = new Vec3(bounce.x, 0D, bounce.z);
 
             pos = new Vec3(
                     hitLocation.x + hitNormal.x * 0.01D,
@@ -170,11 +177,11 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private void spawnImpactParticle(Vec3 position, Vec3 normal, Vec3 motion) {
         var speed = -motion.dot(normal);
 
-        if (this.level() instanceof ServerLevel level && speed > this.getDefaultGravity() * 2.0D) {
-            var impulse = normal.scale(Math.min(speed, 1.0D));
+        if (this.level() instanceof ServerLevel level && speed > this.getDefaultGravity() * 2D) {
+            var impulse = normal.scale(Math.min(speed, 1D));
             var contact = position.add(normal.scale(0.01D));
 
-            level.sendParticles(new ImpactParticleOptions(1F), contact.x, contact.y, contact.z, 0, impulse.x, impulse.y, impulse.z, 1.0D);
+            level.sendParticles(new ImpactParticleOptions(1F), contact.x, contact.y, contact.z, 0, impulse.x, impulse.y, impulse.z, 1D);
         }
     }
 
@@ -204,12 +211,14 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         this.attachedTo = EntityReference.of(host);
         this.attachedTicks = ATTACH_DURATION.sample(this.random);
+
         this.getEntityData().set(ATTACHED_ENTITY, host.getId());
         this.getEntityData().set(STUCK_FACE, -1);
         this.getEntityData().set(ATTACHED_OFFSET, new Vector3f((float) (offset.x / host.getBbWidth()),
                 (float) (offset.y / host.getBbHeight()), (float) (offset.z / host.getBbWidth())));
         this.getEntityData().set(RENDER_YAW, this.random.nextFloat() * 360F);
         this.getEntityData().set(SETTLED, false);
+
         this.setDeltaMovement(Vec3.ZERO);
         this.setNoGravity(true);
     }
@@ -219,9 +228,13 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         if (!this.level().isClientSide() && (host == null || !host.isAlive() || host.level() != this.level() || --this.attachedTicks <= 0)) {
             this.attachedTo = null;
+
             this.getEntityData().set(ATTACHED_ENTITY, -1);
+
             this.setNoGravity(false);
+
             this.attachmentCooldown = DETACH_COOLDOWN;
+
             this.setDeltaMovement(host == null ? Vec3.ZERO : host.getDeltaMovement());
 
             return;
@@ -229,6 +242,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         if (host != null) {
             this.getEntityData().set(ATTACHED_ENTITY, host.getId());
+
             var offset = this.getEntityData().get(ATTACHED_OFFSET);
 
             this.setPos(host.position().add(new Vec3(offset.x() * host.getBbWidth(), offset.y() * host.getBbHeight(),
@@ -252,7 +266,6 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         var face = result.getDirection();
         var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
         var hitPos = result.getLocation();
-
         var y = face == Direction.DOWN ? hitPos.y - this.getBbHeight() - 0.01D : hitPos.y + normal.y * 0.01D;
 
         this.setPos(hitPos.x + normal.x * 0.01D, y, hitPos.z + normal.z * 0.01D);
@@ -260,7 +273,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         this.setNoGravity(true);
 
         if (!this.level().isClientSide()) {
-            this.getEntityData().set(RENDER_YAW, this.random.nextFloat() * 360.0F);
+            this.getEntityData().set(RENDER_YAW, this.random.nextFloat() * 360F);
             this.getEntityData().set(STUCK_FACE, face.get3DDataValue());
         }
     }
@@ -273,13 +286,13 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             return super.getLightProbePosition(partialTickTime);
 
         var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
-        var base = face == Direction.DOWN ? this.position().add(0.0D, this.getBbHeight(), 0.0D) : this.position();
+        var base = face == Direction.DOWN ? this.position().add(0D, this.getBbHeight(), 0D) : this.position();
 
         return base.add(normal.scale(STUCK_RENDER_HEIGHT));
     }
 
     private boolean isSupported(Direction face) {
-        var pos = face == Direction.DOWN ? this.position().add(0.0D, this.getBbHeight(), 0.0D) : this.position();
+        var pos = face == Direction.DOWN ? this.position().add(0D, this.getBbHeight(), 0D) : this.position();
         var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
         var box = new AABB(pos.x - 0.03D, pos.y - 0.03D, pos.z - 0.03D, pos.x + 0.03D, pos.y + 0.03D, pos.z + 0.03D).expandTowards(-normal.x * 0.05D, -normal.y * 0.05D, -normal.z * 0.05D);
 
@@ -291,8 +304,8 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         this.renderTumbleO = this.renderTumble;
         this.renderHeightO = this.renderHeight;
 
-        this.renderTumble = 90.0F;
-        this.renderTumbleO = 90.0F;
+        this.renderTumble = 90F;
+        this.renderTumbleO = 90F;
 
         if (!this.stuckRendered) {
             this.renderYaw = this.getEntityData().get(RENDER_YAW);
@@ -311,6 +324,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         if (this.tickCount % 5 == 0 && !this.isSupported(face)) {
             this.getEntityData().set(STUCK_FACE, -1);
             this.getEntityData().set(SETTLED, false);
+
             this.setNoGravity(false);
             this.restTicks = 0;
         }
@@ -326,6 +340,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         if (this.isAttached()) {
             this.baseTick();
+
             this.tickAttached();
 
             return;
@@ -378,23 +393,24 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         if (this.getEntityData().get(SETTLED)) {
             if (!this.level().isClientSide() && (horSqr > 0.0025D || !grounded || motion.y > 0.05D)) {
                 this.getEntityData().set(SETTLED, false);
+
                 this.restTicks = 0;
             } else {
                 this.renderYaw = Mth.rotLerp(0.3F, this.renderYaw, this.getEntityData().get(RENDER_YAW));
                 this.renderTumble = Mth.lerp(0.3F, this.renderTumble, this.getEntityData().get(RENDER_TUMBLE));
-                this.tumbleSpeed = 0.0F;
+                this.tumbleSpeed = 0F;
             }
         }
 
         if (!this.getEntityData().get(SETTLED)) {
             if (horSqr > 4.0E-4D) {
-                var targetYaw = (float) (Mth.atan2(motion.x, motion.z) * (180.0F / (float) Math.PI));
+                var targetYaw = (float) (Mth.atan2(motion.x, motion.z) * (180F / (float) Math.PI));
 
                 this.renderYaw = Mth.rotLerp(grounded ? 0.15F : 0.3F, this.renderYaw, targetYaw);
             }
 
             if (!grounded) {
-                var targetSpin = Mth.clamp((float) motion.length() * 130.0F, 10.0F, 40.0F);
+                var targetSpin = Mth.clamp((float) motion.length() * 130F, 10F, 40F);
 
                 this.tumbleSpeed = Mth.lerp(0.25F, this.tumbleSpeed, targetSpin);
                 this.renderTumble += this.tumbleSpeed;
@@ -402,9 +418,9 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
                 this.tumbleSpeed *= 0.7F;
                 this.renderTumble += this.tumbleSpeed;
 
-                var flat = Math.round((this.renderTumble - 90.0F) / 180.0F) * 180.0F + 90.0F;
+                var flat = Math.round((this.renderTumble - 90F) / 180F) * 180F + 90F;
 
-                this.renderTumble = Mth.lerp(this.tumbleSpeed < 3.0F ? 0.3F : 0.08F, this.renderTumble, flat);
+                this.renderTumble = Mth.lerp(this.tumbleSpeed < 3F ? 0.3F : 0.08F, this.renderTumble, flat);
 
                 if (horSqr < 4.0E-4D && Math.abs(this.renderTumble - flat) < 1.5F)
                     this.restTicks++;
@@ -413,15 +429,16 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
                 if (!this.level().isClientSide() && this.restTicks > 5) {
                     this.renderTumble = flat;
+
                     this.getEntityData().set(RENDER_YAW, this.renderYaw);
                     this.getEntityData().set(RENDER_TUMBLE, flat);
                     this.getEntityData().set(SETTLED, true);
                 }
             }
 
-            if (this.renderTumble > 1800.0F) {
-                this.renderTumble -= 1800.0F;
-                this.renderTumbleO -= 1800.0F;
+            if (this.renderTumble > 1800F) {
+                this.renderTumble -= 1800F;
+                this.renderTumbleO -= 1800F;
             }
         }
 
@@ -447,7 +464,9 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         tag.putInt("stuckFace", this.getEntityData().get(STUCK_FACE));
         EntityReference.store(this.attachedTo, tag, "attachedTo");
         tag.putInt("attachedTicks", this.attachedTicks);
+
         var offset = this.getEntityData().get(ATTACHED_OFFSET);
+
         tag.store("attachedOffset", Vec3.CODEC, new Vec3(offset.x(), offset.y(), offset.z()));
     }
 
@@ -458,15 +477,17 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         this.renderYaw = tag.getFloatOr("renderYaw", 0F);
         this.renderTumble = tag.getFloatOr("renderTumble", 90F);
         this.lifetimeTicks = tag.getIntOr("lifetimeTicks", 0);
+
         this.renderYawO = this.renderYaw;
         this.renderTumbleO = this.renderTumble;
 
-        var flat = Math.round((this.renderTumble - 90.0F) / 180.0F) * 180.0F + 90.0F;
+        var flat = Math.round((this.renderTumble - 90F) / 180F) * 180F + 90F;
 
         this.getEntityData().set(RENDER_YAW, this.renderYaw);
         this.getEntityData().set(RENDER_TUMBLE, flat);
         this.getEntityData().set(SETTLED, tag.getBooleanOr("settled", false));
         this.getEntityData().set(STUCK_FACE, tag.getIntOr("stuckFace", -1));
+
         this.attachedTo = EntityReference.read(tag, "attachedTo");
         this.attachedTicks = tag.getIntOr("attachedTicks", 0);
         tag.read("attachedOffset", Vec3.CODEC).ifPresent(offset -> this.getEntityData().set(ATTACHED_OFFSET,
@@ -541,6 +562,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     private static boolean canPlaceLightAt(Level level, BlockPos pos) {
         var state = level.getBlockState(pos);
+
         if (state.isAir())
             return true;
 
@@ -573,7 +595,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     @Override
     public float getPickRadius() {
-        return 0.0F;
+        return 0F;
     }
 
     private void expireToItem() {
@@ -627,34 +649,49 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         private static int getGlowStickBaseColor(Item item) {
             if (item == ReAnimalItems.GLOW_STICK_WHITE)
                 return 0xFFFFFF;
+
             if (item == ReAnimalItems.GLOW_STICK_ORANGE)
                 return 0xFFA500;
+
             if (item == ReAnimalItems.GLOW_STICK_MAGENTA)
                 return 0xFF00FF;
+
             if (item == ReAnimalItems.GLOW_STICK_LIGHT_BLUE)
                 return 0x55FFFF;
+
             if (item == ReAnimalItems.GLOW_STICK_YELLOW)
                 return 0xFFFF55;
+
             if (item == ReAnimalItems.GLOW_STICK_LIME)
                 return 0x55FF55;
+
             if (item == ReAnimalItems.GLOW_STICK_PINK)
                 return 0xFF55FF;
+
             if (item == ReAnimalItems.GLOW_STICK_GRAY)
                 return 0x555555;
+
             if (item == ReAnimalItems.GLOW_STICK_LIGHT_GRAY)
                 return 0xAAAAAA;
+
             if (item == ReAnimalItems.GLOW_STICK_CYAN)
                 return 0x00AAAA;
+
             if (item == ReAnimalItems.GLOW_STICK_PURPLE)
                 return 0xAA00AA;
+
             if (item == ReAnimalItems.GLOW_STICK_BLUE)
                 return 0x5555FF;
+
             if (item == ReAnimalItems.GLOW_STICK_BROWN)
                 return 0xAA5500;
+
             if (item == ReAnimalItems.GLOW_STICK_GREEN)
                 return 0x00AA00;
+
             if (item == ReAnimalItems.GLOW_STICK_RED)
                 return 0xFF0000;
+
             if (item == ReAnimalItems.GLOW_STICK_BLACK)
                 return 0x000000;
 
@@ -667,34 +704,49 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
             if (item == ReAnimalItems.GLOW_STICK_WHITE)
                 return 0x66E0FF;
+
             if (item == ReAnimalItems.GLOW_STICK_ORANGE)
                 return 0xFF6B2A;
+
             if (item == ReAnimalItems.GLOW_STICK_MAGENTA)
                 return 0xFF7FB8;
+
             if (item == ReAnimalItems.GLOW_STICK_LIGHT_BLUE)
                 return 0x66FFC9;
+
             if (item == ReAnimalItems.GLOW_STICK_YELLOW)
                 return 0xFF9A2E;
+
             if (item == ReAnimalItems.GLOW_STICK_LIME)
                 return 0x55FF7A;
+
             if (item == ReAnimalItems.GLOW_STICK_PINK)
                 return 0xFF66B3;
+
             if (item == ReAnimalItems.GLOW_STICK_GRAY)
                 return 0xDADADA;
+
             if (item == ReAnimalItems.GLOW_STICK_LIGHT_GRAY)
                 return 0xFFFFFF;
+
             if (item == ReAnimalItems.GLOW_STICK_CYAN)
                 return 0x66E0FF;
+
             if (item == ReAnimalItems.GLOW_STICK_PURPLE)
                 return 0xFF66D6;
+
             if (item == ReAnimalItems.GLOW_STICK_BLUE)
                 return 0x66FFE6;
+
             if (item == ReAnimalItems.GLOW_STICK_BROWN)
                 return 0xFF9A2E;
+
             if (item == ReAnimalItems.GLOW_STICK_GREEN)
                 return 0x7CFF4A;
+
             if (item == ReAnimalItems.GLOW_STICK_RED)
                 return 0xFF9A2E;
+
             if (item == ReAnimalItems.GLOW_STICK_BLACK)
                 return 0x5B2A90;
 
@@ -703,11 +755,13 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         private int getFadeInColorForItem() {
             var item = this.entity.getItem().getItem();
+
             return toColorWithAlpha(0xFF, getBaseColor(item));
         }
 
         private int getFadeOutColorForItem() {
             var item = this.entity.getItem().getItem();
+
             return toColorWithAlpha(0x80, getTailColor(item));
         }
 

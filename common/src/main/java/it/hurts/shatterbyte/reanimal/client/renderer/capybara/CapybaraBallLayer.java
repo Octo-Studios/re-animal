@@ -32,7 +32,7 @@ public class CapybaraBallLayer<R extends EntityRenderState & GeoRenderState> ext
 
     @Override
     protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState stackState, ItemDisplayContext displayContext, R renderState, SubmitNodeCollector renderTasks, int packedLight) {
-        var scale = renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.15F : 0.35F;
+        var scale = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.15F : 0.35F;
 
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);

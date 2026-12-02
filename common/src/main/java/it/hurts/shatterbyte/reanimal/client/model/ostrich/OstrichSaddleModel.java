@@ -1,10 +1,10 @@
 package it.hurts.shatterbyte.reanimal.client.model.ostrich;
 
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.ostrich.OstrichEntity;
 import net.minecraft.resources.Identifier;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.model.GeoModel;
 
 public class OstrichSaddleModel extends GeoModel<OstrichEntity> {
     private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ostrich_saddle");

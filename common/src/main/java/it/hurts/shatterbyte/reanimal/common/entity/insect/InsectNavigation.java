@@ -26,6 +26,7 @@ final class InsectNavigation extends FlyingPathNavigation {
             @Override
             public void prepare(PathNavigationRegion region, Mob mob) {
                 super.prepare(region, mob);
+
                 this.stayDry = level.isRaining() && !FlyingInsectEntity.hasPrecipitationAt(level, mob.blockPosition());
             }
 
@@ -34,14 +35,17 @@ final class InsectNavigation extends FlyingPathNavigation {
                 return this.stayDry && FlyingInsectEntity.hasPrecipitationAt(level, new BlockPos(x, y, z)) ? null : super.findAcceptedNode(x, y, z);
             }
         };
+
         return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
     }
 
     @Override
     protected void followThePath() {
         var insect = (FlyingInsectEntity) this.mob;
+
         if (!this.level.isRaining() || insect.isExposedToPrecipitation()) {
             super.followThePath();
+
             return;
         }
 
@@ -52,13 +56,16 @@ final class InsectNavigation extends FlyingPathNavigation {
             this.stop();
 
             var brain = insect.getBrain();
+
             if (brain.hasMemoryValue(MemoryModuleType.WALK_TARGET) && !brain.hasMemoryValue(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE))
                 brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, this.level.getGameTime());
         }
 
         if (this.isDone()) {
             insect.getMoveControl().setWait();
+
             insect.setDeltaMovement(Vec3.ZERO);
+
             return;
         }
 

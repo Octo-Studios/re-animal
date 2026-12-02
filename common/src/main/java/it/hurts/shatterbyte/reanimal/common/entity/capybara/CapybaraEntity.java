@@ -1,5 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.capybara;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -19,8 +27,8 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,14 +40,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.capybara.idle");
@@ -59,6 +59,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     private static final int STAND_TRANSITION_TICKS = 5;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private int sitTransitionTicks;
     private int dismountDelay;
 
@@ -167,7 +168,9 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
         if (this.getSitState() != SitState.STANDING) {
             this.getNavigation().stop();
+
             this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             this.setJumping(false);
 
             this.zza = 0F;
@@ -218,7 +221,9 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
+
                         this.setTarget(null);
+
                         this.getNavigation().stop();
 
                         level.broadcastEntityEvent(this, (byte) 7);
@@ -271,6 +276,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         this.sitTransitionTicks = SIT_TRANSITION_TICKS;
 
         this.getNavigation().stop();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 
@@ -429,12 +435,12 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         GETTING_UP;
 
         public static SitState byId(int id) {
-            var values = values();
+            var states = values();
 
-            if (id < 0 || id >= values.length)
+            if (id < 0 || id >= states.length)
                 return STANDING;
 
-            return values[id];
+            return states[id];
         }
     }
 }

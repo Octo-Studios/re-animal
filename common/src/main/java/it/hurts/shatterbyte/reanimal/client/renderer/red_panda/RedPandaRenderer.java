@@ -1,16 +1,16 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.red_panda;
 
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.red_panda.RedPandaModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.red_panda.RedPandaEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -46,7 +46,7 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.25F : 0.5F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
     }
 
     @Override

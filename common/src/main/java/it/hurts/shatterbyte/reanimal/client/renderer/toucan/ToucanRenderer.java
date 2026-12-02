@@ -19,7 +19,7 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity, EntityRender
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.175F : 0.35F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.175F : 0.35F;
     }
 
     @Override

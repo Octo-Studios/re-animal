@@ -1,7 +1,14 @@
 package it.hurts.shatterbyte.reanimal.common.entity.red_panda;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceNavigation;
@@ -10,15 +17,17 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
@@ -32,22 +41,14 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.util.GeckoLibUtil;
 
 public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber {
     private static final RawAnimation ADULT_IDLE = RawAnimation.begin().thenLoop("animation.red_panda.idle");
@@ -227,6 +228,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
         super.customServerAiStep(serverLevel);
     }
+
     protected Brain.Provider<RedPandaEntity> brainProvider() {
         return RedPandaAI.brainProvider();
     }
@@ -249,7 +251,9 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
         if (this.getStandState() != StandState.ON_ALL_FOURS) {
             this.getNavigation().stop();
+
             this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             this.setJumping(false);
 
             this.zza = 0F;
@@ -260,6 +264,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
             if (targetPlayer != null) {
                 this.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
+
                 this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
             } else
                 this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
@@ -288,7 +293,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.RED_PANDA.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.RED_PANDA.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -427,12 +432,12 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
         DESCENDING;
 
         public static StandState byId(int id) {
-            var values = values();
+            var states = values();
 
-            if (id < 0 || id >= values.length)
+            if (id < 0 || id >= states.length)
                 return ON_ALL_FOURS;
 
-            return values[id];
+            return states[id];
         }
     }
 }

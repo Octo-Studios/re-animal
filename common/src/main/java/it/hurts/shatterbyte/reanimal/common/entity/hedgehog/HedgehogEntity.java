@@ -1,7 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.hedgehog;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import io.netty.buffer.ByteBuf;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
@@ -10,6 +15,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -17,7 +23,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.core.Direction;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
@@ -27,10 +32,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -44,15 +50,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.IntFunction;
@@ -74,6 +75,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     private static final EntityDataAccessor<HedgehogState> STATE = SynchedEntityData.defineId(HedgehogEntity.class, ReAnimalEntityDataSerializers.HEDGEHOG_STATE);
     private static final EntityDataAccessor<ItemStack> STACK = SynchedEntityData.defineId(HedgehogEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(HedgehogEntity.class, EntityDataSerializers.BOOLEAN);
+
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.35F, 0.33F);
     private static final EntityDimensions BABY_CURLED_DIMENSIONS = EntityDimensions.scalable(0.25F, 0.26F);
 
@@ -126,7 +128,6 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         var level = this.level();
-
         var held = player.getItemInHand(hand);
         var owner = this.getOwner();
         var back = this.getStack();
@@ -138,9 +139,11 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
                     this.rollOut();
 
                 this.getNavigation().stop();
+
                 this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                 this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
                 this.getBrain().eraseMemory(MemoryModuleType.PATH);
+
                 this.setDeltaMovement(Vec3.ZERO);
                 this.setPos(player.getX(), player.getBoundingBox().maxY, player.getZ());
             }
@@ -173,8 +176,11 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
                         if (this.random.nextInt(3) == 0) {
                             this.tame(player);
+
                             this.setTarget(null);
+
                             this.getNavigation().stop();
+
                             level.broadcastEntityEvent(this, (byte) 7);
                         } else
                             level.broadcastEntityEvent(this, (byte) 6);
@@ -247,9 +253,8 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         }
 
         if (this.getState() == HedgehogState.UNROLLING
-                && this.inStateTicks == (long) HedgehogState.UNROLLING.getAnimationDuration() - 10) {
+                && this.inStateTicks == (long) HedgehogState.UNROLLING.getAnimationDuration() - 10)
             this.playSound(ReAnimalSoundEvents.HEDGEHOG_UNROLL, 1F, 1F);
-        }
     }
 
     @Override
@@ -258,6 +263,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             this.setDigging(false);
         else {
             ((Brain<HedgehogEntity>) this.getBrain()).tick(serverLevel, this);
+
             HedgehogAI.updateActivity(this);
         }
 
@@ -374,7 +380,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         var stack = this.getStack();
 
         if (!stack.isEmpty())
-            tag.store("stack", net.minecraft.world.item.ItemStack.OPTIONAL_CODEC, stack);
+            tag.store("stack", ItemStack.OPTIONAL_CODEC, stack);
     }
 
     @Override
@@ -383,7 +389,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
         this.setState(HedgehogState.fromName(tag.getStringOr("state", "")));
 
-        tag.read("stack", net.minecraft.world.item.ItemStack.OPTIONAL_CODEC).ifPresent(this::setStack);
+        tag.read("stack", ItemStack.OPTIONAL_CODEC).ifPresent(this::setStack);
     }
 
     @Override
@@ -396,6 +402,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         if (STATE.equals(data))
             this.refreshDimensions();
     }
+
     protected Brain.Provider<HedgehogEntity> brainProvider() {
         return HedgehogAI.brainProvider();
     }
@@ -406,12 +413,12 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(STATE, HedgehogState.IDLE);
-        buidler.define(STACK, ItemStack.EMPTY);
-        buidler.define(DIGGING, false);
+        builder.define(STATE, HedgehogState.IDLE);
+        builder.define(STACK, ItemStack.EMPTY);
+        builder.define(DIGGING, false);
     }
 
     @Override
@@ -439,7 +446,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.HEDGEHOG.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.HEDGEHOG.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null) {
             baby.setBaby(true);
@@ -501,7 +508,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
                 .add(Attributes.TEMPT_RANGE, 10D)
-                .add(Attributes.MAX_HEALTH, 10.0D)
+                .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D)
                 .add(Attributes.ATTACK_DAMAGE, 2D);
@@ -540,7 +547,9 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         this.resetLove();
 
         this.gameEvent(GameEvent.ENTITY_ACTION);
+
         this.makeSound(ReAnimalSoundEvents.HEDGEHOG_ROLL);
+
         this.setState(HedgehogState.ROLLING);
     }
 
@@ -549,6 +558,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             return;
 
         this.gameEvent(GameEvent.ENTITY_ACTION);
+
         this.setState(HedgehogState.IDLE);
     }
 
@@ -592,6 +602,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
 
         if (!level.noCollision(hedgehog, hedgehog.getBoundingBox())) {
             var fallback = player.blockPosition().above();
+
             hedgehog.absSnapTo(fallback.getX() + 0.5D, fallback.getY(), fallback.getZ() + 0.5D, player.getYRot(), hedgehog.getXRot());
         }
 
@@ -605,6 +616,7 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
             return;
 
         hedgehog.removeVehicle();
+
         hedgehog.absSnapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0F);
     }
 
@@ -668,8 +680,11 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         }
 
         public String getName() { return this.name; }
+
         public boolean isThreatened() { return this.isThreatened; }
+
         public int getAnimationDuration() { return this.animationDuration; }
+
         public int getId() { return this.id; }
 
         public static HedgehogState fromName(String name) {

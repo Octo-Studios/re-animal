@@ -6,23 +6,23 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.component.Consumable;
-import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.sounds.SoundEvents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +64,7 @@ public class ReAnimalItems {
     public static BallItem BALL;
     public static QuillArrowItem QUILL_ARROW;
     public static BlockItem QUILL_PLATFORM;
+
     public static GlowStickItem GLOW_STICK_WHITE;
     public static GlowStickItem GLOW_STICK_ORANGE;
     public static GlowStickItem GLOW_STICK_MAGENTA;
@@ -80,6 +81,7 @@ public class ReAnimalItems {
     public static GlowStickItem GLOW_STICK_GREEN;
     public static GlowStickItem GLOW_STICK_RED;
     public static GlowStickItem GLOW_STICK_BLACK;
+
     public static GlowStickItem STICKY_GLOW_STICK_WHITE;
     public static GlowStickItem STICKY_GLOW_STICK_ORANGE;
     public static GlowStickItem STICKY_GLOW_STICK_MAGENTA;
@@ -117,10 +119,12 @@ public class ReAnimalItems {
     public static Item COOKED_CROCODILE_MEAT;
     public static Item RAW_GIRAFFE_MEAT;
     public static Item COOKED_GIRAFFE_MEAT;
+
     public static Item SEA_URCHIN_CAVIAR;
     public static Item RAW_STARFISH_CAVIAR;
     public static Item COOKED_STARFISH_CAVIAR;
     public static Item JELLYFISH_JELLY;
+
     public static MobBucketItem SEA_URCHIN_BUCKET;
     public static MobBucketItem STARFISH_BUCKET;
     public static MobBucketItem JELLYFISH_BUCKET;
@@ -237,7 +241,7 @@ public class ReAnimalItems {
         DispenserBlock.registerBehavior(SEA_URCHIN_BUCKET, bucketBehavior);
         DispenserBlock.registerBehavior(STARFISH_BUCKET, bucketBehavior);
         DispenserBlock.registerBehavior(JELLYFISH_BUCKET, bucketBehavior);
-        
+
         DispenserBlock.registerBehavior(BUTTERFLY_POLLEN, DispenserBlock.DISPENSER_REGISTRY.get(Items.BONE_MEAL));
     }
 
@@ -246,7 +250,9 @@ public class ReAnimalItems {
         var item = factory.apply(new Item.Properties().setId(key));
 
         Registry.register(BuiltInRegistries.ITEM, key, item);
+
         ALL_ITEMS.add(item);
+
         return item;
     }
 }

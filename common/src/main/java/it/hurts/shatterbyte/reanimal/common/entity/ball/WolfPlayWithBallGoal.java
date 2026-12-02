@@ -10,12 +10,14 @@ public class WolfPlayWithBallGoal extends Goal {
 
     private final Wolf wolf;
     private final BallPlay play;
+
     private long lastThrowAt;
     private boolean fetching;
 
     public WolfPlayWithBallGoal(Wolf wolf, BallPlay play) {
         this.wolf = wolf;
         this.play = play;
+
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -52,6 +54,7 @@ public class WolfPlayWithBallGoal extends Goal {
     @Override
     public void stop() {
         this.play.stop();
+
         this.wolf.getNavigation().stop();
     }
 
@@ -76,6 +79,7 @@ public class WolfPlayWithBallGoal extends Goal {
         if (ball.getVehicle() == this.wolf) {
             if (!canReturn) {
                 this.play.stop();
+
                 this.wolf.getNavigation().stop();
 
                 return;
@@ -90,8 +94,11 @@ public class WolfPlayWithBallGoal extends Goal {
             }
 
             this.wolf.getNavigation().stop();
+
             ball.kick(thrower.position().subtract(this.wolf.position()).multiply(1D, 0D, 1D).normalize().scale(0.12D).add(0D, 0.05D, 0D));
+
             ball.playHits = 0;
+
             this.play.stop();
 
             return;

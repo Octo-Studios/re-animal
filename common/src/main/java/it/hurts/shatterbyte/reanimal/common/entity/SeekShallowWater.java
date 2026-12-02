@@ -21,6 +21,7 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
 
     private final Predicate<E> canStart;
     private final float minimumDepthLimit;
+
     private long nextSearchTick;
 
     public SeekShallowWater(Predicate<E> canStart) {

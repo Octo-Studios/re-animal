@@ -2,6 +2,7 @@ package it.hurts.shatterbyte.reanimal.common.item;
 
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -9,12 +10,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EquipmentSlot;
 
 public class GlowStickItem extends Item {
     private final GlowStickItem base;
@@ -50,7 +50,7 @@ public class GlowStickItem extends Item {
                 glowStick.setItem(stack.copyWithCount(1));
                 glowStick.setOwner(player);
                 glowStick.setPos(player.getEyePosition());
-                glowStick.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1.0F, 0.8F);
+                glowStick.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1F, 0.8F);
 
                 level.addFreshEntity(glowStick);
             }
@@ -71,7 +71,8 @@ public class GlowStickItem extends Item {
         if (!(entity instanceof Player player))
             return;
 
-        boolean isHeld = player.getMainHandItem() == stack || player.getOffhandItem() == stack;
+        var isHeld = player.getMainHandItem() == stack || player.getOffhandItem() == stack;
+
         if (!isHeld)
             return;
 

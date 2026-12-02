@@ -1,40 +1,41 @@
 package it.hurts.shatterbyte.reanimal.common.entity.giraffe;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 public class GiraffeEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.giraffe.idle");
@@ -59,6 +60,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     private static final int GRAZING_DOWN_TICKS = 48;
     private static final int GETTING_UP_TICKS = 40;
+
     private static final int KICK_DURATION_TICKS = 22;
     private static final int KICK_HIT_TICK = 8;
     private static final int KICK_COOLDOWN_TICKS = 40;
@@ -121,6 +123,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
         ((Brain<GiraffeEntity>) this.getBrain()).tick(serverLevel, this);
 
         GiraffeAI.updateActivity(this);
+
         this.tickKick(serverLevel);
 
         super.customServerAiStep(serverLevel);
@@ -139,21 +142,31 @@ public class GiraffeEntity extends Animal implements GeoEntity {
                 return;
 
             this.kickTarget = attacker;
+
             var offset = attacker.position().subtract(this.position());
+
             this.rearKick = Vec3.directionFromRotation(0F, this.yBodyRot).dot(offset) < 0D;
-            var left = Vec3.directionFromRotation(0F, this.yBodyRot - 90F).dot(offset) > 0D;
+
+            var kicksLeft = Vec3.directionFromRotation(0F, this.yBodyRot - 90F).dot(offset) > 0D;
+
             this.kickYaw = (float) Mth.atan2(-offset.x, offset.z) * Mth.RAD_TO_DEG + (this.rearKick ? 180F : 0F);
             this.kickTicks = KICK_DURATION_TICKS + 1;
             this.nextKickTick = this.tickCount + KICK_COOLDOWN_TICKS;
+
             this.entityData.set(KICKING, true);
-            this.triggerAnim("kick", (this.rearKick ? "rear_" : "front_") + (left ? "left" : "right"));
+
+            this.triggerAnim("kick", (this.rearKick ? "rear_" : "front_") + (kicksLeft ? "left" : "right"));
         }
 
         this.getNavigation().stop();
+
         this.getMoveControl().setWait();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
         this.setJumping(false);
+
         this.setYRot(Mth.approachDegrees(this.getYRot(), this.kickYaw, 20F));
 
         if (--this.kickTicks == KICK_DURATION_TICKS - KICK_HIT_TICK) {
@@ -168,6 +181,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
         if (this.kickTicks == 0) {
             this.entityData.set(KICKING, false);
+
             this.kickTarget = null;
         }
     }
@@ -218,7 +232,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.GIRAFFE.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.GIRAFFE.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -227,11 +241,11 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(GRAZE_STATE, GrazeState.STANDING.ordinal());
-        buidler.define(KICKING, false);
+        builder.define(GRAZE_STATE, GrazeState.STANDING.ordinal());
+        builder.define(KICKING, false);
     }
 
     @Override
@@ -386,9 +400,9 @@ public class GiraffeEntity extends Animal implements GeoEntity {
         GETTING_UP;
 
         public static GrazeState byId(int id) {
-            var values = GrazeState.values();
+            var states = GrazeState.values();
 
-            return id >= 0 && id < values.length ? values[id] : STANDING;
+            return id >= 0 && id < states.length ? states[id] : STANDING;
         }
     }
 }

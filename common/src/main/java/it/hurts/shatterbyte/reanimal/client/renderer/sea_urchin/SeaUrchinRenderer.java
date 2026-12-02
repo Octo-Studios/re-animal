@@ -1,15 +1,15 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.sea_urchin;
 
 import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.sea_urchin.SeaUrchinModel;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.RenderPassInfo;
 import org.joml.Quaternionf;
 
 public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, EntityRenderState> {
@@ -28,7 +28,7 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
 
     @Override
     protected void applyRotations(RenderPassInfo renderPassInfo, PoseStack poseStack, float nativeScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby;
+        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
         var centerHeight = (isBaby ? 2.5D : 6D) / 16D;
 
         poseStack.translate(0D, centerHeight, 0D);
@@ -40,6 +40,6 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.125F : 0.25F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.125F : 0.25F;
     }
 }

@@ -1,10 +1,9 @@
 package it.hurts.shatterbyte.reanimal.common.entity.penguin;
 
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
@@ -17,11 +16,12 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -102,7 +102,7 @@ public class PenguinAI {
         BrainUtil.<PenguinEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.PENGUIN, 1F, 1)),
                         Pair.of(
                                 2,
@@ -160,6 +160,7 @@ public class PenguinAI {
 
     public static class HuntFish extends Behavior<PenguinEntity> {
         private static final UniformInt HUNT_COOLDOWN = UniformInt.of(400, 800);
+
         private Entity target;
         private long nextHunt;
         private long nextAttack;
@@ -214,6 +215,7 @@ public class PenguinAI {
                 penguin.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, fish);
 
             penguin.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.target, 1.2F, 0));
+
             this.nextAttack = gameTime;
         }
 
@@ -247,10 +249,13 @@ public class PenguinAI {
                     item.discard();
 
                 penguin.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+
                 penguin.gameEvent(GameEvent.EAT);
+
                 this.nextAttack = gameTime + 20;
             } else if (penguin.isInWater() && this.target instanceof AbstractFish fish && penguin.isWithinMeleeAttackRange(fish)) {
                 penguin.doHurtTarget(level, fish);
+
                 this.nextAttack = gameTime + 20;
             }
         }
@@ -260,7 +265,9 @@ public class PenguinAI {
             penguin.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
             penguin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             penguin.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             penguin.getNavigation().stop();
+
             this.target = null;
             this.nextHunt = gameTime + HUNT_COOLDOWN.sample(penguin.getRandom());
         }
@@ -268,6 +275,7 @@ public class PenguinAI {
 
     public static class SwitchEnvironment extends Behavior<PenguinEntity> {
         private static final int SEARCH_COOLDOWN_TICKS = 20;
+
         private BlockPos target;
         private boolean toWater;
         private long nextSwitch;
@@ -289,6 +297,7 @@ public class PenguinAI {
 
             this.nextSwitch = level.getGameTime() + SEARCH_COOLDOWN_TICKS;
             this.toWater = !penguin.isInWater();
+
             var radius = Mth.ceil(penguin.getAttributeValue(Attributes.FOLLOW_RANGE));
 
             for (var i = 0; i < 40; i++) {
@@ -309,6 +318,7 @@ public class PenguinAI {
 
                 if (path != null && path.canReach()) {
                     this.target = target;
+
                     return true;
                 }
             }
@@ -333,7 +343,9 @@ public class PenguinAI {
         @Override
         protected void stop(ServerLevel level, PenguinEntity penguin, long gameTime) {
             penguin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             penguin.getNavigation().stop();
+
             this.nextSwitch = gameTime + SEARCH_COOLDOWN_TICKS;
         }
     }

@@ -19,7 +19,7 @@ public abstract class EntityMixin {
     }
 
     @Inject(method = {"addPassenger", "removePassenger"}, at = @At("TAIL"))
-    private void reanimal$syncPlayerPerching(Entity passenger, CallbackInfo ci) {
+    private void reanimal$syncPlayerPerching(Entity passenger, CallbackInfo callback) {
         if ((Object) this instanceof ServerPlayer player && passenger instanceof HedgehogEntity)
             player.connection.send(new ClientboundSetPassengersPacket(player));
     }

@@ -58,6 +58,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.pigeon_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.pigeon_baby.walk");
     private static final RawAnimation BABY_PECK = RawAnimation.begin().thenLoop("animation.pigeon_baby.peck");
+
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.28F, 0.4F);
 
     public static final int VARIANTS = 4;
@@ -73,11 +74,14 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private int scaredTicks;
+
     private boolean wasInWater;
 
     private int peckTicks;
     private int peckCooldown;
+
     private int eggTime = this.random.nextInt(6000) + 6000;
+
     private int droppingTicks = DROPPING_INTERVAL_MIN + this.random.nextInt(DROPPING_INTERVAL_MAX - DROPPING_INTERVAL_MIN);
 
     public PigeonEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -241,6 +245,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         super.readAdditionalSaveData(tag);
 
         this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
+
         this.setVariant(tag.getIntOr("variant", 0));
 
         this.updateMoveControl();
@@ -275,18 +280,18 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     }
 
     private void tickScared(ServerLevel level) {
-        LivingEntity scary = null;
+        LivingEntity threat = null;
 
         for (var entity : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(7D, 3D, 7D), entity -> entity != this)) {
             if (!this.isScaredBy(entity))
                 continue;
 
-            scary = entity;
+            threat = entity;
 
             break;
         }
 
-        if (scary == null)
+        if (threat == null)
             return;
 
         if (!this.isScared() && !this.isPanicking())
@@ -295,20 +300,20 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         this.scare(100);
 
         if (!this.isPerched() && !this.isPanicking() && this.getNavigation().isDone()) {
-            var dir = this.getDeltaMovement().multiply(1, 0, 1).normalize();
-            var away = this.position().subtract(scary.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+            var flightDirection = this.getDeltaMovement().multiply(1, 0, 1).normalize();
+            var awayFromThreat = this.position().subtract(threat.position()).multiply(1D, 0D, 1D).normalize();
 
-            if (dir.dot(away) < 0D)
-                dir = dir.scale(-1D);
+            if (flightDirection.dot(awayFromThreat) < 0D)
+                flightDirection = flightDirection.scale(-1D);
 
-            dir = away.scale(0.5D).add(dir.scale(0.5D)).normalize();
+            flightDirection = awayFromThreat.scale(0.5D).add(flightDirection.scale(0.5D)).normalize();
 
-            var center = this.position().add(dir.scale(16));
+            var center = this.position().add(flightDirection.scale(16));
             var ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(center));
-
             var target = Vec3.atCenterOf(ground);
 
             this.getNavigation().moveTo(target.x, target.y, target.z, 1D);
+
             this.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1F, 0));
 
             if (this.onGround() && !this.isBaby())
@@ -329,6 +334,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         this.setYya(0F);
         this.setZza(0F);
         this.setXRot(0F);
+
         this.getNavigation().setCanFloat(true);
     }
 
@@ -456,7 +462,9 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
+
         this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.PIGEON_EGG);
+
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;

@@ -16,17 +16,17 @@ public abstract class ItemFeatureRendererMixin {
     private static int reanimal$tint = ColoredGlow.WHITE;
 
     @Inject(method = "prepareMainSubmit", at = @At("HEAD"))
-    private void reanimal$beginTint(ItemFeatureRenderer.Submit submit, CallbackInfo ci) {
+    private void reanimal$beginTint(ItemFeatureRenderer.Submit submit, CallbackInfo callback) {
         reanimal$tint = ColoredGlow.tintAtPose(submit.pose(), submit.lightCoords());
     }
 
     @Inject(method = "prepareMainSubmit", at = @At("RETURN"))
-    private void reanimal$endTint(ItemFeatureRenderer.Submit submit, CallbackInfo ci) {
+    private void reanimal$endTint(ItemFeatureRenderer.Submit submit, CallbackInfo callback) {
         reanimal$tint = ColoredGlow.WHITE;
     }
 
     @Inject(method = "getLayerColorSafe([ILnet/minecraft/client/resources/model/geometry/BakedQuad$MaterialInfo;)I", at = @At("RETURN"), cancellable = true)
-    private static void reanimal$tintLayer(int[] layers, BakedQuad.MaterialInfo info, CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(ColoredGlow.apply(cir.getReturnValueI(), reanimal$tint));
+    private static void reanimal$tintLayer(int[] layers, BakedQuad.MaterialInfo info, CallbackInfoReturnable<Integer> callback) {
+        callback.setReturnValue(ColoredGlow.apply(callback.getReturnValueI(), reanimal$tint));
     }
 }

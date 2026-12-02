@@ -1,10 +1,9 @@
 package it.hurts.shatterbyte.reanimal.common.entity.vulture;
 
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
@@ -12,11 +11,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
+import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -80,7 +80,7 @@ public class VultureAI {
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new net.minecraft.world.entity.ai.behavior.Swim<>(0.8F),
+                        new Swim<>(0.8F),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -93,13 +93,13 @@ public class VultureAI {
         BrainUtil.<VultureEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 8F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 8F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.VULTURE, 1F, 1)),
                         Pair.of(
                                 2,
                                 new RunOne<>(
                                         ImmutableList.of(
-                                                Pair.of(new FollowTemptation(e -> 1.2F, e -> 1.2D), 1),
+                                                Pair.of(new FollowTemptation(vulture -> 1.2F, vulture -> 1.2D), 1),
                                                 Pair.of(BabyFollowAdult.create(UniformInt.of(2, 4), 1.1F), 1)
                                         )
                                 )
@@ -173,7 +173,9 @@ public class VultureAI {
             direction = entity.getRandom().nextBoolean() ? 1 : -1;
 
             var angle = entity.getYRot() * Mth.DEG_TO_RAD + (direction < 0 ? Math.PI : 0D);
+
             center = entity.position().add(-Math.cos(angle) * radius, 0D, -Math.sin(angle) * radius);
+
             var ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(center));
 
             if (!level.getFluidState(ground.below()).isEmpty())
@@ -185,10 +187,12 @@ public class VultureAI {
             for (var i = 0; i < 8; i++) {
                 var sampleAngle = i * Math.PI / 4D;
                 var sample = BlockPos.containing(center.x + Math.cos(sampleAngle) * radius, height, center.z + Math.sin(sampleAngle) * radius);
+
                 height = Math.max(height, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sample).getY());
             }
 
             height += 12D + entity.getRandom().nextInt(7);
+
             return height < level.getMaxY();
         }
 
@@ -196,9 +200,13 @@ public class VultureAI {
         protected void start(ServerLevel level, VultureEntity entity, long gameTime) {
             circlingTicks = 600 + entity.getRandom().nextInt(401);
             descending = false;
+
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
+
             entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.setCircling(true);
         }
 
@@ -236,6 +244,7 @@ public class VultureAI {
 
             if (!descending && entity.getY() >= height - 2D) {
                 entity.setGliding(true);
+
                 height = Math.min(level.getMaxY() - entity.getBbHeight(), height + 0.005D);
 
                 if (--circlingTicks <= 0)
@@ -264,6 +273,7 @@ public class VultureAI {
             height = entity.getY();
             descentHeight = height;
             descentRadius = Math.hypot(entity.getX() - center.x, entity.getZ() - center.z);
+
             entity.setGliding(true);
         }
 
@@ -271,6 +281,7 @@ public class VultureAI {
         protected void stop(ServerLevel level, VultureEntity entity, long gameTime) {
             entity.setCircling(false);
             entity.setGliding(false);
+
             nextStartTime = gameTime + 200 + entity.getRandom().nextInt(401);
 
             if (entity.getTarget() != null && !isValidPrey(entity, entity.getTarget()))
@@ -281,6 +292,7 @@ public class VultureAI {
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)) {
                 var ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, entity.blockPosition());
+
                 entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(ground, 1F, 0));
             }
         }
@@ -314,6 +326,7 @@ public class VultureAI {
     static class VultureHuntWoundedTask extends Behavior<VultureEntity> {
         private static final double SEARCH_RADIUS_SQR = 16D * 16D;
         private static final double CIRCLING_SEARCH_RADIUS = 48D;
+
         private static final float HEALTH_RATIO_THRESHOLD = 0.25F;
 
         VultureHuntWoundedTask() {
@@ -377,13 +390,15 @@ public class VultureAI {
 
             if (target == null || !isValidPrey(entity, target)) {
                 entity.setTarget(null);
+
                 entity.getNavigation().stop();
+
                 return;
             }
 
             entity.getNavigation().moveTo(target, 1.4D);
 
-            if (entity.distanceToSqr(target) <= 4.0D && gameTime % 20L == 0L && entity.hasLineOfSight(target))
+            if (entity.distanceToSqr(target) <= 4D && gameTime % 20L == 0L && entity.hasLineOfSight(target))
                 entity.doHurtTarget(level, target);
         }
 
@@ -399,7 +414,8 @@ public class VultureAI {
     }
 
     static class VultureEatGroundMeatTask extends Behavior<VultureEntity> {
-        private static final double SEARCH_RADIUS = 16.0D;
+        private static final double SEARCH_RADIUS = 16D;
+
         private ItemEntity targetItem;
 
         VultureEatGroundMeatTask() {
@@ -415,22 +431,25 @@ public class VultureAI {
                 return false;
 
             var box = entity.getBoundingBox().inflate(SEARCH_RADIUS);
-            var list = level.getEntitiesOfClass(ItemEntity.class, box, item -> {
+            var items = level.getEntitiesOfClass(ItemEntity.class, box, item -> {
                 var stack = item.getItem();
+
                 return !item.isRemoved()
                         && stack.is(ReAnimalTags.Items.VULTURE_FOOD);
             });
 
-            if (list.isEmpty())
+            if (items.isEmpty())
                 return false;
 
-            list.sort((a, b) -> {
-                var da = entity.distanceToSqr(a);
-                var db = entity.distanceToSqr(b);
-                return Double.compare(da, db);
+            items.sort((firstItem, secondItem) -> {
+                var firstDistanceSqr = entity.distanceToSqr(firstItem);
+                var secondDistanceSqr = entity.distanceToSqr(secondItem);
+
+                return Double.compare(firstDistanceSqr, secondDistanceSqr);
             });
 
-            targetItem = list.getFirst();
+            targetItem = items.getFirst();
+
             return true;
         }
 
@@ -442,9 +461,9 @@ public class VultureAI {
             if (entity.getTarget() != null)
                 return false;
 
-            var maxDistSqr = SEARCH_RADIUS * SEARCH_RADIUS;
+            var maxDistanceSqr = SEARCH_RADIUS * SEARCH_RADIUS;
 
-            if (entity.distanceToSqr(targetItem) > maxDistSqr)
+            if (entity.distanceToSqr(targetItem) > maxDistanceSqr)
                 return false;
 
             return true;
@@ -462,6 +481,7 @@ public class VultureAI {
         protected void tick(ServerLevel level, VultureEntity entity, long gameTime) {
             if (targetItem == null || targetItem.isRemoved()) {
                 entity.getNavigation().stop();
+
                 return;
             }
 
@@ -469,7 +489,7 @@ public class VultureAI {
 
             var distanceSqr = entity.distanceToSqr(targetItem);
 
-            if (distanceSqr <= 2.0D && entity.hasLineOfSight(targetItem)) {
+            if (distanceSqr <= 2D && entity.hasLineOfSight(targetItem)) {
                 var stack = targetItem.getItem();
 
                 if (!stack.isEmpty() && stack.is(ReAnimalTags.Items.VULTURE_FOOD)) {
@@ -480,6 +500,7 @@ public class VultureAI {
                 }
 
                 entity.getNavigation().stop();
+
                 targetItem = null;
             }
         }

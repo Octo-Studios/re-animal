@@ -3,11 +3,15 @@ package it.hurts.shatterbyte.reanimal.common.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,12 +23,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
-    private static final VoxelShape FLOOR_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0.0D, 0.0D, 0.0D, 16.0D, 7.0D, 16.0D);
-    private static final VoxelShape CEILING_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0.0D, 9.0D, 0.0D, 16.0D, 16.0D, 16.0D);
-    private static final VoxelShape NORTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0.0D, 0.0D, 9.0D, 16.0D, 16.0D, 16.0D);
-    private static final VoxelShape SOUTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 7.0D);
-    private static final VoxelShape WEST_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(9.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
-    private static final VoxelShape EAST_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0.0D, 0.0D, 0.0D, 7.0D, 16.0D, 16.0D);
+    private static final VoxelShape FLOOR_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 0D, 16D, 7D, 16D);
+    private static final VoxelShape CEILING_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 9D, 0D, 16D, 16D, 16D);
+    private static final VoxelShape NORTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 9D, 16D, 16D, 16D);
+    private static final VoxelShape SOUTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 0D, 16D, 16D, 7D);
+    private static final VoxelShape WEST_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(9D, 0D, 0D, 16D, 16D, 16D);
+    private static final VoxelShape EAST_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 0D, 7D, 16D, 16D);
 
     public QuillPlatformBlock(Properties properties) {
         super(properties);
@@ -33,18 +37,19 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, FACE);
     }
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         var support = FaceAttachedHorizontalDirectionalBlock.getConnectedDirection(state).getOpposite();
+
         return FaceAttachedHorizontalDirectionalBlock.canAttach(level, pos, support);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, net.minecraft.util.RandomSource random) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
         return FaceAttachedHorizontalDirectionalBlock.getConnectedDirection(state).getOpposite() == direction && !state.canSurvive(level, pos)
                 ? Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
@@ -78,12 +83,11 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
 
         var shape = this.getPlatformShape(state).move(pos.getX(), pos.getY(), pos.getZ());
         var entityBox = entity.getBoundingBox();
-
         var intersects = false;
 
         for (var box : shape.toAabbs()) {

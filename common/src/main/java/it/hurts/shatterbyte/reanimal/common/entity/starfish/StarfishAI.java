@@ -1,13 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
-
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -18,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -111,7 +111,7 @@ public class StarfishAI {
         BrainUtil.<StarfishEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.STARFISH, 1F, 1)),
                         Pair.of(
                                 2,
@@ -161,7 +161,9 @@ public class StarfishAI {
             brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
         }
 
@@ -222,6 +224,7 @@ public class StarfishAI {
                 if (isInReach(pos, entity) && navigation.hasSupport(entity.position(), entity.getClimbingSide())) {
                     this.target = pos.immutable();
                     this.path = null;
+
                     return true;
                 }
 
@@ -230,6 +233,7 @@ public class StarfishAI {
                 if (path != null) {
                     this.target = pos.immutable();
                     this.path = path;
+
                     return true;
                 }
             }
@@ -241,8 +245,11 @@ public class StarfishAI {
         protected void start(ServerLevel level, StarfishEntity entity, long gameTime) {
             this.eatTime = 0;
             this.eatDuration = EAT_DURATION.sample(entity.getRandom());
+
             entity.setEating(true);
+
             updateActivity(entity);
+
             entity.getNavigation().moveTo(this.path, 1D);
         }
 
@@ -278,7 +285,9 @@ public class StarfishAI {
             }
 
             navigation.stop();
+
             entity.getMoveControl().setWait();
+
             entity.setDeltaMovement(Vec3.ZERO);
 
             if (this.eatTime % 4 == 0) {
@@ -296,7 +305,9 @@ public class StarfishAI {
                     level.destroyBlock(this.target, false, entity);
 
                 entity.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+
                 entity.gameEvent(GameEvent.EAT);
+
                 entity.ate();
             }
         }
@@ -304,8 +315,11 @@ public class StarfishAI {
         @Override
         protected void stop(ServerLevel level, StarfishEntity entity, long gameTime) {
             entity.setEating(false);
+
             entity.getNavigation().stop();
+
             this.nextSearchTick = gameTime + (this.eatTime == this.eatDuration ? EAT_COOLDOWN.sample(entity.getRandom()) : SEARCH_INTERVAL);
+
             updateActivity(entity);
         }
 

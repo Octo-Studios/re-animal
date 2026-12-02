@@ -1,7 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.penguin;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -10,7 +15,6 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,9 +28,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -44,14 +48,9 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 public class PenguinEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.penguin.idle");
@@ -63,32 +62,40 @@ public class PenguinEntity extends Animal implements GeoEntity {
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.penguin_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.penguin_baby.walk");
     private static final RawAnimation BABY_SLIDE = RawAnimation.begin().thenLoop("animation.penguin_baby.slide");
+
     private static final EntityDataAccessor<Boolean> SLIDING = SynchedEntityData.defineId(PenguinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DIVING = SynchedEntityData.defineId(PenguinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> GLIDING = SynchedEntityData.defineId(PenguinEntity.class, EntityDataSerializers.BOOLEAN);
+
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.25F, 0.5F);
     private static final EntityDimensions BABY_SLIDING_DIMENSIONS = EntityDimensions.scalable(0.25F, 0.35F);
+
     private static final double DIVE_SPEED = 0.35D;
     private static final int SLIDE_COOLDOWN_TICKS = 100;
     private static final double SLIDE_SPEED = 0.28D;
     private static final double SLIDE_DECELERATION = 0.02D;
     private static final double MIN_SLIDE_DISTANCE = 3D;
+
     private static final UniformInt LAND_REST_DURATION = UniformInt.of(1200, 2400);
     private static final UniformInt SWIM_DURATION = UniformInt.of(600, 1200);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private final MoveControl<?> landMoveControl;
     private final SmoothSwimmingMoveControl<PenguinEntity> swimMoveControl;
 
     private int eggTime = this.random.nextInt(6000) + 6000;
+
     private int landRestTicks = LAND_REST_DURATION.sample(this.random);
     private int swimTicks = SWIM_DURATION.sample(this.random);
     private boolean wasInWater;
+
     private Vec3 slideTarget;
     private Vec3 slideDirection;
     private double slideStopDistance;
     private double slideSpeed;
     private int nextSlideTick;
+
     private boolean clientDiving;
     private boolean swimmingDimensions;
     private float bodyPitch;
@@ -156,6 +163,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
             return BABY_DIMENSIONS;
 
         var dimensions = super.getDefaultDimensions(pose);
+
         return this.swimmingDimensions ? dimensions.scale(1F, 0.625F) : dimensions;
     }
 
@@ -166,11 +174,15 @@ public class PenguinEntity extends Animal implements GeoEntity {
     @Override
     public void aiStep() {
         var swimming = !this.isBaby() && this.isInWater();
+
         if (this.swimmingDimensions != swimming) {
             this.swimmingDimensions = swimming;
+
             this.moveControl = this.swimmingDimensions ? this.swimMoveControl : this.landMoveControl;
             this.moveControl.setWait();
+
             this.setYya(0F);
+
             this.refreshDimensions();
         }
 
@@ -279,6 +291,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
             ((Brain<PenguinEntity>) this.getBrain()).tick(serverLevel, this);
 
             PenguinAI.updateActivity(this);
+
             this.tryJumpIntoWater();
 
             if (!this.isDiving())
@@ -300,9 +313,13 @@ public class PenguinEntity extends Animal implements GeoEntity {
         var direction = Vec3.atBottomCenterOf(nextNode).subtract(this.position()).multiply(1D, 0D, 1D).normalize();
 
         this.getEntityData().set(DIVING, true);
+
         this.getNavigation().stop();
+
         this.moveControl.setWait();
+
         this.getBrain().eraseMemory(MemoryModuleType.PATH);
+
         this.setJumping(false);
         this.jumpFromGround();
         this.setDeltaMovement(direction.x * DIVE_SPEED, this.getDeltaMovement().y, direction.z * DIVE_SPEED);
@@ -331,6 +348,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
         if (!this.level().noCollision(this, this.getBoundingBox().move(route)))
             return;
+
         var steps = Mth.ceil(route.length() / (this.getBbWidth() * 0.5D));
 
         for (var step = 0; step <= steps; step++) {
@@ -344,12 +362,17 @@ public class PenguinEntity extends Animal implements GeoEntity {
         this.slideDirection = direction;
         this.slideStopDistance = stopDistance;
         this.slideSpeed = SLIDE_SPEED;
+
         this.getNavigation().stop();
+
         this.moveControl.setWait();
+
         this.getBrain().eraseMemory(MemoryModuleType.PATH);
+
         this.setJumping(false);
         this.setDeltaMovement(0D, this.getDeltaMovement().y, 0D);
         this.setYRot(yaw);
+
         this.getEntityData().set(SLIDING, true);
     }
 
@@ -377,6 +400,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
     private void stopSliding() {
         this.getEntityData().set(SLIDING, false);
+
         this.nextSlideTick = this.tickCount + SLIDE_COOLDOWN_TICKS;
 
         if (this.hurtTime == 0)
@@ -418,13 +442,15 @@ public class PenguinEntity extends Animal implements GeoEntity {
                 this.setDeltaMovement(this.getDeltaMovement().x, 0.3D, this.getDeltaMovement().z);
         } else if (this.isSliding()) {
             var remaining = this.slideTarget.subtract(this.position()).dot(this.slideDirection) - this.slideStopDistance;
-
             var targetSpeed = Math.min(SLIDE_SPEED, Math.sqrt(2D * SLIDE_DECELERATION * remaining));
+
             this.slideSpeed = Math.max(targetSpeed, this.slideSpeed - SLIDE_DECELERATION);
+
             var speed = Math.min(this.slideSpeed, remaining);
 
             this.setYRot((float) Mth.atan2(-this.slideDirection.x, this.slideDirection.z) * Mth.RAD_TO_DEG);
             this.setDeltaMovement(this.slideDirection.x * speed, this.getDeltaMovement().y, this.slideDirection.z * speed);
+
             super.travel(Vec3.ZERO);
 
             if (remaining <= speed)
@@ -479,7 +505,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.PENGUIN.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.PENGUIN.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -514,6 +540,7 @@ public class PenguinEntity extends Animal implements GeoEntity {
                 this.stopSliding();
 
             this.getEntityData().set(DIVING, false);
+
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
 
             PenguinAI.updateActivity(this);
@@ -558,7 +585,9 @@ public class PenguinEntity extends Animal implements GeoEntity {
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
+
         this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.PENGUIN_EGG);
+
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;

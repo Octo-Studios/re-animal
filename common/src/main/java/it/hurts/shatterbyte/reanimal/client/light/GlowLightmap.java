@@ -16,8 +16,8 @@ public final class GlowLightmap {
         if (!state.needsUpdate)
             return;
 
-        var updated = new int[256];
-        var previous = colors;
+        var updatedColors = new int[256];
+        var previousColors = colors;
         var backgroundChanged = false;
         var ambient = new Vector3f(state.ambientColor).max(new Vector3f(state.nightVisionColor).mul(state.nightVisionEffectIntensity));
 
@@ -25,26 +25,26 @@ public final class GlowLightmap {
             var background = new Vector3f(state.skyLightColor).mul(brightness(sky) * state.skyFactor).add(ambient);
 
             for (var block = 0; block < 16; block++) {
-                var level = block / 15.0F;
-                var mix = 2.0F * level - 1.0F;
-                var color = new Vector3f(state.blockLightTint).lerp(LightmapRenderStateExtractor.WHITE, 0.9F * mix * mix)
+                var level = block / 15F;
+                var tintBlend = 2F * level - 1F;
+                var color = new Vector3f(state.blockLightTint).lerp(LightmapRenderStateExtractor.WHITE, 0.9F * tintBlend * tintBlend)
                         .mul(brightness(block) * state.blockFactor).add(background)
-                        .mul(1.0F - 0.3F * state.bossOverlayWorldDarkening, 1.0F - 0.4F * state.bossOverlayWorldDarkening, 1.0F - 0.4F * state.bossOverlayWorldDarkening)
+                        .mul(1F - 0.3F * state.bossOverlayWorldDarkening, 1F - 0.4F * state.bossOverlayWorldDarkening, 1F - 0.4F * state.bossOverlayWorldDarkening)
                         .sub(state.darknessEffectScale, state.darknessEffectScale, state.darknessEffectScale);
 
-                color.set(Math.clamp(color.x, 0.0F, 1.0F), Math.clamp(color.y, 0.0F, 1.0F), Math.clamp(color.z, 0.0F, 1.0F));
+                color.set(Math.clamp(color.x, 0F, 1F), Math.clamp(color.y, 0F, 1F), Math.clamp(color.z, 0F, 1F));
 
-                var inverse = 1.0F - Math.max(color.x, Math.max(color.y, color.z));
+                var inverseBrightness = 1F - Math.max(color.x, Math.max(color.y, color.z));
 
-                color.mul(1.0F + state.brightness * (inverse + inverse * inverse + inverse * inverse * inverse));
+                color.mul(1F + state.brightness * (inverseBrightness + inverseBrightness * inverseBrightness + inverseBrightness * inverseBrightness * inverseBrightness));
 
-                updated[sky * 16 + block] = Math.round(color.x * 255.0F) << 16 | Math.round(color.y * 255.0F) << 8 | Math.round(color.z * 255.0F);
+                updatedColors[sky * 16 + block] = Math.round(color.x * 255F) << 16 | Math.round(color.y * 255F) << 8 | Math.round(color.z * 255F);
             }
 
-            backgroundChanged |= updated[sky * 16] != previous[sky * 16];
+            backgroundChanged |= updatedColors[sky * 16] != previousColors[sky * 16];
         }
 
-        colors = updated;
+        colors = updatedColors;
 
         if (backgroundChanged)
             ColoredGlow.onLightmapChanged();
@@ -52,8 +52,8 @@ public final class GlowLightmap {
 
     public static int tint(int lightCoords, float red, float green, float blue, float amount) {
         var snapshot = colors;
-        var block = LightCoordsUtil.smoothBlock(lightCoords) / 16.0F;
-        var sky = LightCoordsUtil.smoothSky(lightCoords) / 16.0F;
+        var block = LightCoordsUtil.smoothBlock(lightCoords) / 16F;
+        var sky = LightCoordsUtil.smoothSky(lightCoords) / 16F;
 
         return 0xFF000000
                 | channel(snapshot, block, sky, 16, red, amount) << 16
@@ -62,21 +62,21 @@ public final class GlowLightmap {
     }
 
     private static float brightness(int level) {
-        var value = level / 15.0F;
+        var value = level / 15F;
 
-        return value / (4.0F - 3.0F * value);
+        return value / (4F - 3F * value);
     }
 
-    private static int channel(int[] snapshot, float block, float sky, int shift, float mix, float amount) {
-        var lit = sample(snapshot, block, sky, shift);
+    private static int channel(int[] snapshot, float block, float sky, int shift, float tintChannel, float amount) {
+        var litChannel = sample(snapshot, block, sky, shift);
 
-        if (lit == 0.0F)
+        if (litChannel == 0F)
             return 255;
 
-        var background = sample(snapshot, 0.0F, sky, shift);
-        var contribution = Math.max(0.0F, 1.0F - background / lit);
+        var background = sample(snapshot, 0F, sky, shift);
+        var contribution = Math.max(0F, 1F - background / litChannel);
 
-        return Math.round((1.0F - amount * contribution * (1.0F - mix)) * 255.0F);
+        return Math.round((1F - amount * contribution * (1F - tintChannel)) * 255F);
     }
 
     private static float sample(int[] snapshot, float block, float sky, int shift) {

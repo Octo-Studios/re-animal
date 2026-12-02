@@ -1,11 +1,11 @@
 package it.hurts.shatterbyte.reanimal.client.model.glow_stick;
 
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import net.minecraft.resources.Identifier;
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.model.GeoModel;
 
 public class GlowStickModel extends GeoModel<GlowStickEntity> {
     public static final DataTicket<String> ITEM_NAME = DataTicket.create("reanimal_glow_item", String.class);

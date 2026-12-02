@@ -34,21 +34,22 @@ public abstract class WolfMixin extends TamableAnimal {
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))
-    private void reanimal$addBallGoal(CallbackInfo ci) {
+    private void reanimal$addBallGoal(CallbackInfo callback) {
         var wolf = (Wolf) (Object) this;
 
         this.reanimal$ballPlay = new BallPlay(wolf);
+
         this.goalSelector.addGoal(6, new WolfPlayWithBallGoal(wolf, this.reanimal$ballPlay));
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$saveBallPlay(ValueOutput output, CallbackInfo ci) {
+    private void reanimal$saveBallPlay(ValueOutput output, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.save(output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$loadBallPlay(ValueInput input, CallbackInfo ci) {
+    private void reanimal$loadBallPlay(ValueInput input, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.load(input);
     }

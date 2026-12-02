@@ -92,7 +92,9 @@ public class RedPandaNavigation extends SurfaceNavigation<RedPandaEntity> {
 
         if (path != null) {
             this.climber.setStandState(RedPandaEntity.StandState.ON_ALL_FOURS);
+
             this.climber.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(Vec3.atBottomCenterOf(path.getTarget()), 1F, 0));
+
             this.moveTo(path, 1D);
         }
     }

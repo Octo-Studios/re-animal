@@ -2,8 +2,8 @@ package it.hurts.shatterbyte.reanimal.init;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;

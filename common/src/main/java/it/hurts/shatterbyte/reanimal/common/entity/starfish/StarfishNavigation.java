@@ -33,6 +33,7 @@ public class StarfishNavigation extends SurfaceNavigation<StarfishEntity> {
         var up = this.climber.getSurfaceRotation(1F).transformPositiveY(new Vector3f());
         var alignment = Math.min(1F, Math.abs(up.dot(side.getUnitVec3f())));
         var clearance = (this.climber.getBbWidth() - this.climber.getBbHeight()) * (1F - alignment);
+
         if (side.getAxis().isHorizontal())
             clearance *= 0.5F;
 

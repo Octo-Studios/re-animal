@@ -35,7 +35,7 @@ public class ReAnimalBlocks {
         GLOW_LIGHT = register("glow_light", props -> new GlowLightBlock(
                 props
                         .replaceable()
-                        .strength(0.0F)
+                        .strength(0F)
                         .lightLevel(state -> state.getValue(GlowLightBlock.LEVEL))
                         .noCollision()
                         .noOcclusion()
@@ -66,6 +66,7 @@ public class ReAnimalBlocks {
         var block = factory.apply(BlockBehaviour.Properties.of().setId(key));
 
         Registry.register(BuiltInRegistries.BLOCK, key, block);
+
         return block;
     }
 }

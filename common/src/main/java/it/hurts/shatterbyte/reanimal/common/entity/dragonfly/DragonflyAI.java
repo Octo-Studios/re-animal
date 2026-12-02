@@ -13,6 +13,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -98,7 +99,7 @@ public class DragonflyAI {
         BrainUtil.<DragonflyEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.DRAGONFLY, 1F, 1)),
                         Pair.of(2, StartAttacking.create((level, entity) -> canHunt(entity), DragonflyAI::findNearestPrey)),
                         Pair.of(
@@ -143,7 +144,9 @@ public class DragonflyAI {
             brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
         }
 
@@ -210,7 +213,9 @@ public class DragonflyAI {
         @Override
         protected void start(ServerLevel level, DragonflyEntity entity, long gameTime) {
             entity.stopResting();
+
             entity.getNavigation().stop();
+
             entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             entity.getBrain().eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
         }
@@ -231,7 +236,9 @@ public class DragonflyAI {
             if (entity.canFlyDirectlyTo(position)) {
                 brain.eraseMemory(MemoryModuleType.WALK_TARGET);
                 brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+
                 entity.getNavigation().stop();
+
                 entity.getMoveControl().setWantedPosition(position.x, position.y, position.z, 1.25D);
             } else
                 brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(target, false), 1.25F, 0));
@@ -241,7 +248,9 @@ public class DragonflyAI {
         protected void stop(ServerLevel level, DragonflyEntity entity, long gameTime) {
             entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
         }
     }

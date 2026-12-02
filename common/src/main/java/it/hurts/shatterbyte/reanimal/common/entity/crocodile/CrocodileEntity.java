@@ -1,7 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.crocodile;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.CrocodileEggBlock;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
@@ -24,6 +30,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -43,17 +50,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
-
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -82,16 +82,21 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     private static final String BITE_TRIGGER = "bite";
     private static final String BABY_BITE_TRIGGER = "baby_bite";
     private static final String SPIN_TRIGGER = "spin";
+
     private static final int TURN_SPEED = 10;
     private static final int DASH_DURATION = 10;
+
     private static final double BITE_REACH = 24.5D / 16D;
     private static final double BITE_RADIUS = 4D / 16D;
     private static final Vec3 BITE_START = new Vec3(0D, 4D / 16D, 10D / 16D);
     private static final Vec3 BITE_END = new Vec3(0D, 4D / 16D, BITE_REACH);
+
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.5F, 0.34F);
+
     private static final double BABY_BITE_RADIUS = 2D / 16D;
     private static final Vec3 BABY_BITE_START = new Vec3(0D, 3D / 16D, 5D / 16D);
     private static final Vec3 BABY_BITE_END = new Vec3(0D, 3D / 16D, 7D / 16D);
+
     private static final AttributeModifier BABY_ATTACK_DAMAGE = new AttributeModifier(
             Identifier.fromNamespaceAndPath(ReAnimal.MODID, "crocodile_baby_attack_damage"), -0.8D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
@@ -106,9 +111,11 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private int attackAnimationTicks;
+
     private int dashTicks;
     private int dashCooldown;
     private Vec3 dashDirection = Vec3.ZERO;
+
     private float swimPitch;
     private float previousSwimPitch;
 
@@ -260,13 +267,18 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     public void startAttackAnimation(boolean spinning) {
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
         this.getNavigation().stop();
+
         this.setDeltaMovement(0D, this.isInWater() ? 0D : this.getDeltaMovement().y, 0D);
 
         this.attackAnimationTicks = spinning ? CrocodileAI.SPIN_ANIMATION_TICKS : CrocodileAI.BITE_ANIMATION_TICKS;
+
         this.setFacing(this.yBodyRot);
+
         this.entityData.set(SPINNING, spinning);
         this.setAttacking(true);
+
         this.stopDash();
 
         if (spinning)
@@ -291,11 +303,15 @@ public class CrocodileEntity extends Animal implements GeoEntity {
             return;
 
         this.setFacing(yaw);
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
         this.getNavigation().stop();
+
         this.dashDirection = offset.multiply(1D, this.isInWater() ? 1D : 0D, 1D).normalize();
         this.dashTicks = DASH_DURATION;
         this.dashCooldown = 80 + this.random.nextInt(80);
+
         this.entityData.set(DASHING, true);
     }
 
@@ -305,6 +321,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     public void stopDash() {
         this.dashTicks = 0;
+
         this.entityData.set(DASHING, false);
     }
 
@@ -339,10 +356,14 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         }
 
         this.dragTarget = water;
+
         this.stopDash();
+
         this.clearEnvironmentTarget();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
         this.getNavigation().stop();
 
         return true;
@@ -435,9 +456,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         var brain = (Brain<CrocodileEntity>) this.getBrain();
-
         var lastAttacker = this.getLastHurtByMob();
-
         var prey = this.getGrabbedPrey();
 
         if (prey != null && CrocodileAI.isValidTarget(this, prey))
@@ -449,6 +468,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
             if (!CrocodileAI.isValidTarget(this, target) || CrocodileAI.isHoldingFavoriteFood(target)) {
                 brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
                 brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+
                 this.releasePrey();
             }
         });
@@ -524,6 +544,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         this.setHasEgg(tag.getBooleanOr("hasEgg", false));
         this.entityData.set(GRABBED_PREY, tag.read("grabbed_prey", EntityReference.<LivingEntity>codec()));
     }
+
     protected Brain.Provider<CrocodileEntity> brainProvider() {
         return CrocodileAI.brainProvider();
     }
@@ -560,7 +581,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        return ReAnimalEntities.CROCODILE.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        return ReAnimalEntities.CROCODILE.create(level, EntitySpawnReason.BREEDING);
     }
 
     @Override
@@ -599,6 +620,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     public void travel(Vec3 travelVector) {
         if (this.isBasking()) {
             this.setDeltaMovement(0D, this.getDeltaMovement().y, 0D);
+
             super.travel(Vec3.ZERO);
 
             return;
@@ -614,6 +636,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
             var movement = this.dashDirection.scale(this.getDashSpeed());
 
             this.setDeltaMovement(movement.x, this.isInWater() ? movement.y : this.getDeltaMovement().y, movement.z);
+
             travelVector = Vec3.ZERO;
         }
 
@@ -716,16 +739,16 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(ATTACKING, false);
-        buidler.define(HAS_EGG, false);
-        buidler.define(AMBUSHING, false);
-        buidler.define(BASKING, false);
-        buidler.define(DASHING, false);
-        buidler.define(SPINNING, false);
-        buidler.define(GRABBED_PREY, Optional.empty());
+        builder.define(ATTACKING, false);
+        builder.define(HAS_EGG, false);
+        builder.define(AMBUSHING, false);
+        builder.define(BASKING, false);
+        builder.define(DASHING, false);
+        builder.define(SPINNING, false);
+        builder.define(GRABBED_PREY, Optional.empty());
     }
 
     private void tickEggLaying() {
@@ -737,7 +760,9 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
         if (this.canLayEggAt(level, pos)) {
             this.layEgg(level, pos);
+
             this.setHasEgg(false);
+
             this.clearEnvironmentTarget();
         }
     }
@@ -776,7 +801,9 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         var state = ReAnimalBlocks.CROCODILE_EGG.defaultBlockState().setValue(CrocodileEggBlock.EGGS, eggs);
 
         level.setBlock(pos, state, 3);
+
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(this, state));
+
         this.playSound(SoundEvents.TURTLE_LAY_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
     }
 }

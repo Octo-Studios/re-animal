@@ -16,6 +16,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
@@ -119,7 +120,7 @@ public class HedgehogAI {
         BrainUtil.<HedgehogEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.HEDGEHOG, 1F, 1)),
                         Pair.of(2, StartAttacking.create((level, entity) -> canHunt(entity), HedgehogAI::findNearestPrey)),
                         Pair.of(3, new HedgehogPickupItem()),
@@ -182,6 +183,7 @@ public class HedgehogAI {
             brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.getNavigation().stop();
         }
 
@@ -251,13 +253,20 @@ public class HedgehogAI {
         @Override
         protected void start(ServerLevel level, HedgehogEntity entity, long gameTime) {
             this.digTicks = 0;
+
             entity.getNavigation().stop();
+
             entity.getMoveControl().setWait();
+
             entity.setDeltaMovement(0D, entity.getDeltaMovement().y, 0D);
+
             entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             entity.setYRot(entity.yBodyRot);
             entity.yHeadRot = entity.yBodyRot;
+
             entity.setDigging(true);
+
             updateActivity(entity);
         }
 
@@ -284,7 +293,9 @@ public class HedgehogAI {
         @Override
         protected void stop(ServerLevel level, HedgehogEntity entity, long gameTime) {
             entity.setDigging(false);
+
             this.nextDigTick = gameTime + DIG_COOLDOWN.sample(entity.getRandom());
+
             updateActivity(entity);
         }
     }
@@ -299,8 +310,8 @@ public class HedgehogAI {
             super(Map.of(), BALL_UP_STAY_IN_STATE);
         }
 
-        protected void tick(ServerLevel level, HedgehogEntity entity, long id) {
-            super.tick(level, entity, id);
+        protected void tick(ServerLevel level, HedgehogEntity entity, long gameTime) {
+            super.tick(level, entity, gameTime);
 
             if (this.nextPeekTimer > 0)
                 this.nextPeekTimer--;
@@ -308,28 +319,25 @@ public class HedgehogAI {
             if (entity.getState() == HedgehogEntity.HedgehogState.ROLLING && entity.inStateTicks > (long) HedgehogEntity.HedgehogState.ROLLING.getAnimationDuration()) {
                 entity.setState(HedgehogEntity.HedgehogState.SCARED);
             } else {
-                HedgehogEntity.HedgehogState state = entity.getState();
+                var state = entity.getState();
+                var dangerTicksRemaining = entity.getBrain().getTimeUntilExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY);
+                var dangerNearby = dangerTicksRemaining > 75L;
 
-                long i = entity.getBrain().getTimeUntilExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY);
-
-                boolean flag = i > 75L;
-
-                if (flag != this.dangerWasAround)
+                if (dangerNearby != this.dangerWasAround)
                     this.nextPeekTimer = this.pickNextPeekTimer(entity);
 
-                this.dangerWasAround = flag;
+                this.dangerWasAround = dangerNearby;
 
                 if (state == HedgehogEntity.HedgehogState.SCARED) {
-                    if (this.nextPeekTimer == 0 && entity.onGround() && flag) {
+                    if (this.nextPeekTimer == 0 && entity.onGround() && dangerNearby) {
                         level.broadcastEntityEvent(entity, (byte) 64);
 
                         this.nextPeekTimer = this.pickNextPeekTimer(entity);
                     }
 
-                    if (i < (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
+                    if (dangerTicksRemaining < (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
                         entity.setState(HedgehogEntity.HedgehogState.UNROLLING);
-
-                } else if (state == HedgehogEntity.HedgehogState.UNROLLING && i > (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
+                } else if (state == HedgehogEntity.HedgehogState.UNROLLING && dangerTicksRemaining > (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
                     entity.setState(HedgehogEntity.HedgehogState.SCARED);
             }
         }
@@ -342,15 +350,15 @@ public class HedgehogAI {
             return entity.onGround();
         }
 
-        protected boolean canStillUse(ServerLevel level, HedgehogEntity entity, long id) {
+        protected boolean canStillUse(ServerLevel level, HedgehogEntity entity, long gameTime) {
             return entity.getState().isThreatened();
         }
 
-        protected void start(ServerLevel level, HedgehogEntity entity, long id) {
+        protected void start(ServerLevel level, HedgehogEntity entity, long gameTime) {
             entity.rollUp();
         }
 
-        protected void stop(ServerLevel level, HedgehogEntity entity, long id) {
+        protected void stop(ServerLevel level, HedgehogEntity entity, long gameTime) {
             if (!entity.canStayRolledUp())
                 entity.rollOut();
         }
@@ -361,10 +369,10 @@ public class HedgehogAI {
             super(speedMultiplier, mob -> DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES);
         }
 
-        protected void start(ServerLevel level, HedgehogEntity entity, long id) {
+        protected void start(ServerLevel level, HedgehogEntity entity, long gameTime) {
             entity.rollOut();
 
-            super.start(level, entity, id);
+            super.start(level, entity, gameTime);
         }
     }
 
@@ -389,7 +397,7 @@ public class HedgehogAI {
             if (!entity.getStack().isEmpty())
                 return false;
 
-            ItemEntity nearest = findNearestItem(level, entity);
+            var nearest = findNearestItem(level, entity);
 
             if (nearest == null)
                 return false;
@@ -407,12 +415,12 @@ public class HedgehogAI {
             if (entity.isBaby() || !entity.getStack().isEmpty() || entity.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET))
                 return false;
 
-            var opt = entity.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
+            var walkTargetMemory = entity.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
 
-            if (opt.isEmpty())
+            if (walkTargetMemory.isEmpty())
                 return false;
 
-            var tracker = opt.get().getTarget();
+            var tracker = walkTargetMemory.get().getTarget();
 
             if (tracker instanceof EntityTracker entityTracker) {
                 var target = entityTracker.getEntity();
@@ -431,21 +439,20 @@ public class HedgehogAI {
         protected void tick(ServerLevel level, HedgehogEntity entity, long gameTime) {
             super.tick(level, entity, gameTime);
 
-            var opt = entity.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
+            var walkTargetMemory = entity.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
 
-            if (opt.isEmpty())
+            if (walkTargetMemory.isEmpty())
                 return;
 
-            PositionTracker tracker = opt.get().getTarget();
+            var tracker = walkTargetMemory.get().getTarget();
 
             if (!(tracker instanceof EntityTracker entityTracker))
                 return;
 
             var target = entityTracker.getEntity();
 
-            if (!target.isAlive() || !(target instanceof ItemEntity item)) {
+            if (!target.isAlive() || !(target instanceof ItemEntity item))
                 return;
-            }
 
             if (entity.position().distanceTo(item.position()) <= 1.5F) {
                 if (entity.getStack().isEmpty()) {
@@ -464,26 +471,25 @@ public class HedgehogAI {
         }
 
         private ItemEntity findNearestItem(ServerLevel level, HedgehogEntity entity) {
-            var list = level.getEntitiesOfClass(
+            var items = level.getEntitiesOfClass(
                     ItemEntity.class,
                     entity.getBoundingBox().inflate(SEARCH_RADIUS),
                     item -> item.isAlive()
                             && !item.getItem().isEmpty()
             );
 
-            if (list.isEmpty())
+            if (items.isEmpty())
                 return null;
 
-            ItemEntity nearest = list.getFirst();
+            var nearest = items.getFirst();
+            var nearestDistanceSqr = entity.distanceToSqr(nearest);
 
-            double bestDist = entity.distanceToSqr(nearest);
+            for (var item : items) {
+                var distanceSqr = entity.distanceToSqr(item);
 
-            for (ItemEntity other : list) {
-                double d = entity.distanceToSqr(other);
-
-                if (d < bestDist) {
-                    bestDist = d;
-                    nearest = other;
+                if (distanceSqr < nearestDistanceSqr) {
+                    nearestDistanceSqr = distanceSqr;
+                    nearest = item;
                 }
             }
 

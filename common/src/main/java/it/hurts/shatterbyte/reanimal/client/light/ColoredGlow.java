@@ -28,11 +28,14 @@ public final class ColoredGlow {
 
     private static final int REACH = GlowReach.RANGE;
     private static final double NEAR_RADIUS_SQR = (REACH + 1.5D) * (REACH + 1.5D);
+
     private static final int REDIRTY_DELAY = 4;
     private static final int REFLOOD_INTERVAL = 20;
     private static final int LINGER_TICKS = 8;
-    private static final float SMOOTH_MAX = 240.0F;
+
+    private static final float SMOOTH_MAX = 240F;
     private static final float EDGE_FADE = 0.1F;
+
     private static final GlowSource[] NONE = new GlowSource[0];
 
     private static final Int2ObjectOpenHashMap<Tracked> TRACKED = new Int2ObjectOpenHashMap<>();
@@ -59,7 +62,7 @@ public final class ColoredGlow {
 
         for (var entity : level.entitiesForRendering())
             if (entity instanceof GlowStickEntity stick && stick.getItem().getItem() instanceof GlowStickItem item)
-                found.add(new Candidate(stick, GlowSource.at(stick.position().add(0.0D, 0.12D, 0.0D), GlowColors.of(item))));
+                found.add(new Candidate(stick, GlowSource.at(stick.position().add(0D, 0.12D, 0D), GlowColors.of(item))));
             else if (entity instanceof JellyfishEntity jellyfish)
                 found.add(new Candidate(jellyfish, GlowSource.at(jellyfish.getBoundingBox().getCenter(), GlowColors.of(jellyfish, 1F), jellyfish.getLightLevel())));
 
@@ -132,15 +135,15 @@ public final class ColoredGlow {
         if (snapshot.length == 0)
             return WHITE;
 
-        var total = 0.0F;
-        var red = 0.0F;
-        var green = 0.0F;
-        var blue = 0.0F;
+        var total = 0F;
+        var red = 0F;
+        var green = 0F;
+        var blue = 0F;
 
         for (var source : snapshot) {
             var share = (float) ((source.range() - Math.sqrt(source.distanceSqr(x, y, z))) / source.range());
 
-            if (share <= 0.0F)
+            if (share <= 0F)
                 continue;
 
             var reach = anchor == null ? source.reachAt(x, y, z) : Math.max(source.reachAt(x, y, z), source.reachAt(anchor));
@@ -148,7 +151,7 @@ public final class ColoredGlow {
             if (reach <= 0)
                 continue;
 
-            share = Math.min(share, (reach + 1.0F) / source.range());
+            share = Math.min(share, (reach + 1F) / source.range());
 
             total += share;
             red += source.red() * share;
@@ -156,11 +159,11 @@ public final class ColoredGlow {
             blue += source.blue() * share;
         }
 
-        if (total <= 0.0F)
+        if (total <= 0F)
             return WHITE;
 
         var peak = Math.max(red, Math.max(green, blue));
-        var amount = Math.min(1.0F, total / local) * smoothstep(total / EDGE_FADE);
+        var amount = Math.min(1F, total / local) * smoothstep(total / EDGE_FADE);
 
         return GlowLightmap.tint(lightCoords, red / peak, green / peak, blue / peak, amount);
     }
@@ -208,9 +211,9 @@ public final class ColoredGlow {
     }
 
     private static float smoothstep(float x) {
-        var t = Math.clamp(x, 0.0F, 1.0F);
+        var t = Math.clamp(x, 0F, 1F);
 
-        return t * t * (3.0F - 2.0F * t);
+        return t * t * (3F - 2F * t);
     }
 
     private static GlowStickItem heldStick(Player player) {
@@ -288,6 +291,7 @@ public final class ColoredGlow {
             }
 
             markDirty(level, state.pos);
+
             iterator.remove();
         }
     }
@@ -298,6 +302,7 @@ public final class ColoredGlow {
                 markDirty(level, state.pos);
 
         TRACKED.clear();
+
         sources = NONE;
     }
 
@@ -320,9 +325,11 @@ public final class ColoredGlow {
         private int rgb;
         private int range;
         private Long2ByteMap reach;
+
         private long lastDirty;
         private long lastFlood;
         private long lastSeen;
+
         private GlowSource last;
 
         private Tracked(BlockPos pos, int rgb, int range, long now, Long2ByteMap reach) {

@@ -1,8 +1,12 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.seal;
 
 import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.seal.SealModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
 import it.hurts.shatterbyte.reanimal.common.entity.seal.SealEntity;
 import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
@@ -12,10 +16,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -30,7 +30,7 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.25F : 0.5F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
     }
 
     @Override
@@ -69,8 +69,9 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
             return;
 
         if (renderPassInfo.renderState().getOrDefaultGeckolibData(SealEntity.SLAP_PARTICLE, false)) {
-            var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby;
+            var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
             var options = new ImpactParticleOptions(isBaby ? 0.5F : 1F);
+
             renderPassInfo.addLocatorPositionListener("slap", (worldPos, modelPos, localPos) ->
                     Minecraft.getInstance().level.addParticle(options,
                             worldPos.x, worldPos.y, worldPos.z, 0D, 0.25D, 0D));
@@ -88,10 +89,10 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
             snapshot.setRotZ(rotation.z);
         });
 
-        if (renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isInWater) {
+        if (renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isInWater) {
             snapshots.ifPresent("head", snapshot -> {
-                var yaw = -Mth.clamp(living.yRot * 0.5F, -25F, 25F) * Mth.DEG_TO_RAD;
-                var headPitch = Mth.clamp((-living.xRot - pitch) * 0.5F, -12F, 12F) * Mth.DEG_TO_RAD;
+                var yaw = -Mth.clamp(livingState.yRot * 0.5F, -25F, 25F) * Mth.DEG_TO_RAD;
+                var headPitch = Mth.clamp((-livingState.xRot - pitch) * 0.5F, -12F, 12F) * Mth.DEG_TO_RAD;
 
                 snapshot.setRotY(snapshot.getRotY() + yaw * Mth.cos(roll) - headPitch * Mth.sin(roll));
                 snapshot.setRotX(snapshot.getRotX() + headPitch * Mth.cos(roll) + yaw * Mth.sin(roll));

@@ -20,12 +20,12 @@ public abstract class FluidRendererMixin {
     private static final ThreadLocal<BlockPos> reanimal$origin = new ThreadLocal<>();
 
     @Inject(method = "tesselate", at = @At("HEAD"))
-    private void reanimal$rememberOrigin(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo ci) {
+    private void reanimal$rememberOrigin(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo callback) {
         reanimal$origin.set(pos);
     }
 
     @Inject(method = "tesselate", at = @At("RETURN"))
-    private void reanimal$forgetOrigin(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo ci) {
+    private void reanimal$forgetOrigin(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState blockState, FluidState fluidState, CallbackInfo callback) {
         reanimal$origin.remove();
     }
 

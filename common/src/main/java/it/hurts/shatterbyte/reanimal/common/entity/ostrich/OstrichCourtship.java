@@ -42,6 +42,7 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
     @Override
     protected void start(ServerLevel level, OstrichEntity entity, long timestamp) {
         this.danceEndsAt = 0L;
+
         entity.getBrain().setMemory(MemoryModuleType.BREED_TARGET, this.partner);
         this.partner.getBrain().setMemory(MemoryModuleType.BREED_TARGET, entity);
 
@@ -66,12 +67,14 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
                 return;
 
             this.danceEndsAt = timestamp + DANCE_DURATION_TICKS;
+
             entity.startCourtship();
             this.partner.startCourtship();
         }
 
         entity.getNavigation().stop();
         this.partner.getNavigation().stop();
+
         entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.partner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 
@@ -85,6 +88,7 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
 
         if (timestamp >= this.danceEndsAt) {
             entity.spawnChildFromBreeding(level, this.partner);
+
             this.doStop(level, entity, timestamp);
         }
     }
@@ -98,6 +102,7 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
     protected void stop(ServerLevel level, OstrichEntity entity, long timestamp) {
         entity.stopCourtship();
         this.partner.stopCourtship();
+
         this.partner = null;
     }
 }

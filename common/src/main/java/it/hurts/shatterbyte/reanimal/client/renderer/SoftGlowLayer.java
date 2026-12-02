@@ -31,6 +31,7 @@ public class SoftGlowLayer<R extends EntityRenderState & GeoRenderState> extends
     private static final DataTicket<Integer> COLOR = DataTicket.create("reanimal_glow_color", Integer.class);
     private static final DataTicket<Float> INTENSITY = DataTicket.create("reanimal_glow_intensity", Float.class);
     private static final DataTicket<Float> RADIUS_SCALE = DataTicket.create("reanimal_glow_radius_scale", Float.class);
+
     private static final RenderType RENDER_TYPE = RenderTypes.eyes(Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/misc/soft_glow.png"));
 
     private final Glow[] glows;
@@ -63,7 +64,8 @@ public class SoftGlowLayer<R extends EntityRenderState & GeoRenderState> extends
         if (renderPassInfo.renderState().isInvisible)
             return;
 
-        var glows = renderPassInfo.renderState() instanceof LivingEntityRenderState living && living.isBaby ? this.babyGlows : this.glows;
+        var glows = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby ? this.babyGlows : this.glows;
+
         for (var glow : glows)
             renderPassInfo.model().getBone(glow.bone()).ifPresent(bone -> consumer.accept(bone,
                     (pass, ignored, renderTasks) -> this.submitGlow(pass, renderTasks, glow)));

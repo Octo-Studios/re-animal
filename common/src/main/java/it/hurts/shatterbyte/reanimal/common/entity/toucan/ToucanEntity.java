@@ -62,8 +62,10 @@ public class ToucanEntity extends Animal implements GeoEntity {
 
     private ItemEntity targetFood;
     private int foodSearchTicks;
+
     private int flightTicks;
     private int flightCooldown = 200 + this.random.nextInt(400);
+
     private int eggTime = this.random.nextInt(6000) + 6000;
 
     public ToucanEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -101,6 +103,7 @@ public class ToucanEntity extends Animal implements GeoEntity {
             var ticks = this.getEatingTicks() - 1;
 
             this.getEntityData().set(EATING_TICKS, ticks);
+
             this.getNavigation().stop();
 
             if (ticks == EATING_DURATION - FOOD_PICKUP_TICK) {
@@ -109,6 +112,7 @@ public class ToucanEntity extends Animal implements GeoEntity {
 
                     this.setItemSlot(EquipmentSlot.MAINHAND, stack.split(1));
                     this.setDropChance(EquipmentSlot.MAINHAND, 1F);
+
                     this.take(this.targetFood, 1);
 
                     if (stack.isEmpty())
@@ -119,7 +123,9 @@ public class ToucanEntity extends Animal implements GeoEntity {
                 this.targetFood = null;
             } else if (ticks == EATING_DURATION - FOOD_SWALLOW_TICK) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+
                 this.playSound(SoundEvents.GENERIC_EAT.value(), 0.5F, 1F);
+
                 this.gameEvent(GameEvent.EAT);
             }
         } else if (this.flightTicks > 0) {
@@ -145,6 +151,7 @@ public class ToucanEntity extends Animal implements GeoEntity {
 
         if (this.targetFood != null && (!this.targetFood.isAlive() || !this.isFood(this.targetFood.getItem()) || this.distanceToSqr(this.targetFood) > 256D)) {
             this.targetFood = null;
+
             this.getNavigation().stop();
         }
 
@@ -157,6 +164,7 @@ public class ToucanEntity extends Animal implements GeoEntity {
             if (this.targetFood != null) {
                 this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                 this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
                 this.getNavigation().stop();
             }
         }
@@ -168,10 +176,13 @@ public class ToucanEntity extends Animal implements GeoEntity {
 
         if (this.isFoodInReach()) {
             this.getNavigation().stop();
+
             this.getMoveControl().setWait();
+
             this.getEntityData().set(EATING_TICKS, EATING_DURATION);
         } else if (this.onGround() && !this.getNavigation().moveTo(this.targetFood, 0, 1.2D)) {
             this.targetFood = null;
+
             this.getNavigation().stop();
 
             return false;
@@ -200,22 +211,30 @@ public class ToucanEntity extends Animal implements GeoEntity {
             return;
 
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
         this.getNavigation().stop();
+
         this.navigation = navigation;
         this.moveControl = new FlyingMoveControl(this, 10, true);
         this.flightTicks = 100;
+
         this.getEntityData().set(FLYING, true);
+
         this.setNoGravity(true);
+
         this.getNavigation().moveTo(path, 1D);
     }
 
     private void stopFlying() {
         this.getNavigation().stop();
+
         this.flightTicks = 0;
+
         this.setNoGravity(false);
         this.setYya(0F);
         this.setZza(0F);
         this.setXRot(0F);
+
         this.moveControl = new MoveControl(this);
         this.navigation = new GroundPathNavigation(this, this.level());
         this.getNavigation().setCanFloat(true);
@@ -254,7 +273,9 @@ public class ToucanEntity extends Animal implements GeoEntity {
         super.readAdditionalSaveData(tag);
 
         this.getEntityData().set(EATING_TICKS, tag.getIntOr("eatingTicks", 0));
+
         this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
+
         this.stopFlying();
     }
 
@@ -266,7 +287,9 @@ public class ToucanEntity extends Animal implements GeoEntity {
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
+
         this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.TOUCAN_EGG);
+
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;
@@ -281,9 +304,13 @@ public class ToucanEntity extends Animal implements GeoEntity {
                 this.stopFlying();
 
             this.targetFood = null;
+
             this.getEntityData().set(EATING_TICKS, 0);
+
             this.spawnAtLocation(level, this.getMainHandItem());
+
             this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
 
             ToucanAI.updateActivity(this);

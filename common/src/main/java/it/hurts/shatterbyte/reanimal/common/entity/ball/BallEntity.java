@@ -1,14 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
-import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
-import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
-import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailProvider;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
-import lombok.Getter;
+import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
+import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -21,13 +20,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
@@ -37,10 +36,10 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -56,9 +55,11 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     private static final double FOOT_KICK_SPEED = 0.28D;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
     private Vec3 previousPosition = Vec3.ZERO;
+
     private int impactAge = 10;
     private int footKickCooldown;
 
@@ -67,7 +68,6 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     @Nullable
     private Mob playingAnimal;
     private int returnTicks;
-    @Getter
     private long lastThrownAt;
     public int playHits;
 
@@ -154,6 +154,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                 var impulse = new Vec3(hitX ? -movement.x : 0D, bounceY ? -movement.y : 0D, hitZ ? -movement.z : 0D);
 
                 this.impact(impulse);
+
                 this.playSound(ReAnimalSoundEvents.BALL_BOUNCE, (float) Math.min(impulse.length(), 1D), 1F);
             }
         }
@@ -236,19 +237,23 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
         this.setDeltaMovement(movement.add(impulse));
         this.markHurt();
+
         this.impact(impulse);
 
         if (entity instanceof BallEntity ball) {
             ball.setDeltaMovement(ball.getDeltaMovement().subtract(impulse));
             ball.markHurt();
+
             ball.impact(impulse.reverse());
         }
     }
 
     public void kick(Vec3 movement) {
         this.stopRiding();
+
         this.setDeltaMovement(movement);
         this.markHurt();
+
         this.footKickCooldown = 8;
 
         if (this.tickCount > 0) {
@@ -266,6 +271,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
         this.entityData.set(IMPACT, impulse.normalize().scale(Math.min(speed, 1D)).toVector3f());
         this.entityData.set(IMPACT_ID, this.entityData.get(IMPACT_ID) + 1);
+
         this.markHurt();
     }
 
@@ -330,6 +336,10 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         return EntityReference.getPlayer(this.thrower, this.level());
     }
 
+    public long getLastThrownAt() {
+        return this.lastThrownAt;
+    }
+
     public boolean isReturning() {
         return this.returnTicks > 0;
     }
@@ -348,6 +358,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                     movement.z / 0.97D);
 
         this.kick(movement);
+
         this.returnTicks = 100;
         this.playHits = 0;
     }
@@ -387,6 +398,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
         if (entity instanceof Player player) {
             this.setThrower(player);
+
             this.kick(direction.scale(FOOT_KICK_SPEED + Math.max(0D, entityMovement.dot(direction))).add(0D, movement.y, 0D));
         } else
             this.bounceOff(entity, direction, movement, approachSpeed);
@@ -396,6 +408,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.getEntity() instanceof Player player) {
             this.setThrower(player);
+
             this.kick(player.getLookAngle().scale(0.7D).add(0D, 0.18D, 0D));
 
             return true;

@@ -9,6 +9,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -20,7 +21,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Set;
 import java.util.function.Predicate;
-import net.minecraft.world.entity.EntityTypes;
 
 public class MeerkatAI {
     private static final ImmutableList<SensorType<? extends Sensor<? super MeerkatEntity>>> SENSOR_TYPES = ImmutableList.of(

@@ -53,6 +53,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_snowy"));
     private static final TagKey<Biome> IS_DESERT = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_desert"));
     private static final TagKey<Biome> IS_SWAMP = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("c", "is_swamp"));
+
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.butterfly.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.butterfly.walk");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.butterfly.fly");
@@ -65,7 +66,9 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ButterflyEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private int ticksInWater;
+
     private boolean hoveringNearFlower;
 
     public int getVariant() {
@@ -116,6 +119,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
 
             if (this.ticksInWater >= WATER_DAMAGE_DELAY) {
                 this.hurtServer(serverLevel, this.damageSources().drown(), 1F);
+
                 this.ticksInWater -= WATER_DAMAGE_INTERVAL;
             }
         } else if (this.ticksInWater > 0)
@@ -137,10 +141,10 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(VARIANT, 0);
+        builder.define(VARIANT, 0);
     }
 
     @Override
@@ -202,34 +206,33 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     private void tickScared(ServerLevel level) {
-        LivingEntity scary = null;
+        LivingEntity threat = null;
 
         for (var entity : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5D, 2D, 5D), entity -> entity != this)) {
             if (!this.isScaredBy(entity))
                 continue;
 
-            scary = entity;
+            threat = entity;
 
             break;
         }
 
-        if (scary == null || this.isPanicking())
+        if (threat == null || this.isPanicking())
             return;
 
         this.stopResting();
 
         if (this.getNavigation().isDone()) {
-            var dir = this.getDeltaMovement().multiply(1, 0, 1).normalize();
-            var away = this.position().subtract(scary.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+            var flightDirection = this.getDeltaMovement().multiply(1, 0, 1).normalize();
+            var awayFromThreat = this.position().subtract(threat.position()).multiply(1D, 0D, 1D).normalize();
 
-            if (dir.dot(away) < 0D)
-                dir = dir.scale(-1D);
+            if (flightDirection.dot(awayFromThreat) < 0D)
+                flightDirection = flightDirection.scale(-1D);
 
-            dir = away.scale(0.5D).add(dir.scale(0.5D)).normalize();
+            flightDirection = awayFromThreat.scale(0.5D).add(flightDirection.scale(0.5D)).normalize();
 
-            var center = this.position().add(dir.scale(16));
+            var center = this.position().add(flightDirection.scale(16));
             var ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(center));
-
             var target = Vec3.atCenterOf(ground);
 
             this.getNavigation().moveTo(target.x, target.y, target.z, 1D);

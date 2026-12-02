@@ -110,11 +110,14 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
                 var poseStack = new PoseStack();
 
                 poseStack.last().set(pose);
+
                 bone.translateAwayFromPivotPoint(poseStack);
 
                 for (var cube : ((CuboidGeoBone) bone).cubes) {
                     poseStack.pushPose();
+
                     cube.render(poseStack, buffer, light, overlay, 0xFFFFFFFF);
+
                     poseStack.popPose();
                 }
             });

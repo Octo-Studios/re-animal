@@ -14,6 +14,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.hippopotamus.HippopotamusEnti
 import it.hurts.shatterbyte.reanimal.common.entity.jellyfish.JellyfishEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.kiwi.KiwiEggEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.kiwi.KiwiEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.ostrich.OstrichEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEggEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEntity;
@@ -21,20 +22,22 @@ import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonDroppingEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonEggEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.red_panda.RedPandaEntity;
-import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.seal.SealEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.starfish.StarfishEntity;
-import it.hurts.shatterbyte.reanimal.common.entity.toucan.ToucanEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.toucan.ToucanEggEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.toucan.ToucanEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEggEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 
@@ -60,12 +63,14 @@ public class ReAnimalEntities {
     public static EntityType<SeaUrchinEntity> SEA_URCHIN;
     public static EntityType<StarfishEntity> STARFISH;
     public static EntityType<JellyfishEntity> JELLYFISH;
+
     public static EntityType<KiwiEggEntity> KIWI_EGG;
     public static EntityType<PigeonEggEntity> PIGEON_EGG;
     public static EntityType<ToucanEggEntity> TOUCAN_EGG;
     public static EntityType<PigeonDroppingEntity> PIGEON_DROPPING;
     public static EntityType<VultureEggEntity> VULTURE_EGG;
     public static EntityType<PenguinEggEntity> PENGUIN_EGG;
+
     public static EntityType<GlowStickEntity> GLOW_STICK;
     public static EntityType<BallEntity> BALL;
     public static EntityType<QuillArrowEntity> QUILL_ARROW;
@@ -101,7 +106,7 @@ public class ReAnimalEntities {
         QUILL_ARROW = register("quill_arrow", EntityType.Builder.<QuillArrowEntity>of(QuillArrowEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20));
     }
 
-    public static void registerAttributes(BiConsumer<EntityType<? extends net.minecraft.world.entity.LivingEntity>, AttributeSupplier> register) {
+    public static void registerAttributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> register) {
         register.accept(HEDGEHOG, HedgehogEntity.createAttributes().build());
         register.accept(OSTRICH, OstrichEntity.createAttributes().build());
         register.accept(KIWI, KiwiEntity.createAttributes().build());
@@ -124,7 +129,7 @@ public class ReAnimalEntities {
     }
 
     private static <T extends Entity> EntityType<T> register(String id, EntityType.Builder<T> builder) {
-        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id));
+        var key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id));
 
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }

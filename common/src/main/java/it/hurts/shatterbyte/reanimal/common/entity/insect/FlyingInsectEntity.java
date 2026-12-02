@@ -30,17 +30,22 @@ import org.joml.Quaternionf;
 
 public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements SurfaceClimber {
     private static final EntityDataAccessor<Integer> RESTING_FACE = SynchedEntityData.defineId(FlyingInsectEntity.class, EntityDataSerializers.INT);
+
     private static final int REST_TRANSITION_TICKS = 10;
+
     private static final double FLIGHT_ACCELERATION = 0.02D;
     private static final double FLIGHT_DRAG = 0.91D;
 
     private final InsectSurfaceNavigation surfaceNavigation;
+
     private final Quaternionf previousRestRotation = new Quaternionf();
     private final Quaternionf restRotation = new Quaternionf();
+
     private boolean seekingShelter;
     private int shelterSearchTicks;
     private int nextLandingTick;
     private Vec3 takeoffTarget;
+
     private Direction renderRestingFace = Direction.UP;
     private float previousRestProgress;
     private float restProgress;
@@ -56,6 +61,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             @Override
             public void tick() {
                 var insect = FlyingInsectEntity.this;
+
                 if (insect.seekingShelter || insect.isResting() || insect.isPerched())
                     return;
 
@@ -81,7 +87,9 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     @Override
     protected PathNavigation createNavigation(Level level) {
         var navigation = new InsectNavigation(this, level);
+
         navigation.setCanFloat(true);
+
         return navigation;
     }
 
@@ -105,14 +113,17 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     @Override
     public Direction getClimbingSide() {
         var face = this.getRestingFace();
+
         return face == null ? Direction.DOWN : face.getOpposite();
     }
 
     @Override
     public void setClimbingSide(Direction side, Vec3 movement) {
         var face = side.getOpposite();
+
         if (face != this.getRestingFace()) {
             this.getEntityData().set(RESTING_FACE, face.get3DDataValue());
+
             this.setOnGround(side == Direction.DOWN);
             this.setNoGravity(true);
         }
@@ -141,6 +152,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
     boolean hasDryPath(Vec3 from, Vec3 target) {
         var level = this.level();
+
         return !level.isRaining() || !hasPrecipitationAt(level, BlockPos.containing(target))
                 && BlockGetter.traverseBlocks(from, target, level,
                         (world, pos) -> hasPrecipitationAt(world, pos) ? false : null, world -> true);
@@ -158,21 +170,29 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             return false;
 
         this.seekingShelter = exposed;
+
         var brain = (Brain<FlyingInsectEntity>) this.getBrain();
 
         brain.stopAll(level, this);
+
         this.stopResting();
+
         this.getNavigation().stop();
+
         this.getMoveControl().setWait();
+
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
         brain.eraseMemory(MemoryModuleType.PATH);
         brain.eraseMemory(MemoryModuleType.BREED_TARGET);
+
         this.setYya(0F);
         this.setZza(0F);
         this.setDeltaMovement(Vec3.ZERO);
         this.setNoGravity(!exposed);
+
         this.shelterSearchTicks = 0;
+
         if (exposed)
             this.takeoffTarget = null;
 
@@ -188,6 +208,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         if (this.surfaceNavigation.isDone() && this.shelterSearchTicks == 0) {
             this.shelterSearchTicks = 20;
+
             if (!this.surfaceNavigation.seekShelter())
                 this.surfaceNavigation.stroll();
         }
@@ -249,6 +270,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             this.previousRestRotation.set(this.restRotation);
 
             var face = this.getRestingFace();
+
             if (face != null) {
                 var rotation = face.getRotation();
                 var movement = this.position().subtract(this.xo, this.yo, this.zo).with(face.getAxis(), 0D);
@@ -259,6 +281,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 else if (moving || this.restProgress == 0F || face != this.renderRestingFace) {
                     var facing = moving ? movement : Vec3.directionFromRotation(this.getXRot(), this.yBodyRot);
                     var look = rotation.transformInverse(facing.toVector3f());
+
                     this.restTargetYaw = (float) Mth.atan2(-look.x, look.z) * Mth.RAD_TO_DEG;
                 }
 
@@ -273,6 +296,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 this.restProgress = Math.min(1F, this.restProgress + 1F / REST_TRANSITION_TICKS);
             } else {
                 this.restProgress = Math.max(0F, this.restProgress - 1F / REST_TRANSITION_TICKS);
+
                 if (this.restProgress == 0F)
                     this.restYaw = this.yBodyRot;
             }
@@ -299,15 +323,18 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
     void restOn(Direction face, Vec3 position) {
         this.getEntityData().set(RESTING_FACE, face.get3DDataValue());
+
         this.setPos(position);
         this.setDeltaMovement(Vec3.ZERO);
         this.setNoGravity(true);
         this.setOnGround(face == Direction.UP);
-        this.setSpeed(0.0F);
-        this.setYya(0.0F);
-        this.setZza(0.0F);
-        this.setXRot(0.0F);
+        this.setSpeed(0F);
+        this.setYya(0F);
+        this.setZza(0F);
+        this.setXRot(0F);
+
         this.getNavigation().stop();
+
         this.getMoveControl().setWait();
     }
 
@@ -319,7 +346,9 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         if (face != null) {
             this.surfaceNavigation.stop();
+
             this.getEntityData().set(RESTING_FACE, -1);
+
             if (this.seekingShelter)
                 this.setNoGravity(false);
             else
@@ -335,6 +364,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         if (this.seekingShelter) {
             this.tickShelterSearch();
+
             return;
         }
 
@@ -344,7 +374,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                     || !this.canFlyDirectlyTo(this.takeoffTarget))
                 this.takeoffTarget = null;
             else
-                this.getMoveControl().setWantedPosition(this.takeoffTarget.x, this.takeoffTarget.y, this.takeoffTarget.z, 1.0D);
+                this.getMoveControl().setWantedPosition(this.takeoffTarget.x, this.takeoffTarget.y, this.takeoffTarget.z, 1D);
         }
 
         if (!this.isResting())
@@ -352,6 +382,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         if (!this.canLand() || this.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
             this.stopResting();
+
             return;
         }
 
@@ -360,6 +391,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
     private void tickSurfaceNavigation() {
         this.surfaceNavigation.tick();
+
         if (this.isResting() && this.surfaceNavigation.isDone() && !this.surfaceNavigation.hasSupport(this.position(), this.getClimbingSide()))
             this.stopResting();
     }
@@ -368,6 +400,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     public void travel(Vec3 input) {
         if (this.isResting()) {
             var movement = this.isEffectiveAi() ? this.surfaceNavigation.getMotion() : Vec3.ZERO;
+
             this.setDeltaMovement(movement);
 
             if (movement.lengthSqr() > 0D) {

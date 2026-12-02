@@ -41,7 +41,7 @@ public class HedgehogItemLayer<R extends EntityRenderState & GeoRenderState> ext
 
     @Override
     protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState itemState, ItemDisplayContext displayContext, R renderState, SubmitNodeCollector renderTasks, int packedLight) {
-        var scale = renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.25F : 0.5F;
+        var scale = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
 
         poseStack.pushPose();
 

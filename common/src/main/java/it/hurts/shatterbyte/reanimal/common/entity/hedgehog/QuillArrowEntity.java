@@ -51,7 +51,7 @@ public class QuillArrowEntity extends AbstractArrow {
         if (!this.isInGround() && !this.isNoGravity()) {
             var motion = this.getDeltaMovement()
                     .scale(0.92D)
-                    .add(0.0D, -0.03D, 0.0D);
+                    .add(0D, -0.03D, 0D);
 
             this.setDeltaMovement(motion);
         }

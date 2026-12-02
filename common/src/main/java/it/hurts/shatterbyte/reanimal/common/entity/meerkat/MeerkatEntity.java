@@ -1,11 +1,17 @@
 package it.hurts.shatterbyte.reanimal.common.entity.meerkat;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -26,17 +33,8 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.util.GeckoLibUtil;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class MeerkatEntity extends Animal implements GeoEntity {
     private static final RawAnimation ADULT_IDLE = RawAnimation.begin().thenLoop("animation.meerkat.idle");
@@ -61,6 +59,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     private static final int STAND_COOLDOWN_MAX = 600;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private int standTransitionTicks;
     private int standTicks;
     private int standCooldownTicks;
@@ -96,6 +95,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
         super.customServerAiStep(serverLevel);
     }
+
     protected Brain.Provider<MeerkatEntity> brainProvider() {
         return MeerkatAI.brainProvider();
     }
@@ -116,7 +116,9 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
         if (this.getStandState() != StandState.ON_ALL_FOURS) {
             this.getNavigation().stop();
+
             this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             this.setJumping(false);
 
             this.zza = 0F;
@@ -127,6 +129,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
             if (targetPlayer != null) {
                 this.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(targetPlayer, true));
+
                 this.getLookControl().setLookAt(targetPlayer, 8F, 0F);
             } else
                 this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
@@ -320,12 +323,12 @@ public class MeerkatEntity extends Animal implements GeoEntity {
         DESCENDING;
 
         public static StandState byId(int id) {
-            var values = values();
+            var states = values();
 
-            if (id < 0 || id >= values.length)
+            if (id < 0 || id >= states.length)
                 return ON_ALL_FOURS;
 
-            return values[id];
+            return states[id];
         }
     }
 }

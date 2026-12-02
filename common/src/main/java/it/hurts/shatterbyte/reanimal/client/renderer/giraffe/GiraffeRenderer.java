@@ -1,14 +1,14 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.giraffe;
 
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.giraffe.GiraffeModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.giraffe.GiraffeEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 
 public class GiraffeRenderer extends GeoEntityRenderer<GiraffeEntity, EntityRenderState> {
     public GiraffeRenderer(EntityRendererProvider.Context renderManager) {
@@ -24,7 +24,7 @@ public class GiraffeRenderer extends GeoEntityRenderer<GiraffeEntity, EntityRend
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.4F : 1F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.4F : 1F;
     }
 
     @Override

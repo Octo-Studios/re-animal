@@ -18,8 +18,8 @@ public abstract class PolarBearMixin extends Animal {
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))
-    private void reanimal$addSealTargetGoal(CallbackInfo ci) {
-        PolarBear bear = (PolarBear) (Object) this;
+    private void reanimal$addSealTargetGoal(CallbackInfo callback) {
+        var bear = (PolarBear) (Object) this;
 
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(bear, SealEntity.class, true) {
             @Override

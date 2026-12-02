@@ -18,6 +18,7 @@ import org.joml.Quaternionf;
 public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity, EntityRenderState> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_dropping.png");
     private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(TEXTURE);
+
     private static final float HALF_WIDTH = 0.03F;
     private static final float HALF_HEIGHT = 0.06F;
 
@@ -33,14 +34,14 @@ public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity,
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, 0.1F, 0.0F);
-        poseStack.rotate(new Quaternionf(0.0F, camera.orientation.y, 0.0F, camera.orientation.w).normalize());
+        poseStack.translate(0F, 0.1F, 0F);
+        poseStack.rotate(new Quaternionf(0F, camera.orientation.y, 0F, camera.orientation.w).normalize());
 
         submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, buffer) -> {
-            vertex(buffer, pose, -HALF_WIDTH, -HALF_HEIGHT, 0.0F, 1.0F, state.lightCoords);
-            vertex(buffer, pose, HALF_WIDTH, -HALF_HEIGHT, 1.0F, 1.0F, state.lightCoords);
-            vertex(buffer, pose, HALF_WIDTH, HALF_HEIGHT, 1.0F, 0.0F, state.lightCoords);
-            vertex(buffer, pose, -HALF_WIDTH, HALF_HEIGHT, 0.0F, 0.0F, state.lightCoords);
+            vertex(buffer, pose, -HALF_WIDTH, -HALF_HEIGHT, 0F, 1F, state.lightCoords);
+            vertex(buffer, pose, HALF_WIDTH, -HALF_HEIGHT, 1F, 1F, state.lightCoords);
+            vertex(buffer, pose, HALF_WIDTH, HALF_HEIGHT, 1F, 0F, state.lightCoords);
+            vertex(buffer, pose, -HALF_WIDTH, HALF_HEIGHT, 0F, 0F, state.lightCoords);
         });
 
         poseStack.popPose();
@@ -49,11 +50,11 @@ public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity,
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v, int lightCoords) {
-        buffer.addVertex(pose, x, y, 0.0F)
+        buffer.addVertex(pose, x, y, 0F)
                 .setColor(255, 255, 255, 255)
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(lightCoords)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+                .setNormal(pose, 0F, 1F, 0F);
     }
 }

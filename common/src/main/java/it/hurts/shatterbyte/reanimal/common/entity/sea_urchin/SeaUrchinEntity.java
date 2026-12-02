@@ -1,7 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.sea_urchin;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -24,6 +29,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,29 +44,27 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 
 public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber, Bucketable {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.sea_urchin.idle");
     private static final RawAnimation WOBBLE = RawAnimation.begin().thenLoop("animation.sea_urchin.wobbling");
+
     private static final EntityDataAccessor<Boolean> EATING = SynchedEntityData.defineId(SeaUrchinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ROLLING = SynchedEntityData.defineId(SeaUrchinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Quaternionfc> ROLL_ROTATION = SynchedEntityData.defineId(SeaUrchinEntity.class, EntityDataSerializers.QUATERNION);
     private static final EntityDataAccessor<Direction> CLIMBING_SIDE = SynchedEntityData.defineId(SeaUrchinEntity.class, EntityDataSerializers.DIRECTION);
     private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(SeaUrchinEntity.class, EntityDataSerializers.BOOLEAN);
+
     private static final int RIGHTING_DELAY = 40;
     private static final int RIGHTING_DURATION = 100;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
     private int rollTicks;
@@ -81,6 +85,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
     protected void customServerAiStep(ServerLevel serverLevel) {
         if (!this.isRolling()) {
             ((Brain<SeaUrchinEntity>) this.getBrain()).tick(serverLevel, this);
+
             SeaUrchinAI.updateActivity(this);
         }
 
@@ -90,6 +95,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
     @Override
     public void tick() {
         this.previousRotation.set(this.rotation);
+
         var start = this.position();
 
         super.tick();
@@ -118,6 +124,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
 
                 if (--this.rollTicks == 0) {
                     this.rotation.identity();
+
                     this.entityData.set(ROLLING, false);
                 }
             }
@@ -178,11 +185,17 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
 
     private void startRolling() {
         this.rollTicks = RIGHTING_DELAY + RIGHTING_DURATION;
+
         this.entityData.set(ROLLING, true);
+
         this.setEating(false);
+
         this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
+
         this.getNavigation().stop();
+
         this.getMoveControl().setWait();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 
@@ -204,7 +217,8 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
 
     @Override
     public void baseTick() {
-        int air = this.getAirSupply();
+        var air = this.getAirSupply();
+
         super.baseTick();
 
         if (!this.isNoAi())
@@ -217,6 +231,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
 
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
+
                 this.hurt(this.damageSources().dryOut(), 2F);
             }
         } else {
@@ -306,6 +321,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
     public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason type) {
         return true;
     }
+
     protected Brain.Provider<SeaUrchinEntity> brainProvider() {
         return SeaUrchinAI.brainProvider();
     }
@@ -401,7 +417,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceClimber
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.SEA_URCHIN.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.SEA_URCHIN.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);

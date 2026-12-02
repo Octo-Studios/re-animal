@@ -30,9 +30,11 @@ import java.util.Optional;
 
 public abstract class PerchingAnimalEntity extends Animal {
     public static final float MAX_PERCH_TILT = 45F;
+
     private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> PERCH_HOST = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> PERCH_SEED = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> PERCH_OFFSET = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
+
     private static final double MAX_PERCH_SPEED = 0.3D;
     private static final double MAX_PERCH_VERTICAL_SPEED = 0.2D;
     private static final float MAX_PERCH_TURN = 35F;
@@ -121,11 +123,15 @@ public abstract class PerchingAnimalEntity extends Animal {
         this.getEntityData().set(PERCH_OFFSET, offset);
 
         this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
+
         this.perchTicks = 400 + this.random.nextInt(400);
+
         this.getNavigation().stop();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.PATH);
+
         this.setDeltaMovement(Vec3.ZERO);
         this.setPos(this.getPerchPosition(host));
     }
@@ -194,6 +200,7 @@ public abstract class PerchingAnimalEntity extends Animal {
 
             if (this.getVehicle() instanceof LivingEntity host) {
                 this.removeVehicle();
+
                 this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
 
                 this.perchTicks = 400 + this.random.nextInt(400);
@@ -204,6 +211,7 @@ public abstract class PerchingAnimalEntity extends Animal {
             return;
 
         var host = this.getPerchHost();
+
         if (!this.level().isClientSide() && (host == null || !this.canStayPerched(host) || --this.perchTicks <= 0
                 || !getPerchBounds(host).intersects(this.getBoundingBox()))) {
             this.leavePerch();
@@ -223,10 +231,15 @@ public abstract class PerchingAnimalEntity extends Animal {
         var target = this.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(this.position().add(away.scale(6D))));
 
         this.getEntityData().set(PERCH_HOST, Optional.empty());
+
         this.delayPerching();
+
         this.setDeltaMovement(Vec3.ZERO);
+
         this.getNavigation().moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, 1D);
+
         this.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1F, 0));
+
         this.onPerchTakeoff();
     }
 
@@ -242,6 +255,7 @@ public abstract class PerchingAnimalEntity extends Animal {
 
             this.delayPerching();
         }
+
         return true;
     }
 

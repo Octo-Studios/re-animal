@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -76,6 +77,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     private static final EntityDataAccessor<Float> SWIM_ROLL = SynchedEntityData.defineId(SealEntity.class, EntityDataSerializers.FLOAT);
 
     private static final int LAY_TRANSITION_TICKS = 14;
+
     private static final int SWIM_ROLL_DURATION = 40;
     private static final int SWIM_BACKSTROKE_DURATION = 100;
     private static final int SWIM_BACKSTROKE_TRANSITION = 20;
@@ -102,6 +104,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     private int swimRollType;
     private int swimRollTime;
     private int swimRollCooldown;
+
     private int dismountDelay;
 
     public SealEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
@@ -124,6 +127,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         this.navigation = new AmphibiousPathNavigation(this, level);
 
         this.setPathfindingMalus(PathType.WATER, 0F);
+
         this.swimRollCooldown = SWIM_ROLL_COOLDOWN.sample(this.random);
     }
 
@@ -250,6 +254,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
                 this.swimRollCooldown = SWIM_ROLL_COOLDOWN.sample(this.random);
 
             this.swimRollType = 0;
+
             this.entityData.set(SWIM_ROLL, 0F);
 
             return;
@@ -276,6 +281,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         if (this.swimRollTime >= duration) {
             this.swimRollType = 0;
             this.swimRollCooldown = SWIM_ROLL_COOLDOWN.sample(this.random);
+
             this.entityData.set(SWIM_ROLL, 0F);
         } else
             this.entityData.set(SWIM_ROLL, (float) roll * Math.signum(this.swimRollType));
@@ -378,6 +384,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
+
                         level.broadcastEntityEvent(this, (byte) 7);
                     } else
                         level.broadcastEntityEvent(this, (byte) 6);
@@ -430,7 +437,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.SEAL.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.SEAL.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -452,16 +459,16 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     private void checkForThreats() {
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide())
+            return;
 
-        var polarBear = this.level().getEntitiesOfClass(PolarBear.class, this.getBoundingBox().inflate(12.0D, 6.0D, 12.0D)).stream().findFirst().orElse(null);
+        var polarBear = this.level().getEntitiesOfClass(PolarBear.class, this.getBoundingBox().inflate(12D, 6D, 12D)).stream().findFirst().orElse(null);
 
         if (polarBear != null) {
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
 
-            if (this.isLaying() && this.getLayState() != LayState.GETTING_UP) {
+            if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
                 this.startGettingUp();
-            }
         }
     }
 
@@ -555,11 +562,11 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(LAY_STATE, LayState.STANDING.ordinal());
-        buidler.define(SWIM_ROLL, 0F);
+        builder.define(LAY_STATE, LayState.STANDING.ordinal());
+        builder.define(SWIM_ROLL, 0F);
     }
 
     @Override
@@ -569,6 +576,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         tag.putInt("LayState", this.entityData.get(LAY_STATE));
         tag.putInt("LayTime", this.layTime);
         tag.putInt("LayCooldown", this.layCooldown);
+
         this.ballPlay.save(tag);
     }
 
@@ -581,6 +589,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         this.layTime = tag.getIntOr("LayTime", 0);
 
         this.layCooldown = tag.getIntOr("LayCooldown", 0);
+
         this.ballPlay.load(tag);
     }
 
@@ -650,9 +659,9 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         GETTING_UP;
 
         public static LayState byId(int id) {
-            var values = LayState.values();
+            var states = LayState.values();
 
-            return id >= 0 && id < values.length ? values[id] : STANDING;
+            return id >= 0 && id < states.length ? states[id] : STANDING;
         }
     }
 }

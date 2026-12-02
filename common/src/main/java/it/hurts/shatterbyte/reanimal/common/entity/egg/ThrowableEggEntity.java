@@ -4,9 +4,11 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -43,8 +45,8 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
         var hatchlingCount = this.random.nextInt(32) == 0 ? 4 : 1;
         var hatchlingType = this.getHatchlingType();
 
-        for (int i = 0; i < hatchlingCount; i++) {
-            var hatchling = hatchlingType.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        for (var i = 0; i < hatchlingCount; i++) {
+            var hatchling = hatchlingType.create(level, EntitySpawnReason.BREEDING);
 
             if (hatchling == null)
                 continue;
@@ -57,14 +59,14 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
     }
 
     @Override
-    public void handleEntityEvent(byte id) {
-        if (id == 3) {
-            var particle = new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(this.getItem()));
+    public void handleEntityEvent(byte eventId) {
+        if (eventId == 3) {
+            var particle = new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(this.getItem()));
 
-            for (int i = 0; i < 8; i++)
+            for (var i = 0; i < 8; i++)
                 this.level().addParticle(particle, this.getX(), this.getY(), this.getZ(), (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D);
         } else
-            super.handleEntityEvent(id);
+            super.handleEntityEvent(eventId);
     }
 
     @Override

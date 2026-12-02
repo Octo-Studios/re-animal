@@ -20,7 +20,7 @@ public abstract class SodiumBlockRendererMixin {
     private SodiumGlow.Cell reanimal$cell;
 
     @Inject(method = "renderModel", at = @At("HEAD"))
-    private void reanimal$rememberOrigin(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
+    private void reanimal$rememberOrigin(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo callback) {
         this.reanimal$cell = SodiumGlow.cellOf(pos, origin);
     }
 

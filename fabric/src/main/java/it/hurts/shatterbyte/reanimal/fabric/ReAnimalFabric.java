@@ -55,6 +55,7 @@ public class ReAnimalFabric implements ModInitializer {
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (!world.isClientSide() && HedgehogEntity.tryDropFromBlock(player, hand, hitResult.getBlockPos()))
                 return InteractionResult.SUCCESS_SERVER;
+
             return InteractionResult.PASS;
         });
 

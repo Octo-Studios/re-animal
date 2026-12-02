@@ -55,6 +55,7 @@ public class BallItem extends Item {
             ball.setThrower(player);
             ball.setPos(player.getEyePosition().add(0D, -ball.getBbHeight() * 0.5D, 0D));
             ball.kick(player.getLookAngle().scale(0.25D + power * 0.75D).add(player.getDeltaMovement()));
+
             level.addFreshEntity(ball);
 
             if (!player.getAbilities().instabuild)

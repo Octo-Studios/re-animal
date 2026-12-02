@@ -26,7 +26,7 @@ public abstract class SodiumFluidRendererMixin {
     private SodiumGlow.Cell reanimal$cell;
 
     @Inject(method = "render", at = @At("HEAD"))
-    private void reanimal$rememberOrigin(LevelSlice slice, BlockState blockState, FluidState fluidState, BlockPos pos, BlockPos origin, TranslucentGeometryCollector collector, ChunkModelBuilder builder, Material material, ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo ci) {
+    private void reanimal$rememberOrigin(LevelSlice slice, BlockState blockState, FluidState fluidState, BlockPos pos, BlockPos origin, TranslucentGeometryCollector collector, ChunkModelBuilder builder, Material material, ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo callback) {
         this.reanimal$cell = SodiumGlow.cellOf(pos, origin);
     }
 

@@ -62,6 +62,7 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
         if (animal.position().distanceToSqr(position) <= animal.getBbWidth() * animal.getBbWidth()) {
             animal.perchOn(this.target);
+
             this.doStop(level, animal, timestamp);
         } else
             animal.getMoveControl().setWantedPosition(position.x, position.y, position.z, 1D);
@@ -71,6 +72,7 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
     protected void stop(ServerLevel level, PerchingAnimalEntity animal, long timestamp) {
         if (!animal.isPerched()) {
             animal.getNavigation().stop();
+
             animal.delayPerching();
         }
 

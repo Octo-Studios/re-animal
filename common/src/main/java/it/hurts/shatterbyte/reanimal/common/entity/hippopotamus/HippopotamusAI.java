@@ -15,6 +15,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -113,7 +114,7 @@ public class HippopotamusAI {
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(HippopotamusAI::findNearestAttackableEntity)),
                         Pair.of(1, new LayBehavior()),
-                        Pair.of(2, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(3, new AnimalMakeLove(ReAnimalEntities.HIPPOPOTAMUS, 1F, 1)),
                         Pair.of(
                                 4,
@@ -189,7 +190,7 @@ public class HippopotamusAI {
         return entity.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
     }
 
-    private static Optional<? extends LivingEntity> findNearestAttackableEntity(net.minecraft.server.level.ServerLevel level, HippopotamusEntity entity) {
+    private static Optional<? extends LivingEntity> findNearestAttackableEntity(ServerLevel level, HippopotamusEntity entity) {
         var brain = entity.getBrain();
 
         if (entity.isBaby() || brain.hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
@@ -197,22 +198,22 @@ public class HippopotamusAI {
             return Optional.empty();
 
         var followRange = entity.getAttributeValue(Attributes.FOLLOW_RANGE);
-        var maxDistanceSq = followRange * followRange;
+        var followRangeSqr = followRange * followRange;
 
         var playerTarget = brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER)
-                .filter(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= maxDistanceSq);
+                .filter(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= followRangeSqr);
 
         if (playerTarget.isPresent())
             return playerTarget;
 
         return brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .orElse(NearestVisibleLivingEntities.empty())
-                .findClosest(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= maxDistanceSq);
+                .findClosest(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= followRangeSqr);
     }
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
         return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
-                && self.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
+                && self.level() instanceof ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
@@ -243,6 +244,7 @@ public class HippopotamusAI {
 
     private static class BreatheAirBehavior extends Behavior<HippopotamusEntity> {
         private static final int SEARCH_RADIUS = 32;
+
         private long nextSearchTick;
 
         public BreatheAirBehavior() {
@@ -257,6 +259,7 @@ public class HippopotamusAI {
             brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.PATH);
+
             entity.getNavigation().stop();
 
             if (entity.getLayState() != HippopotamusEntity.LayState.STANDING)
@@ -282,6 +285,7 @@ public class HippopotamusAI {
 
             if (!entity.isEyeInFluid(FluidTags.WATER)) {
                 navigation.stop();
+
                 brain.eraseMemory(MemoryModuleType.WALK_TARGET);
                 brain.eraseMemory(MemoryModuleType.PATH);
 
@@ -319,6 +323,7 @@ public class HippopotamusAI {
 
             if (path != null) {
                 navigation.moveTo(path, 1.5D);
+
                 brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(path.getTarget(), 1.5F, 0));
             }
         }
@@ -326,6 +331,7 @@ public class HippopotamusAI {
         @Override
         protected void stop(ServerLevel level, HippopotamusEntity entity, long gameTime) {
             entity.getNavigation().stop();
+
             entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             entity.getBrain().eraseMemory(MemoryModuleType.PATH);
         }
@@ -380,10 +386,12 @@ public class HippopotamusAI {
 
             if (baby != null) {
                 baby.snapTo(entity.getX(), entity.getY(), entity.getZ(), 0F, 0F);
+
                 level.addFreshEntityWithPassengers(baby);
             }
 
             entity.getNavigation().stop();
+
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.PATH);
             brain.eraseMemory(MemoryModuleType.IS_PREGNANT);
@@ -477,6 +485,7 @@ public class HippopotamusAI {
         private final int animationLength;
         private final int hitTick;
         private final int cooldownTicks;
+
         private int elapsedTicks;
         private boolean dealtDamage;
 
@@ -519,7 +528,7 @@ public class HippopotamusAI {
                 entity.getLookControl().setLookAt(target, 30F, 30F);
 
                 if (!this.dealtDamage && this.elapsedTicks == this.hitTick && entity.isWithinMeleeAttackRange(target)) {
-                    this.dealtDamage = entity.doHurtTarget((net.minecraft.server.level.ServerLevel) entity.level(), target);
+                    this.dealtDamage = entity.doHurtTarget((ServerLevel) entity.level(), target);
 
                     if (this.dealtDamage)
                         entity.playSound(ReAnimalSoundEvents.HIPPOPOTAMUS_BITE, 1F, 1F);

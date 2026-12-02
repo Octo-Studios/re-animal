@@ -10,6 +10,7 @@ import java.util.Map;
 
 public final class GlowColors {
     private static final int FALLBACK = 0xF2F7FF;
+
     private static final int[] JELLYFISH_COLORS = {0xEEEEDC, 0x71D5E1, 0xE07664, 0x79E56D, 0xEB7FC3};
     private static final int[] JELLYFISH_PULSE_COLORS = {0xA5DDEB, 0xA195EF, 0xF2C276, 0xA5F0BF, 0xAD9EEB};
 
@@ -31,25 +32,25 @@ public final class GlowColors {
     }
 
     private static Map<GlowStickItem, Integer> build() {
-        var map = new IdentityHashMap<GlowStickItem, Integer>();
+        var glowStickColors = new IdentityHashMap<GlowStickItem, Integer>();
 
-        map.put(ReAnimalItems.GLOW_STICK_WHITE, 0xF2F7FF);
-        map.put(ReAnimalItems.GLOW_STICK_ORANGE, 0xFF8A1F);
-        map.put(ReAnimalItems.GLOW_STICK_MAGENTA, 0xE02EFF);
-        map.put(ReAnimalItems.GLOW_STICK_LIGHT_BLUE, 0x4FC3FF);
-        map.put(ReAnimalItems.GLOW_STICK_YELLOW, 0xFFE82E);
-        map.put(ReAnimalItems.GLOW_STICK_LIME, 0x7CFF2E);
-        map.put(ReAnimalItems.GLOW_STICK_PINK, 0xFF6FB5);
-        map.put(ReAnimalItems.GLOW_STICK_GRAY, 0x9AA3A8);
-        map.put(ReAnimalItems.GLOW_STICK_LIGHT_GRAY, 0xCDD5DA);
-        map.put(ReAnimalItems.GLOW_STICK_CYAN, 0x1FE0E0);
-        map.put(ReAnimalItems.GLOW_STICK_PURPLE, 0xA23BFF);
-        map.put(ReAnimalItems.GLOW_STICK_BLUE, 0x2E4DFF);
-        map.put(ReAnimalItems.GLOW_STICK_BROWN, 0xC27A32);
-        map.put(ReAnimalItems.GLOW_STICK_GREEN, 0x2EE05A);
-        map.put(ReAnimalItems.GLOW_STICK_RED, 0xFF2A2A);
-        map.put(ReAnimalItems.GLOW_STICK_BLACK, 0x6A33B8);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_WHITE, 0xF2F7FF);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_ORANGE, 0xFF8A1F);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_MAGENTA, 0xE02EFF);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_LIGHT_BLUE, 0x4FC3FF);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_YELLOW, 0xFFE82E);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_LIME, 0x7CFF2E);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_PINK, 0xFF6FB5);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_GRAY, 0x9AA3A8);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_LIGHT_GRAY, 0xCDD5DA);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_CYAN, 0x1FE0E0);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_PURPLE, 0xA23BFF);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_BLUE, 0x2E4DFF);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_BROWN, 0xC27A32);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_GREEN, 0x2EE05A);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_RED, 0xFF2A2A);
+        glowStickColors.put(ReAnimalItems.GLOW_STICK_BLACK, 0x6A33B8);
 
-        return map;
+        return glowStickColors;
     }
 }

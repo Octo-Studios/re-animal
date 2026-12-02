@@ -1,9 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.starfish;
-import lombok.Getter;
-import lombok.Setter;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
@@ -29,9 +33,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -46,16 +50,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.util.GeckoLibUtil;
 import org.joml.Quaternionf;
 
 public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber, Bucketable {
@@ -70,9 +68,9 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     private final Quaternionf surfaceRotation = new Quaternionf();
     private final Quaternionf previousSurfaceRotation = new Quaternionf();
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    @Setter
-    @Getter
+
     private boolean eating;
 
     public StarfishEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -111,6 +109,14 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
     @Override
     protected PathNavigation createNavigation(Level level) {
         return new StarfishNavigation(this, level);
+    }
+
+    public boolean isEating() {
+        return this.eating;
+    }
+
+    public void setEating(boolean eating) {
+        this.eating = eating;
     }
 
     public int getVariant() {
@@ -169,7 +175,8 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     @Override
     public void baseTick() {
-        int air = this.getAirSupply();
+        var air = this.getAirSupply();
+
         super.baseTick();
 
         if (!this.isNoAi())
@@ -182,6 +189,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
+
                 this.hurt(this.damageSources().dryOut(), 2F);
             }
         } else {
@@ -259,6 +267,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
     public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason type) {
         return true;
     }
+
     protected Brain.Provider<StarfishEntity> brainProvider() {
         return StarfishAI.brainProvider();
     }
@@ -367,7 +376,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.STARFISH.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.STARFISH.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);

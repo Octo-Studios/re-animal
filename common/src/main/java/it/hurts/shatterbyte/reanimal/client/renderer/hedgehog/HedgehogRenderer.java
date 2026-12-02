@@ -1,16 +1,16 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.hedgehog;
 
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.hedgehog.HedgehogModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import org.joml.Matrix4f;
 
 public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRenderState> {
@@ -30,6 +30,7 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
         super.extractRenderState(entity, renderState, partialTick);
 
         var curled = entity.getState() == HedgehogEntity.HedgehogState.SCARED;
+
         if (entity.isBaby())
             renderState.shadowRadius = curled ? 0.14F : 0.175F;
         else

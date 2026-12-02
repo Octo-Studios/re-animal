@@ -13,9 +13,11 @@ public class ReAnimalPotions {
     public static Holder<Potion> QUILL;
     public static Holder<Potion> LONG_QUILL;
     public static Holder<Potion> STRONG_QUILL;
+
     public static Holder<Potion> CRAMPS;
     public static Holder<Potion> LONG_CRAMPS;
     public static Holder<Potion> STRONG_CRAMPS;
+
     public static Holder<Potion> GLOWING;
     public static Holder<Potion> LONG_GLOWING;
 
@@ -31,8 +33,10 @@ public class ReAnimalPotions {
     }
 
     private static Holder<Potion> register(String id, Potion potion) {
-        var rl = Identifier.fromNamespaceAndPath(ReAnimal.MODID, id);
-        Registry.register(BuiltInRegistries.POTION, rl, potion);
+        var potionId = Identifier.fromNamespaceAndPath(ReAnimal.MODID, id);
+
+        Registry.register(BuiltInRegistries.POTION, potionId, potion);
+
         return BuiltInRegistries.POTION.wrapAsHolder(potion);
     }
 }

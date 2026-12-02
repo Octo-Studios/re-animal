@@ -1,10 +1,9 @@
 package it.hurts.shatterbyte.reanimal.common.entity.jellyfish;
 
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -25,7 +24,7 @@ import net.minecraft.world.entity.schedule.Activity;
 import java.util.Set;
 
 public class JellyfishAI {
-    static final double BREED_DISTANCE = 2.0;
+    static final double BREED_DISTANCE = 2D;
     private static final double FLEE_DISTANCE = 10D;
 
     private static final ImmutableList<SensorType<? extends Sensor<? super JellyfishEntity>>> SENSOR_TYPES = ImmutableList.of(
@@ -111,12 +110,14 @@ public class JellyfishAI {
 
             this.partner = (JellyfishEntity) jellyfish.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).orElseThrow()
                     .findClosest(candidate -> candidate instanceof JellyfishEntity mate && jellyfish.canMate(mate)).orElse(null);
+
             return this.partner != null;
         }
 
         @Override
         protected void start(ServerLevel level, JellyfishEntity jellyfish, long gameTime) {
             jellyfish.getBrain().setMemory(MemoryModuleType.BREED_TARGET, this.partner);
+
             this.breedAt = gameTime + BREED_DELAY;
         }
 
@@ -134,6 +135,7 @@ public class JellyfishAI {
         protected void tick(ServerLevel level, JellyfishEntity jellyfish, long gameTime) {
             if (gameTime >= this.breedAt && jellyfish.closerThan(this.partner, BREED_DISTANCE)) {
                 jellyfish.spawnChildFromBreeding(level, this.partner);
+
                 this.doStop(level, jellyfish, gameTime);
             }
         }
@@ -141,6 +143,7 @@ public class JellyfishAI {
         @Override
         protected void stop(ServerLevel level, JellyfishEntity jellyfish, long gameTime) {
             jellyfish.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
+
             this.partner = null;
         }
     }
@@ -174,7 +177,6 @@ public class JellyfishAI {
                 jellyfish.setMovementVector(0F, 0F, 0F);
             else if (!jellyfish.hasMovementVector() || !jellyfish.isInWater() || jellyfish.getRandom().nextInt(80) == 0) {
                 var angle = jellyfish.getRandom().nextFloat() * (float) (Math.PI * 2);
-
                 var x = Mth.cos(angle) * 0.08F;
                 var y = -0.14F + jellyfish.getRandom().nextFloat() * 0.28F;
                 var z = Mth.sin(angle) * 0.08F;

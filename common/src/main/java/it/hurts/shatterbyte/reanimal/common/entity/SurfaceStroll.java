@@ -14,6 +14,7 @@ import java.util.Set;
 public class SurfaceStroll extends Behavior<Mob> {
     private final float speed;
     private final int radius;
+
     private Path path;
 
     public SurfaceStroll(float speed, int radius) {
@@ -47,6 +48,7 @@ public class SurfaceStroll extends Behavior<Mob> {
     @Override
     protected void start(ServerLevel level, Mob entity, long timestamp) {
         entity.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.path.getTarget(), this.speed, 0));
+
         entity.getNavigation().moveTo(this.path, this.speed);
     }
 }

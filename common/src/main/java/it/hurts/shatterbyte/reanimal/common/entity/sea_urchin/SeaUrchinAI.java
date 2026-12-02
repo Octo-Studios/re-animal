@@ -1,13 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.sea_urchin;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.starfish.StarfishEntity;
-
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
@@ -19,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -99,7 +99,7 @@ public class SeaUrchinAI {
         BrainUtil.<SeaUrchinEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.SEA_URCHIN, 1F, 1)),
                         Pair.of(
                                 2,
@@ -140,6 +140,7 @@ public class SeaUrchinAI {
         brain.setMemory(MemoryModuleType.AVOID_TARGET, brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .flatMap(visible -> visible.findClosest(target -> target instanceof StarfishEntity starfish && !starfish.isBaby()
                         && entity.closerThan(target, entity.getAttributeValue(Attributes.FOLLOW_RANGE)))));
+
         brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.AVOID, entity.isEating() ? Activity.WORK : Activity.IDLE));
     }
 
@@ -159,7 +160,9 @@ public class SeaUrchinAI {
                 return false;
 
             var navigation = (SeaUrchinNavigation) entity.getNavigation();
+
             walkTarget.erase();
+
             navigation.stop();
 
             var radius = Mth.ceil(entity.getAttributeValue(Attributes.FOLLOW_RANGE));
@@ -177,7 +180,9 @@ public class SeaUrchinAI {
 
                 if (path != null) {
                     walkTarget.set(new WalkTarget(path.getTarget(), 1.5F, 0));
+
                     navigation.moveTo(path, 1.5D);
+
                     return true;
                 }
             }
@@ -225,6 +230,7 @@ public class SeaUrchinAI {
                 if (isInReach(pos, entity) && navigation.hasSupport(entity.position(), entity.getClimbingSide())) {
                     this.target = pos.immutable();
                     this.path = null;
+
                     return true;
                 }
 
@@ -233,6 +239,7 @@ public class SeaUrchinAI {
                 if (path != null) {
                     this.target = pos.immutable();
                     this.path = path;
+
                     return true;
                 }
             }
@@ -244,8 +251,11 @@ public class SeaUrchinAI {
         protected void start(ServerLevel level, SeaUrchinEntity entity, long gameTime) {
             this.eatTime = 0;
             this.eatDuration = EAT_DURATION.sample(entity.getRandom());
+
             entity.setEating(true);
+
             updateActivity(entity);
+
             entity.getNavigation().moveTo(this.path, 1D);
         }
 
@@ -281,7 +291,9 @@ public class SeaUrchinAI {
             }
 
             navigation.stop();
+
             entity.getMoveControl().setWait();
+
             entity.setDeltaMovement(Vec3.ZERO);
 
             if (this.eatTime % 4 == 0) {
@@ -299,7 +311,9 @@ public class SeaUrchinAI {
                     level.destroyBlock(this.target, false, entity);
 
                 entity.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+
                 entity.gameEvent(GameEvent.EAT);
+
                 entity.ate();
             }
         }
@@ -307,8 +321,11 @@ public class SeaUrchinAI {
         @Override
         protected void stop(ServerLevel level, SeaUrchinEntity entity, long gameTime) {
             entity.setEating(false);
+
             entity.getNavigation().stop();
+
             this.nextSearchTick = gameTime + (this.eatTime == this.eatDuration ? EAT_COOLDOWN.sample(entity.getRandom()) : SEARCH_INTERVAL);
+
             updateActivity(entity);
         }
 

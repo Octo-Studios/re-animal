@@ -8,8 +8,12 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.ai.sensing.Sensor;
+import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 public class BrainUtil {
@@ -33,7 +37,7 @@ public class BrainUtil {
         brain.addActivity(activity, behaviors, conditions, Set.of());
     }
 
-    public static <E extends LivingEntity> Brain.Provider<E> provider(java.util.Collection<? extends MemoryModuleType<?>> memories, java.util.Collection<? extends net.minecraft.world.entity.ai.sensing.SensorType<? extends net.minecraft.world.entity.ai.sensing.Sensor<? super E>>> sensors) {
-        return Brain.provider(memories, sensors, entity -> java.util.List.of());
+    public static <E extends LivingEntity> Brain.Provider<E> provider(Collection<? extends MemoryModuleType<?>> memories, Collection<? extends SensorType<? extends Sensor<? super E>>> sensors) {
+        return Brain.provider(memories, sensors, entity -> List.of());
     }
 }

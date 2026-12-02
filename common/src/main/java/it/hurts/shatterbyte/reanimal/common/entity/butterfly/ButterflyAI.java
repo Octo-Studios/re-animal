@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -94,7 +95,7 @@ public class ButterflyAI {
         BrainUtil.<ButterflyEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.BUTTERFLY, 1F, 1)),
                         Pair.of(
                                 2,
@@ -190,8 +191,11 @@ public class ButterflyAI {
         @Override
         protected void start(ServerLevel level, ButterflyEntity butterfly, long timestamp) {
             butterfly.stopResting();
+
             butterfly.getNavigation().stop();
+
             butterfly.setHoveringNearFlower(true);
+
             this.hoverAngle = butterfly.getRandom().nextFloat() * Mth.TWO_PI;
         }
 
@@ -218,6 +222,7 @@ public class ButterflyAI {
 
                 if (!butterfly.canFlyDirectlyTo(target)) {
                     this.doStop(level, butterfly, timestamp);
+
                     return;
                 }
 
@@ -230,7 +235,9 @@ public class ButterflyAI {
         @Override
         protected void stop(ServerLevel level, ButterflyEntity butterfly, long timestamp) {
             butterfly.setHoveringNearFlower(false);
+
             butterfly.getMoveControl().setWait();
+
             this.nextSearchTick = timestamp + 100 + butterfly.getRandom().nextInt(100);
         }
     }

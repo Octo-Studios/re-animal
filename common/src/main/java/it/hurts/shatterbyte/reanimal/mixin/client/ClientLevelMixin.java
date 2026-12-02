@@ -14,12 +14,12 @@ import java.util.function.BooleanSupplier;
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
     @Inject(method = "tick", at = @At("TAIL"))
-    private void reanimal$updateColoredGlow(BooleanSupplier haveTime, CallbackInfo ci) {
+    private void reanimal$updateColoredGlow(BooleanSupplier haveTime, CallbackInfo callback) {
         ColoredGlow.update((ClientLevel) (Object) this);
     }
 
     @Inject(method = "sendBlockUpdated", at = @At("HEAD"))
-    private void reanimal$refloodGlow(BlockPos pos, BlockState oldState, BlockState newState, int flags, CallbackInfo ci) {
+    private void reanimal$refloodGlow(BlockPos pos, BlockState oldState, BlockState newState, int flags, CallbackInfo callback) {
         ColoredGlow.onBlockChanged(pos, oldState, newState);
     }
 }

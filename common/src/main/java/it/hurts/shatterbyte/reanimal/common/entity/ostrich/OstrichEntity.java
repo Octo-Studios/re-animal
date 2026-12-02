@@ -61,6 +61,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     private static final int KICK_DURATION_TICKS = 12;
     private static final int KICK_HIT_TICK = 4;
     private static final int KICK_COOLDOWN_TICKS = 40;
+
     private static final int SIT_TRANSITION_TICKS = 10;
     private static final int STAND_TRANSITION_TICKS = 5;
 
@@ -72,10 +73,12 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     private static final EntityDataAccessor<Integer> SIT_STATE = SynchedEntityData.defineId(OstrichEntity.class, EntityDataSerializers.INT);
 
     private float jumpPower;
+
     private LivingEntity kickTarget;
     private int kickTicks;
     private int nextKickTick;
     private float kickYaw;
+
     private int sitTransitionTicks;
 
     private static final int EGG_RETRY_TICKS = 100;
@@ -107,6 +110,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     public void stopCourtship() {
         this.entityData.set(COURTING, false);
+
         this.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
@@ -147,7 +151,9 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         if (this.getSitState() != SitState.STANDING) {
             this.getNavigation().stop();
+
             this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             this.setJumping(false);
 
             this.zza = 0F;
@@ -179,7 +185,9 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
+
                         this.setTarget(null);
+
                         this.getNavigation().stop();
 
                         level.broadcastEntityEvent(this, (byte) 7);
@@ -218,6 +226,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
                 this.gameEvent(GameEvent.EQUIP);
             }
+
             return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
 
@@ -253,6 +262,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         this.sitTransitionTicks = SIT_TRANSITION_TICKS;
 
         this.getNavigation().stop();
+
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
     }
 
@@ -305,7 +315,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             var strafe = rider.xxa * 0.5F;
             var forward = rider.zza;
 
-            if (forward <= 0.0F)
+            if (forward <= 0F)
                 forward *= 0.25F;
 
             this.setSpeed((float) this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 1.5F);
@@ -322,6 +332,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         OstrichAI.updateActivity(this);
 
         this.setSprinting(this.isPanicking());
+
         this.tickKick(serverLevel);
 
         super.customServerAiStep(serverLevel);
@@ -346,6 +357,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
             this.kickTicks = KICK_DURATION_TICKS + 1;
             this.nextKickTick = this.tickCount + KICK_COOLDOWN_TICKS;
+
             this.entityData.set(KICKING, true);
 
             this.triggerAnim("kick", this.random.nextBoolean() ? "left" : "right");
@@ -354,6 +366,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         this.kickYaw = (float) Mth.atan2(this.getX() - this.kickTarget.getX(), this.kickTarget.getZ() - this.getZ()) * Mth.RAD_TO_DEG;
 
         this.setYRot(this.kickYaw);
+
         this.getLookControl().setLookAt(this.kickTarget, 180F, 45F);
 
         if (--this.kickTicks == KICK_DURATION_TICKS - KICK_HIT_TICK) {
@@ -366,6 +379,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         if (this.kickTicks == 0) {
             this.entityData.set(KICKING, false);
+
             this.kickTarget = null;
         }
     }
@@ -399,10 +413,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             return;
 
         var jumpY = 0.5D * this.jumpPower;
-
         var motion = this.getDeltaMovement();
         var look = this.getLookAngle();
-
         var forwardBoost = 2D * this.jumpPower;
 
         this.setDeltaMovement(motion.x + look.x * forwardBoost, jumpY, motion.z + look.z * forwardBoost);
@@ -417,7 +429,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     @Override
     public void handleStartJump(int power) {
-        this.jumpPower = 0.0F;
+        this.jumpPower = 0F;
     }
 
     @Override
@@ -609,6 +621,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         }
 
         level.setBlock(pos, state, 3);
+
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(this, state));
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);

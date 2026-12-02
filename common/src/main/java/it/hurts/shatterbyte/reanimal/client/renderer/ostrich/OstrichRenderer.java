@@ -1,14 +1,14 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.ostrich;
 
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.ostrich.OstrichModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.ostrich.OstrichEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 
 public class OstrichRenderer extends GeoEntityRenderer<OstrichEntity, EntityRenderState> {
     public OstrichRenderer(EntityRendererProvider.Context renderManager) {
@@ -26,7 +26,7 @@ public class OstrichRenderer extends GeoEntityRenderer<OstrichEntity, EntityRend
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState les && les.isBaby ? 0.25F : 0.75F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.75F;
     }
 
     @Override

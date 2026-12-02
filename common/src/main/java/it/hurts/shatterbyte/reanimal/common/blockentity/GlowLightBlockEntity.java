@@ -22,6 +22,7 @@ public class GlowLightBlockEntity extends BlockEntity {
     public static void tick(Level level, BlockPos pos, BlockState state, GlowLightBlockEntity entity) {
         if (entity.requestedLevel < 0) {
             level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+
             return;
         }
 

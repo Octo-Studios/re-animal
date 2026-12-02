@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityCollisionContext.class)
 public abstract class EntityCollisionContextMixin {
     @Inject(method = "getCollisionShape", at = @At("HEAD"), cancellable = true)
-    private void reanimal$passThroughLeaves(BlockState state, CollisionGetter level, BlockPos pos, CallbackInfoReturnable<VoxelShape> cir) {
+    private void reanimal$passThroughLeaves(BlockState state, CollisionGetter level, BlockPos pos, CallbackInfoReturnable<VoxelShape> callback) {
         var context = (EntityCollisionContext) (Object) this;
 
         if (context.getEntity() instanceof RedPandaEntity panda && state.is(BlockTags.LEAVES)) {
@@ -25,7 +25,7 @@ public abstract class EntityCollisionContextMixin {
 
             if (panda.isClimbing() || (navigation.isOnSurfacePath() && navigation.getMotion().y < 0D)
                     || !context.isAbove(state.getCollisionShape(level, pos), pos, false))
-                cir.setReturnValue(Shapes.empty());
+                callback.setReturnValue(Shapes.empty());
         }
     }
 }

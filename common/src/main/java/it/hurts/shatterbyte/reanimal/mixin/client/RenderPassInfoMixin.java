@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(RenderPassInfo.class)
 public abstract class RenderPassInfoMixin {
     @Inject(method = "renderColor", at = @At("RETURN"), cancellable = true)
-    private void reanimal$tintGlowLight(CallbackInfoReturnable<Integer> cir) {
+    private void reanimal$tintGlowLight(CallbackInfoReturnable<Integer> callback) {
         var info = (RenderPassInfo<?>) (Object) this;
         var tint = ColoredGlow.tintOf(info.renderState(), info.packedLight(), info.poseStack().last());
 
-        cir.setReturnValue(ColoredGlow.apply(cir.getReturnValueI(), tint));
+        callback.setReturnValue(ColoredGlow.apply(callback.getReturnValueI(), tint));
     }
 }

@@ -16,9 +16,9 @@ public record GlowSource(double x, double y, double z, float red, float green, f
     public static GlowSource at(Vec3 pos, int rgb, int range) {
         return new GlowSource(
                 pos.x, pos.y, pos.z,
-                (rgb >> 16 & 0xFF) / 255.0F,
-                (rgb >> 8 & 0xFF) / 255.0F,
-                (rgb & 0xFF) / 255.0F,
+                (rgb >> 16 & 0xFF) / 255F,
+                (rgb >> 8 & 0xFF) / 255F,
+                (rgb & 0xFF) / 255F,
                 range,
                 Long2ByteMaps.EMPTY_MAP
         );
@@ -29,33 +29,33 @@ public record GlowSource(double x, double y, double z, float red, float green, f
     }
 
     public int rgb() {
-        return Math.round(this.red * 255.0F) << 16 | Math.round(this.green * 255.0F) << 8 | Math.round(this.blue * 255.0F);
+        return Math.round(this.red * 255F) << 16 | Math.round(this.green * 255F) << 8 | Math.round(this.blue * 255F);
     }
 
-    public double distanceSqr(double px, double py, double pz) {
-        var dx = this.x - px;
-        var dy = this.y - py;
-        var dz = this.z - pz;
+    public double distanceSqr(double sampleX, double sampleY, double sampleZ) {
+        var deltaX = this.x - sampleX;
+        var deltaY = this.y - sampleY;
+        var deltaZ = this.z - sampleZ;
 
-        return dx * dx + dy * dy + dz * dz;
+        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
     }
 
     public int reachAt(BlockPos pos) {
         return this.reach.get(pos.asLong());
     }
 
-    public int reachAt(double px, double py, double pz) {
-        var best = 0;
+    public int reachAt(double sampleX, double sampleY, double sampleZ) {
+        var maximumReach = 0;
 
-        for (var dx = -1; dx <= 1; dx += 2)
-            for (var dy = -1; dy <= 1; dy += 2)
-                for (var dz = -1; dz <= 1; dz += 2)
-                    best = Math.max(best, this.reach.get(BlockPos.asLong(
-                            Mth.floor(px + dx * CORNER_MARGIN),
-                            Mth.floor(py + dy * CORNER_MARGIN),
-                            Mth.floor(pz + dz * CORNER_MARGIN)
+        for (var cornerX = -1; cornerX <= 1; cornerX += 2)
+            for (var cornerY = -1; cornerY <= 1; cornerY += 2)
+                for (var cornerZ = -1; cornerZ <= 1; cornerZ += 2)
+                    maximumReach = Math.max(maximumReach, this.reach.get(BlockPos.asLong(
+                            Mth.floor(sampleX + cornerX * CORNER_MARGIN),
+                            Mth.floor(sampleY + cornerY * CORNER_MARGIN),
+                            Mth.floor(sampleZ + cornerZ * CORNER_MARGIN)
                     )));
 
-        return best;
+        return maximumReach;
     }
 }

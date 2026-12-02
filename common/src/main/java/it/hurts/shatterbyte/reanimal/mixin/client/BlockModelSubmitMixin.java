@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockModelFeatureRenderer.Submit.class)
 public abstract class BlockModelSubmitMixin {
     @Inject(method = "tintColor", at = @At("RETURN"), cancellable = true)
-    private void reanimal$tintGlowLight(CallbackInfoReturnable<Integer> cir) {
+    private void reanimal$tintGlowLight(CallbackInfoReturnable<Integer> callback) {
         var submit = (BlockModelFeatureRenderer.Submit) (Object) this;
         var tint = ColoredGlow.tintAtPose(submit.pose(), submit.lightCoords());
 
-        cir.setReturnValue(ColoredGlow.apply(cir.getReturnValueI(), tint));
+        callback.setReturnValue(ColoredGlow.apply(callback.getReturnValueI(), tint));
     }
 }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
     @Inject(method = "raycastHitResult", at = @At("RETURN"), cancellable = true)
-    private void reanimal$pickAttachedGlowSticks(float partialTick, Entity cameraEntity, CallbackInfoReturnable<HitResult> cir) {
-        cir.setReturnValue(GlowStickRenderer.pickAttached((LocalPlayer) (Object) this, cameraEntity, partialTick, cir.getReturnValue()));
+    private void reanimal$pickAttachedGlowSticks(float partialTick, Entity cameraEntity, CallbackInfoReturnable<HitResult> callback) {
+        callback.setReturnValue(GlowStickRenderer.pickAttached((LocalPlayer) (Object) this, cameraEntity, partialTick, callback.getReturnValue()));
     }
 }

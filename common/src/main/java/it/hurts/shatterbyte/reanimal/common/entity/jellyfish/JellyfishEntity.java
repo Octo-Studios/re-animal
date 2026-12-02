@@ -1,7 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.jellyfish;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -46,14 +51,9 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.jellyfish.idle");
@@ -81,27 +81,33 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     private static final float THRUST_ACCELERATION = 0.022F;
     private static final double WATER_DRAG = 0.96D;
     private static final float TURN_SPEED = 0.1F;
+
     private static final int CLEARANCE_STEPS = 6;
     private static final int[] HEADING_TURNS = {0, 45, -45, 90, -90, 135, -135, 180};
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public float tentacleMovement;
+
     private float tx;
     private float ty;
     private float tz;
     private boolean chooseHeading = true;
     private Vec3 heading;
+
     private int brightenTicks;
     private float glowStrength;
     private float previousGlowStrength;
+
     private boolean beached;
     private float landProgress;
     private float previousLandProgress;
 
     public JellyfishEntity(EntityType<? extends JellyfishEntity> entityType, Level level) {
         super(entityType, level);
+
         this.setPathfindingMalus(PathType.WATER, 0F);
+
         this.lookControl = new LookControl(this) {
             @Override
             public void tick() {
@@ -135,6 +141,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
     public float getGlowIntensity(float partialTick) {
         var reaction = Mth.lerp(partialTick, this.previousGlowStrength, this.glowStrength);
+
         reaction = reaction * reaction * (3F - 2F * reaction);
 
         return Mth.lerp(reaction, 0.35F + 0.2F * this.getGlowPulse(partialTick), 1F);
@@ -150,6 +157,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
     private void brighten() {
         this.brightenTicks = BRIGHTEN_TICKS;
+
         this.entityData.set(BRIGHTENING, true);
     }
 
@@ -204,10 +212,12 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         var baby = ReAnimalEntities.JELLYFISH.create(level, EntitySpawnReason.BREEDING);
+
         if (baby != null) {
             baby.setVariant(this.random.nextBoolean() ? this.getVariant() : ((JellyfishEntity) partner).getVariant());
             baby.setPersistenceRequired();
         }
+
         return baby;
     }
 
@@ -284,13 +294,16 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     @Override
     public void baseTick() {
         var air = this.getAirSupply();
+
         super.baseTick();
 
         if (this.level() instanceof ServerLevel level) {
             if (this.isAlive() && !this.isInWater()) {
                 this.setAirSupply(air - 1);
+
                 if (this.shouldTakeDrowningDamage()) {
                     this.setAirSupply(0);
+
                     this.hurtServer(level, this.damageSources().drown(), 2F);
                 }
             } else {
@@ -311,6 +324,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         JellyfishAI.updateAvoidTarget(this);
+
         ((Brain<JellyfishEntity>) this.getBrain()).tick(serverLevel, this);
 
         super.customServerAiStep(serverLevel);
@@ -381,6 +395,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         var dimensions = this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+
         return dimensions.scale(1F, this.beached ? 0.65F : 1F);
     }
 
@@ -389,6 +404,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
         super.aiStep();
 
         var beached = this.onGround() && !this.isInWater();
+
         if (this.beached != beached) {
             this.beached = beached;
             this.refreshDimensions();
@@ -405,6 +421,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
             } else {
                 this.tentacleMovement -= (float) (Math.PI * 2);
                 this.chooseHeading = true;
+
                 this.level().broadcastEntityEvent(this, (byte) 19);
             }
         }
@@ -413,22 +430,24 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
             return;
 
         if (!this.isInWater()) {
-            double vertical = this.getDeltaMovement().y;
+            var vertical = this.getDeltaMovement().y;
 
             if (this.hasEffect(MobEffects.LEVITATION))
                 vertical = 0.05 * (double) (this.getEffect(MobEffects.LEVITATION).getAmplifier() + 1);
             else
                 vertical -= this.getGravity();
 
-            this.setDeltaMovement(0.0, vertical * 0.98F, 0.0);
+            this.setDeltaMovement(0D, vertical * 0.98F, 0D);
 
             return;
         }
 
         var progress = this.tentacleMovement / (float) Math.PI;
         var thrusting = progress >= THRUST_START && progress <= THRUST_END;
+
         if (this.getBrain().getMemory(MemoryModuleType.BREED_TARGET).orElse(null) instanceof JellyfishEntity mate) {
             this.swimToMate(mate, thrusting);
+
             return;
         }
 
@@ -454,16 +473,22 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
     private void swimToMate(JellyfishEntity mate, boolean thrusting) {
         this.chooseHeading = true;
+
         if (this.closerThan(mate, JellyfishAI.BREED_DISTANCE)) {
             this.setDeltaMovement(Vec3.ZERO);
+
             return;
         }
 
         var direction = mate.position().subtract(this.position()).normalize();
+
         this.turnTowards(direction);
+
         var speed = Math.max(0D, this.getDeltaMovement().dot(direction));
+
         if (thrusting)
             speed += THRUST_ACCELERATION;
+
         this.setDeltaMovement(direction.scale(speed * WATER_DRAG));
     }
 
@@ -531,27 +556,27 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     }
 
     @Override
-    public void handleEntityEvent(byte id) {
-        if (id == 19)
-            this.tentacleMovement = 0.0F;
+    public void handleEntityEvent(byte eventId) {
+        if (eventId == 19)
+            this.tentacleMovement = 0F;
         else
-            super.handleEntityEvent(id);
+            super.handleEntityEvent(eventId);
     }
 
-    public void setMovementVector(float tx, float ty, float tz) {
+    public void setMovementVector(float targetX, float targetY, float targetZ) {
         var previous = new Vec3(this.tx, this.ty, this.tz);
-        var next = new Vec3(tx, ty, tz);
+        var next = new Vec3(targetX, targetY, targetZ);
 
         if (previous.lengthSqr() < 1.0E-8D || next.lengthSqr() < 1.0E-8D || previous.normalize().dot(next.normalize()) < 0.9D)
             this.chooseHeading = true;
 
-        this.tx = tx;
-        this.ty = ty;
-        this.tz = tz;
+        this.tx = targetX;
+        this.ty = targetY;
+        this.tz = targetZ;
     }
 
     public boolean hasMovementVector() {
-        return this.tx != 0.0F || this.ty != 0.0F || this.tz != 0.0F;
+        return this.tx != 0F || this.ty != 0F || this.tz != 0F;
     }
 
     @Override

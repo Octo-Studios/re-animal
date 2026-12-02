@@ -62,7 +62,9 @@ public class VultureEntity extends Animal implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private int eggTime = this.random.nextInt(6000) + 6000;
+
     private boolean wasInWater;
+
     private float bank;
     private float previousBank;
 
@@ -155,7 +157,7 @@ public class VultureEntity extends Animal implements GeoEntity {
         super.readAdditionalSaveData(tag);
 
         this.eggTime = tag.getIntOr("eggTime", this.eggTime);
-        
+
         this.updateMoveControl();
     }
 
@@ -210,7 +212,7 @@ public class VultureEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.VULTURE.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.VULTURE.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null) {
             baby.setBaby(true);
@@ -243,6 +245,7 @@ public class VultureEntity extends Animal implements GeoEntity {
         this.setYya(0F);
         this.setZza(0F);
         this.setXRot(0F);
+
         this.getNavigation().setCanFloat(true);
     }
 
@@ -254,7 +257,9 @@ public class VultureEntity extends Animal implements GeoEntity {
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
+
         this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.VULTURE_EGG);
+
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;

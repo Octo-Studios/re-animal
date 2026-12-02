@@ -37,8 +37,7 @@ public class ReAnimalNeoForge {
         serializers.register("hedgehog_state", () -> ReAnimalEntityDataSerializers.HEDGEHOG_STATE);
         serializers.register(modBus);
 
-        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT)
             new ReAnimalNeoForgeClient(modBus);
-        }
     }
 }

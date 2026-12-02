@@ -1,13 +1,13 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.meerkat;
 
-import it.hurts.shatterbyte.reanimal.client.model.meerkat.MeerkatModel;
-import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.RenderPassInfo;
+import it.hurts.shatterbyte.reanimal.client.model.meerkat.MeerkatModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
+import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 public class MeerkatRenderer extends GeoEntityRenderer<MeerkatEntity, EntityRenderState> {
     public MeerkatRenderer(EntityRendererProvider.Context renderManager) {

@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class PigeonDroppingEntity extends ThrowableItemProjectile {
     private static final int MAX_LIFETIME = 200;
+
     private static final int MIN_SPLATS = 3;
     private static final int MAX_SPLATS = 5;
     private static final double SPLAT_MIN_DISTANCE = 0.12D;

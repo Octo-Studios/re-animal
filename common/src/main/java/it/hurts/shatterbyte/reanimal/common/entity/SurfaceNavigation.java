@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
-import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -48,7 +47,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     private final BiPredicate<BlockState, Direction> surfaces;
     private final double speedMultiplier;
     private final CollisionGetter collisionView;
-    @Getter
+
     private Vec3 motion = Vec3.ZERO;
 
     public SurfaceNavigation(E climber, Level level, BiPredicate<BlockState, Direction> surfaces, double speedMultiplier) {
@@ -64,6 +63,10 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     public static LevelChunk getLoadedChunk(Level level, BlockPos pos) {
         return level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+    }
+
+    public Vec3 getMotion() {
+        return this.motion;
     }
 
     protected boolean canNavigate() {
@@ -151,8 +154,10 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         for (var cell : BlockPos.betweenClosed(this.climber.blockPosition().offset(-1, -1, -1), this.climber.blockPosition().offset(1, 1, 1))) {
             for (var point : pointsByCell.computeIfAbsent(cell.immutable(), this::getPoints)) {
                 var entry = this.connect(start, point);
+
                 if (entry != null) {
                     entries.put(point, entry);
+
                     pending.add(entry);
                 }
             }
@@ -198,12 +203,15 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
                         continue;
 
                     var entry = this.connect(current, point);
+
                     if (entry == null)
                         continue;
 
                     var previous = entries.get(point);
+
                     if (previous == null || entry.cost() < previous.cost()) {
                         entries.put(point, entry);
+
                         pending.add(entry);
                     }
                 }
@@ -309,6 +317,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
             if (next.corner) {
                 var afterCorner = (SurfaceNode) this.path.getNode(this.path.getNextNodeIndex() + 1);
+
                 if (!this.isClear(position, position, afterCorner.point.side()))
                     break;
             }
@@ -362,7 +371,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         this.motion = !node.corner && side == point.side() && side != Direction.DOWN
                 ? this.adjustSurfaceMovement(from, movement, side)
                 : movement;
+
         this.climber.setClimbingSide(side, this.motion);
+
         this.climber.setSpeed((float) speed);
 
         if (side == Direction.DOWN && movement.horizontalDistanceSqr() > 0D)
@@ -475,12 +486,14 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     private Entry connect(Entry from, Point to) {
         var start = from.point();
         var corner = this.getCorner(start, to);
+
         if (corner == null && !this.isConnected(start.position(), to.position(), to.side())
                 && (start.side().getAxis() == to.side().getAxis() || !this.isConnected(start.position(), to.position(), start.side())))
             return null;
 
         var distance = corner == null ? start.position().distanceTo(to.position())
                 : start.position().distanceTo(corner) + corner.distanceTo(to.position());
+
         return new Entry(to, from, from.cost() + distance, corner);
     }
 
@@ -530,11 +543,13 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
             return corner;
 
         corner = first.add(second).subtract(corner);
+
         if (this.canTurnAt(from, corner, to, sharedSupport))
             return corner;
 
         var fromBounds = this.getBoundingBox(Vec3.ZERO, from.side());
         var toBounds = this.getBoundingBox(Vec3.ZERO, to.side());
+
         if (fromBounds.equals(toBounds))
             return null;
 

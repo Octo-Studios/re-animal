@@ -1,11 +1,10 @@
 package it.hurts.shatterbyte.reanimal.common.entity.crocodile;
 
-import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
-import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -17,20 +16,21 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -109,7 +109,7 @@ public class CrocodileAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(CrocodileAI::findNearestAttackableEntity)),
-                        Pair.of(1, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(2, new AnimalMakeLove(ReAnimalEntities.CROCODILE, 1F, 1)),
                         Pair.of(
                                 3,
@@ -168,7 +168,7 @@ public class CrocodileAI {
         return entity.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
     }
 
-    private static Optional<? extends LivingEntity> findNearestAttackableEntity(net.minecraft.server.level.ServerLevel level, CrocodileEntity entity) {
+    private static Optional<? extends LivingEntity> findNearestAttackableEntity(ServerLevel level, CrocodileEntity entity) {
         var brain = entity.getBrain();
 
         if (brain.hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
@@ -176,24 +176,24 @@ public class CrocodileAI {
             return Optional.empty();
 
         var followRange = entity.getAttributeValue(Attributes.FOLLOW_RANGE);
-        var maxDistanceSq = followRange * followRange;
+        var followRangeSqr = followRange * followRange;
 
         var playerTarget = brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER)
-                .filter(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= maxDistanceSq && canHuntFromHere(level, entity, target));
+                .filter(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= followRangeSqr && canHuntFromHere(level, entity, target));
 
         if (playerTarget.isPresent())
             return playerTarget;
 
         return brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .orElse(NearestVisibleLivingEntities.empty())
-                .findClosest(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= maxDistanceSq && canHuntFromHere(level, entity, target));
+                .findClosest(target -> isValidTarget(entity, target) && target.distanceToSqr(entity) <= followRangeSqr && canHuntFromHere(level, entity, target));
     }
 
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
         return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
-                && self.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
+                && self.level() instanceof ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
@@ -322,9 +322,12 @@ public class CrocodileAI {
         protected void tick(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
             if (!crocodile.isAmbushing() && crocodile.position().subtract(Vec3.atCenterOf(this.shore.water())).horizontalDistanceSqr() < 1D) {
                 crocodile.setAmbushing(true);
+
                 crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                 crocodile.getBrain().eraseMemory(MemoryModuleType.PATH);
+
                 crocodile.getNavigation().stop();
+
                 crocodile.stopDash();
             }
 
@@ -334,6 +337,7 @@ public class CrocodileAI {
                 var speed = crocodile.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.4D;
 
                 crocodile.setDeltaMovement(0D, Mth.clamp((surface - crocodile.getBbHeight() * 0.75D - crocodile.getY()) * 0.2D, -speed, speed), 0D);
+
                 crocodile.setYRot((float) (Mth.atan2(direction.z, direction.x) * Mth.RAD_TO_DEG) - 90F);
                 crocodile.yBodyRot = crocodile.getYRot();
                 crocodile.yHeadRot = crocodile.getYRot();
@@ -344,8 +348,11 @@ public class CrocodileAI {
         @Override
         protected void stop(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
             crocodile.setAmbushing(false);
+
             crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             crocodile.getNavigation().stop();
+
             this.nextStartTick = gameTime + 200 + crocodile.getRandom().nextInt(200);
         }
     }
@@ -392,11 +399,15 @@ public class CrocodileAI {
             if (!crocodile.isBasking() && crocodile.onGround() && !crocodile.isInWater()
                     && crocodile.position().distanceToSqr(Vec3.atBottomCenterOf(this.shore.land())) < 1D) {
                 crocodile.setBasking(true);
+
                 crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                 crocodile.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
                 crocodile.getBrain().eraseMemory(MemoryModuleType.PATH);
+
                 crocodile.getNavigation().stop();
+
                 crocodile.stopDash();
+
                 crocodile.setXRot(0F);
             }
         }
@@ -406,7 +417,9 @@ public class CrocodileAI {
             var wasBasking = crocodile.isBasking();
 
             crocodile.setBasking(false);
+
             crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             crocodile.getNavigation().stop();
 
             if (wasBasking && this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget())
@@ -434,12 +447,14 @@ public class CrocodileAI {
             if (crocodile.getGrabbedPrey() == target) {
                 if (crocodile.isInWater() && target.isInWater()) {
                     brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
                     crocodile.getNavigation().stop();
                 } else {
                     var water = crocodile.getDragTarget();
 
                     if (water == null || !level.getFluidState(water).is(FluidTags.WATER)) {
                         water = findDeepWater(level, crocodile);
+
                         crocodile.setDragTarget(water);
                     }
 
@@ -457,12 +472,15 @@ public class CrocodileAI {
 
             if (crocodile.isWithinBiteRange(target)) {
                 brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
                 crocodile.getNavigation().stop();
+
                 crocodile.turnToward(target);
             } else {
                 brain.setMemory(MemoryModuleType.WALK_TARGET, !crocodile.isBaby() && crocodile.isInWater() && target.isInWater()
                         ? new WalkTarget(target.position().add(0D, 0.5D, 0D), 1.2F, 0)
                         : new WalkTarget(target, 1.2F, 0));
+
                 if (!brain.hasMemoryValue(MemoryModuleType.ATTACK_COOLING_DOWN))
                     crocodile.tryDash(target);
             }
@@ -471,14 +489,18 @@ public class CrocodileAI {
         @Override
         protected void stop(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
             crocodile.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
             crocodile.getNavigation().stop();
+
             crocodile.stopDash();
+
             crocodile.releasePrey();
         }
     }
 
     public static class CrocodileMoveToEnvironmentTarget extends Behavior<CrocodileEntity> {
         private final float speed;
+
         private WalkTarget walkTarget;
         private long nextSearchTick;
 
@@ -570,7 +592,7 @@ public class CrocodileAI {
             if (crocodile.isSwimming())
                 return false;
 
-            long gameTime = level.getGameTime();
+            var gameTime = level.getGameTime();
 
             if (gameTime < this.nextStartTick)
                 return false;
@@ -618,6 +640,7 @@ public class CrocodileAI {
     private static class CrocodileAttack extends Behavior<CrocodileEntity> {
         private int animationLength;
         private int hitTick;
+
         private int elapsedTicks;
 
         public CrocodileAttack() {
@@ -659,12 +682,15 @@ public class CrocodileAI {
                 return;
 
             var target = getAttackTarget(entity).orElseThrow();
+
             if (entity.isSpinning() ? entity.getGrabbedPrey() != target : !entity.canBite(target))
                 return;
 
             var grabbed = false;
+
             if (entity.canGrab(target) && entity.getRandom().nextBoolean()) {
                 var water = findDeepWater(level, entity);
+
                 grabbed = water != null && entity.grabPrey(target, water);
             }
 

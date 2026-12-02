@@ -216,9 +216,11 @@ public class ReAnimalSoundEvents {
     }
 
     private static SoundEvent register(String name) {
-        var rl = Identifier.fromNamespaceAndPath(ReAnimal.MODID, name);
-        var sound = SoundEvent.createVariableRangeEvent(rl);
-        Registry.register(BuiltInRegistries.SOUND_EVENT, rl, sound);
+        var soundId = Identifier.fromNamespaceAndPath(ReAnimal.MODID, name);
+        var sound = SoundEvent.createVariableRangeEvent(soundId);
+
+        Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, sound);
+
         return sound;
     }
 }

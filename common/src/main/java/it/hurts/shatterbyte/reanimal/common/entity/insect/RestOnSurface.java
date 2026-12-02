@@ -64,10 +64,11 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
 
                 var halfHeight = insect.getBbHeight() * 0.5D;
                 var extent = face.getAxis() == Direction.Axis.Y ? halfHeight : insect.getBbWidth() * 0.5D;
-                var target = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5D + extent)).subtract(0.0D, halfHeight, 0.0D);
+                var target = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5D + extent)).subtract(0D, halfHeight, 0D);
 
                 if (insect.canFlyDirectlyTo(target)) {
                     candidates.add(new LandingSpot(pos.immutable(), face, target));
+
                     found[kind] = true;
                 }
             }
@@ -88,6 +89,7 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
     protected void start(ServerLevel level, FlyingInsectEntity insect, long timestamp) {
         this.approachTicks = 0;
         this.restTicks = 0;
+
         insect.getNavigation().stop();
     }
 
@@ -104,15 +106,18 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
     protected void tick(ServerLevel level, FlyingInsectEntity insect, long timestamp) {
         if (insect.isResting()) {
             var navigation = insect.getSurfaceNavigation();
+
             if (navigation.isDone() && ++this.restTicks >= CRAWL_PAUSE_TICKS) {
                 navigation.stroll();
+
                 this.restTicks = 0;
             }
         } else if (insect.position().distanceToSqr(this.landing.target()) <= Math.max(insect.getDeltaMovement().lengthSqr(), MoveControl.MIN_SPEED_SQR))
             insect.restOn(this.landing.face(), this.landing.target());
         else {
             this.approachTicks++;
-            insect.getMoveControl().setWantedPosition(this.landing.target().x, this.landing.target().y, this.landing.target().z, 1.0D);
+
+            insect.getMoveControl().setWantedPosition(this.landing.target().x, this.landing.target().y, this.landing.target().z, 1D);
         }
     }
 

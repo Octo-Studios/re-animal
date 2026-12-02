@@ -1,25 +1,31 @@
 package it.hurts.shatterbyte.reanimal.common.entity.hippopotamus;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
-import net.minecraft.util.Unit;
-import net.minecraft.util.Util;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Unit;
+import net.minecraft.util.Util;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -30,15 +36,9 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 public class HippopotamusEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.hippopotamus.idle");
@@ -67,6 +67,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private int attackAnimationTicks;
+
     public int layTime;
     public int layCooldown;
 
@@ -132,7 +133,6 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         var brain = (Brain<HippopotamusEntity>) this.getBrain();
-
         var lastAttacker = this.getLastHurtByMob();
 
         if (lastAttacker != null && HippopotamusAI.isValidTarget(this, lastAttacker))
@@ -176,6 +176,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
         if (!this.level().isClientSide() && this.isLaying())
             this.getNavigation().stop();
     }
+
     protected Brain.Provider<HippopotamusEntity> brainProvider() {
         return HippopotamusAI.brainProvider();
     }
@@ -207,25 +208,25 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
-        var direct = source.getDirectEntity();
+        var directEntity = source.getDirectEntity();
 
-        if (direct instanceof AbstractArrow && source.is(DamageTypeTags.IS_PROJECTILE))
+        if (directEntity instanceof AbstractArrow && source.is(DamageTypeTags.IS_PROJECTILE))
             return true;
 
         return super.isInvulnerableTo(level, source);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(ATTACKING, false);
-        buidler.define(LAY_STATE, LayState.STANDING.ordinal());
+        builder.define(ATTACKING, false);
+        builder.define(LAY_STATE, LayState.STANDING.ordinal());
     }
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.HIPPOPOTAMUS.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.HIPPOPOTAMUS.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -236,6 +237,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     @Override
     public void spawnChildFromBreeding(ServerLevel level, Animal partner) {
         this.finalizeSpawnChildFromBreeding(level, partner, null);
+
         this.getBrain().setMemory(MemoryModuleType.IS_PREGNANT, Unit.INSTANCE);
     }
 
@@ -284,6 +286,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
             return PlayState.STOP;
 
         var controller = state.controller();
+
         if (this.isAttacking()) {
             this.setAttacking(false);
 
@@ -380,9 +383,9 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
         GETTING_UP;
 
         public static LayState byId(int id) {
-            var values = LayState.values();
+            var states = LayState.values();
 
-            return id >= 0 && id < values.length ? values[id] : STANDING;
+            return id >= 0 && id < states.length ? states[id] : STANDING;
         }
     }
 }

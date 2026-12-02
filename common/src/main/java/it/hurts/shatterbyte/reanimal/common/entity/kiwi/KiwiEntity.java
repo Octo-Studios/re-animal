@@ -1,7 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.kiwi;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -16,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -28,15 +35,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 
@@ -46,11 +47,14 @@ public class KiwiEntity extends Animal implements GeoEntity {
     private static final RawAnimation KICK = RawAnimation.begin().then("animation.kiwi.kick", LoopType.PLAY_ONCE);
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.kiwi_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.kiwi_baby.walk");
+
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.28F, 0.4F);
+
     private static final int KICK_DURATION_TICKS = 16;
     private static final int KICK_JUMP_TICK = 2;
     private static final int KICK_HIT_TICK = 7;
     private static final int KICK_COOLDOWN_TICKS = 40;
+
     private static final EntityDataAccessor<Boolean> KICKING = SynchedEntityData.defineId(KiwiEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -59,6 +63,7 @@ public class KiwiEntity extends Animal implements GeoEntity {
     private int kickTicks;
     private int nextKickTick;
     private float kickYaw;
+
     private int eggTime = this.random.nextInt(6000) + 6000;
 
     public KiwiEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -113,13 +118,16 @@ public class KiwiEntity extends Animal implements GeoEntity {
 
             this.kickTicks = KICK_DURATION_TICKS + 1;
             this.nextKickTick = this.tickCount + KICK_COOLDOWN_TICKS;
+
             this.entityData.set(KICKING, true);
+
             this.triggerAnim("kick", "kick");
         }
 
         this.kickYaw = (float) Mth.atan2(this.getX() - this.kickTarget.getX(), this.kickTarget.getZ() - this.getZ()) * Mth.RAD_TO_DEG;
 
         this.setYRot(this.kickYaw);
+
         this.getLookControl().setLookAt(this.kickTarget, 180F, 45F);
 
         --this.kickTicks;
@@ -139,6 +147,7 @@ public class KiwiEntity extends Animal implements GeoEntity {
 
         if (this.kickTicks == 0) {
             this.entityData.set(KICKING, false);
+
             this.kickTarget = null;
         }
     }
@@ -201,7 +210,7 @@ public class KiwiEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.KIWI.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.KIWI.create(level, EntitySpawnReason.BREEDING);
 
         if (baby != null)
             baby.setBaby(true);
@@ -271,7 +280,9 @@ public class KiwiEntity extends Animal implements GeoEntity {
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
+
         this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.KIWI_EGG);
+
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;

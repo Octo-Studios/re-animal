@@ -26,6 +26,6 @@ public abstract class LivingEntityMixin {
         var entity = (LivingEntity) (Object) this;
         var cramps = entity.getEffect(ReAnimalMobEffects.CRAMPS);
 
-        return cramps == null ? 1.0 : Math.max(0.0, 1.0 - 0.2 * (cramps.getAmplifier() + 1));
+        return cramps == null ? 1D : Math.max(0D, 1D - 0.2 * (cramps.getAmplifier() + 1));
     }
 }

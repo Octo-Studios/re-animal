@@ -1,7 +1,7 @@
 package it.hurts.shatterbyte.reanimal.client.light;
 
-import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +18,7 @@ public final class GlowReach {
         var cursor = new BlockPos.MutableBlockPos();
 
         levels.put(origin.asLong(), (byte) range);
+
         queue.enqueue(origin.asLong());
 
         while (!queue.isEmpty()) {
@@ -35,6 +36,7 @@ public final class GlowReach {
                     continue;
 
                 levels.put(next, (byte) nextLevel);
+
                 queue.enqueue(next);
             }
         }

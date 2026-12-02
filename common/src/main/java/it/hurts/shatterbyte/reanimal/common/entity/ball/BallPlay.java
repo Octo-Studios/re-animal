@@ -26,6 +26,7 @@ public class BallPlay {
     private final Mob mob;
     @Nullable
     private BallEntity ball;
+
     private long playUntil;
     private long playAgainAt;
     private long playStoppedAt;
@@ -54,7 +55,9 @@ public class BallPlay {
             this.ball.setPlayingAnimal(null);
 
         this.ball = ball;
+
         ball.setPlayingAnimal(this.mob);
+
         this.lastThrowAt = ball.getLastThrownAt();
         this.playUntil = this.mob.level().getGameTime() + PLAY_DURATION.sample(this.mob.getRandom());
         this.nextHit = this.mob.level().getGameTime();
@@ -71,6 +74,7 @@ public class BallPlay {
             this.ball.stopRiding();
 
         this.ball.setPlayingAnimal(null);
+
         this.ball = null;
         this.playStoppedAt = this.mob.level().getGameTime();
         this.playAgainAt = this.playStoppedAt + PLAY_COOLDOWN.sample(this.mob.getRandom());
@@ -114,8 +118,11 @@ public class BallPlay {
         ball.setItem(stack);
         ball.setThrower(player);
         ball.setPos(this.mob.position().add(this.mob.getLookAngle().multiply(1D, 0D, 1D).scale(this.mob.getBbWidth())).add(0D, 0.25D, 0D));
+
         this.mob.level().addFreshEntity(ball);
+
         this.start(ball);
+
         stack.consume(1, player);
     }
 
@@ -161,6 +168,7 @@ public class BallPlay {
         if (returnToPlayer && this.ball.playHits >= 2 && thrower != null && thrower.isAlive() && !thrower.isSpectator()
                 && thrower.level() == this.mob.level() && this.ball.distanceToSqr(thrower) <= PLAY_RANGE * PLAY_RANGE && this.mob.hasLineOfSight(thrower)) {
             this.mob.getLookControl().setLookAt(thrower, this.mob.getMaxHeadYRot() + 20F, this.mob.getMaxHeadXRot());
+
             this.mob.setYRot(Mth.approachDegrees(this.mob.getYRot(),
                     (float) Mth.atan2(thrower.getZ() - this.mob.getZ(), thrower.getX() - this.mob.getX()) * Mth.RAD_TO_DEG - 90F, 10F));
             this.mob.yBodyRot = this.mob.getYRot();
@@ -170,7 +178,9 @@ public class BallPlay {
 
             if (gameTime >= this.returnAt) {
                 this.ball.returnTo(thrower);
+
                 this.returnAt = 0;
+
                 this.waitForPlayer();
             }
 

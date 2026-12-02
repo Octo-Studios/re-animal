@@ -25,7 +25,7 @@ public final class HeadTracking {
     public static void apply(RenderPassInfo<?> info, BoneSnapshots snapshots, boolean withPitch) {
         var renderState = info.renderState();
 
-        if (!(renderState instanceof LivingEntityRenderState living))
+        if (!(renderState instanceof LivingEntityRenderState livingState))
             return;
 
         var mode = renderState.getOrDefaultGeckolibData(MODE, FOLLOW);
@@ -33,8 +33,8 @@ public final class HeadTracking {
         if (mode == KEEP_ANIMATION)
             return;
 
-        var yaw = mode == RESET ? 0F : -living.yRot * Mth.DEG_TO_RAD;
-        var pitch = mode == RESET ? 0F : -living.xRot * Mth.DEG_TO_RAD;
+        var yaw = mode == RESET ? 0F : -livingState.yRot * Mth.DEG_TO_RAD;
+        var pitch = mode == RESET ? 0F : -livingState.xRot * Mth.DEG_TO_RAD;
 
         snapshots.ifPresent("head", snapshot -> {
             snapshot.setRotY(yaw);

@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -92,7 +93,7 @@ public class RedPandaAI {
         BrainUtil.<RedPandaEntity>addActivity(brain,
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.RED_PANDA, 1F, 1)),
                         Pair.of(
                                 2,
@@ -191,8 +192,11 @@ public class RedPandaAI {
 
                     if (path != null) {
                         this.hidingPlace = path.getTarget();
+
                         panda.setStandState(RedPandaEntity.StandState.ON_ALL_FOURS);
+
                         panda.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(Vec3.atBottomCenterOf(this.hidingPlace), 1.5F, 0));
+
                         navigation.moveTo(path, 1.5D);
 
                         return;
@@ -232,6 +236,7 @@ public class RedPandaAI {
         @Override
         protected void start(ServerLevel level, RedPandaEntity panda, long timestamp) {
             panda.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(Vec3.atBottomCenterOf(this.path.getTarget()), 1F, 0));
+
             panda.getNavigation().moveTo(this.path, 1D);
         }
     }

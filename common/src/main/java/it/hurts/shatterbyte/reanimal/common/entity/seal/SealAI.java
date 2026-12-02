@@ -13,6 +13,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -81,6 +82,7 @@ public class SealAI {
                     return false;
 
                 entity.getNavigation().stop();
+
                 walkTarget.erase();
                 lookTarget.erase();
                 entity.getBrain().eraseMemory(MemoryModuleType.PATH);
@@ -126,7 +128,7 @@ public class SealAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, new LayBehavior()),
-                        Pair.of(1, SetEntityLookTargetSometimes.create(net.minecraft.world.entity.EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(2, new AnimalMakeLove(ReAnimalEntities.SEAL, 1F, 1)),
                         Pair.of(3, rideAdult()),
                         Pair.of(
@@ -138,7 +140,7 @@ public class SealAI {
                                         )
                                 )
                         ),
-                        Pair.of(4, new SealHuntFish(1.4F, 16.0D)),
+                        Pair.of(4, new SealHuntFish(1.4F, 16D)),
                         Pair.of(5, new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)),
                         Pair.of(6, new SealMoveToEnvironmentTarget(1.2F)),
                         Pair.of(7, new SealSwitchEnvironment(16, 0.1F)),
@@ -261,7 +263,9 @@ public class SealAI {
         @Override
         protected void start(ServerLevel level, SealEntity seal, long gameTime) {
             seal.clearEnvironmentTarget();
+
             seal.getNavigation().stop();
+
             seal.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             seal.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
 
@@ -283,6 +287,7 @@ public class SealAI {
 
             if (play.isWaiting()) {
                 brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
                 seal.getNavigation().stop();
 
                 return;
@@ -307,6 +312,7 @@ public class SealAI {
                         var direction = Vec3.atCenterOf(this.waterTarget).subtract(ball.position()).multiply(1D, 0D, 1D).normalize();
 
                         ball.kick(direction.scale(0.85D).add(0D, 0.3D, 0D));
+
                         this.nextHit = gameTime + 25;
                     }
 
@@ -336,6 +342,7 @@ public class SealAI {
             }
 
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+
             seal.getNavigation().stop();
 
             play.hitBall();
@@ -345,6 +352,7 @@ public class SealAI {
         protected void stop(ServerLevel level, SealEntity seal, long gameTime) {
             seal.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             seal.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+
             seal.getNavigation().stop();
         }
     }
@@ -526,7 +534,7 @@ public class SealAI {
             if (seal.isSwimming())
                 return false;
 
-            long gameTime = level.getGameTime();
+            var gameTime = level.getGameTime();
 
             if (gameTime < this.nextStartTick)
                 return false;
@@ -592,12 +600,11 @@ public class SealAI {
         protected void start(ServerLevel level, SealEntity seal, long gameTime) {
             var random = seal.getRandom();
 
-            for (int i = 0; i < 10; i++) {
-                var dx = seal.getX() + (random.nextDouble() * 2.0D - 1.0D) * 6.0D;
-                var dy = seal.getY() + (random.nextDouble() * 2.0D - 1.0D) * 3.0D;
-                var dz = seal.getZ() + (random.nextDouble() * 2.0D - 1.0D) * 6.0D;
-
-                var pos = BlockPos.containing(dx, dy, dz);
+            for (var i = 0; i < 10; i++) {
+                var x = seal.getX() + (random.nextDouble() * 2D - 1D) * 6D;
+                var y = seal.getY() + (random.nextDouble() * 2D - 1D) * 3D;
+                var z = seal.getZ() + (random.nextDouble() * 2D - 1D) * 6D;
+                var pos = BlockPos.containing(x, y, z);
 
                 if (level.getFluidState(pos).is(FluidTags.WATER)) {
                     seal.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(pos, this.speed, 0));
@@ -619,6 +626,7 @@ public class SealAI {
     public static class SealSwitchEnvironment extends Behavior<SealEntity> {
         private final int radius;
         private final float startChance;
+
         private long lastSwitchGameTime;
 
         public SealSwitchEnvironment(int radius, float startChance) {
@@ -674,12 +682,10 @@ public class SealAI {
                     continue;
 
                 var surface = new BlockPos(x, topY - 1, z);
-
                 var surfaceState = level.getBlockState(surface);
                 var surfaceFluid = level.getFluidState(surface);
 
                 var head = surface.above();
-
                 var headState = level.getBlockState(head);
                 var headFluid = level.getFluidState(head);
 
@@ -713,6 +719,7 @@ public class SealAI {
         private final float speed;
         private final double maxDistance;
         private final double maxDistanceSqr;
+
         private LivingEntity targetFish;
         private ItemEntity targetItem;
         private int attackCooldown;
@@ -723,6 +730,7 @@ public class SealAI {
                     MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED,
                     MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES, MemoryStatus.VALUE_PRESENT
             ));
+
             this.speed = speed;
             this.maxDistance = maxDistance;
             this.maxDistanceSqr = maxDistance * maxDistance;
@@ -742,21 +750,20 @@ public class SealAI {
             this.targetFish = null;
             this.targetItem = null;
 
-            var nearestDist = this.maxDistanceSqr;
-
+            var nearestItemDistanceSqr = this.maxDistanceSqr;
             ItemEntity bestItem = null;
 
             for (var item : level.getEntitiesOfClass(
                     ItemEntity.class,
                     seal.getBoundingBox().inflate(this.maxDistance),
-                    it -> it.isAlive()
-                            && it.isInWater()
-                            && it.getItem().is(ReAnimalTags.Items.SEAL_FOOD)
+                    candidate -> candidate.isAlive()
+                            && candidate.isInWater()
+                            && candidate.getItem().is(ReAnimalTags.Items.SEAL_FOOD)
             )) {
-                var d = seal.distanceToSqr(item);
+                var distanceSqr = seal.distanceToSqr(item);
 
-                if (d <= nearestDist) {
-                    nearestDist = d;
+                if (distanceSqr <= nearestItemDistanceSqr) {
+                    nearestItemDistanceSqr = distanceSqr;
                     bestItem = item;
                 }
             }
@@ -767,15 +774,15 @@ public class SealAI {
                 return true;
             }
 
-            var opt = seal.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
+            var visibleEntitiesMemory = seal.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
 
-            if (opt.isEmpty())
+            if (visibleEntitiesMemory.isEmpty())
                 return false;
 
-            var visible = opt.get();
+            var visibleEntities = visibleEntitiesMemory.get();
 
-            this.targetFish = visible.findClosest(e ->
-                            e instanceof AbstractFish fish
+            this.targetFish = visibleEntities.findClosest(candidate ->
+                            candidate instanceof AbstractFish fish
                                     && fish.isAlive()
                                     && seal.distanceToSqr(fish) <= this.maxDistanceSqr
                     )
@@ -839,13 +846,14 @@ public class SealAI {
         @Override
         protected void tick(ServerLevel level, SealEntity seal, long gameTime) {
             if (this.targetItem != null) {
-                seal.getLookControl().setLookAt(this.targetItem, 30.0F, 30.0F);
+                seal.getLookControl().setLookAt(this.targetItem, 30F, 30F);
+
                 seal.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.targetItem.position(), this.speed, 0));
 
-                var distSqr = seal.distanceToSqr(this.targetItem);
+                var itemDistanceSqr = seal.distanceToSqr(this.targetItem);
                 var reach = 1.5D;
 
-                if (distSqr <= reach * reach && seal.hasLineOfSight(this.targetItem)) {
+                if (itemDistanceSqr <= reach * reach && seal.hasLineOfSight(this.targetItem)) {
                     seal.take(this.targetItem, this.targetItem.getItem().getCount());
 
                     this.targetItem.discard();
@@ -859,19 +867,21 @@ public class SealAI {
             if (this.targetFish == null)
                 return;
 
-            seal.getLookControl().setLookAt(this.targetFish, 30.0F, 30.0F);
+            seal.getLookControl().setLookAt(this.targetFish, 30F, 30F);
+
             seal.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.targetFish, this.speed, 0));
 
             if (this.attackCooldown > 0) {
                 this.attackCooldown--;
+
                 return;
             }
 
-            var distSqr = seal.distanceToSqr(this.targetFish);
-            var attackReach = 2.0D;
+            var fishDistanceSqr = seal.distanceToSqr(this.targetFish);
+            var attackReach = 2D;
 
-            if (distSqr <= attackReach * attackReach && seal.hasLineOfSight(this.targetFish)) {
-                seal.doHurtTarget((net.minecraft.server.level.ServerLevel) seal.level(), this.targetFish);
+            if (fishDistanceSqr <= attackReach * attackReach && seal.hasLineOfSight(this.targetFish)) {
+                seal.doHurtTarget((ServerLevel) seal.level(), this.targetFish);
 
                 this.attackCooldown = 20;
             }

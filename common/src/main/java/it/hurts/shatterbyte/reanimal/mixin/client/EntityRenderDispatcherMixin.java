@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-    private void reanimal$hideFirstPersonAttachments(Entity entity, Frustum culler, double camX, double camY, double camZ, float partialTicks, CallbackInfoReturnable<Boolean> cir) {
+    private void reanimal$hideFirstPersonAttachments(Entity entity, Frustum culler, double cameraX, double cameraY, double cameraZ, float partialTicks, CallbackInfoReturnable<Boolean> callback) {
         if (!(entity instanceof PerchingAnimalEntity || entity instanceof HedgehogEntity || entity instanceof GlowStickEntity))
             return;
 
@@ -26,6 +26,6 @@ public abstract class EntityRenderDispatcherMixin {
                 && (entity instanceof PerchingAnimalEntity perched && perched.getPerchHost() == camera.entity()
                 || entity instanceof HedgehogEntity && entity.getVehicle() == camera.entity()
                 || entity instanceof GlowStickEntity stick && stick.getAttachedEntity() == camera.entity()))
-            cir.setReturnValue(false);
+            callback.setReturnValue(false);
     }
 }

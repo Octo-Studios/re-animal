@@ -1,43 +1,43 @@
 package it.hurts.shatterbyte.reanimal.fabric;
 
-import it.hurts.shatterbyte.reanimal.client.renderer.butterfly.ButterflyRenderer;
-import it.hurts.shatterbyte.reanimal.client.renderer.ball.BallRenderer;
 import it.hurts.shatterbyte.reanimal.client.particle.ImpactParticle;
-import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
+import it.hurts.shatterbyte.reanimal.client.particle.PigeonSplatParticle;
+import it.hurts.shatterbyte.reanimal.client.renderer.ball.BallRenderer;
+import it.hurts.shatterbyte.reanimal.client.renderer.butterfly.ButterflyRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.capybara.CapybaraRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.crocodile.CrocodileRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.dragonfly.DragonflyRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.giraffe.GiraffeRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.glow_stick.GlowStickRenderer;
-import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailRegistry;
-import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.client.renderer.hedgehog.HedgehogRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.hippopotamus.HippopotamusRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.jellyfish.JellyfishRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.kiwi.KiwiRenderer;
+import it.hurts.shatterbyte.reanimal.client.renderer.meerkat.MeerkatRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.ostrich.OstrichRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.penguin.PenguinRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.pigeon.PigeonDroppingRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.pigeon.PigeonRenderer;
-import it.hurts.shatterbyte.reanimal.client.renderer.toucan.ToucanRenderer;
+import it.hurts.shatterbyte.reanimal.client.renderer.quill_arrow.QuillArrowRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.red_panda.RedPandaRenderer;
-import it.hurts.shatterbyte.reanimal.client.renderer.meerkat.MeerkatRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.sea_urchin.SeaUrchinRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.seal.SealRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.starfish.StarfishRenderer;
+import it.hurts.shatterbyte.reanimal.client.renderer.toucan.ToucanRenderer;
 import it.hurts.shatterbyte.reanimal.client.renderer.vulture.VultureRenderer;
 import it.hurts.shatterbyte.reanimal.client.sound.ButterflySoundInstance;
 import it.hurts.shatterbyte.reanimal.client.sound.DragonflySoundInstance;
+import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
-import it.hurts.shatterbyte.reanimal.client.particle.PigeonSplatParticle;
+import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalParticleTypes;
+import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailRegistry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import it.hurts.shatterbyte.reanimal.client.renderer.quill_arrow.QuillArrowRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 
@@ -82,6 +82,7 @@ public class ReAnimalFabricClient implements ClientModInitializer {
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof ButterflyEntity butterfly)
                 Minecraft.getInstance().getSoundManager().queueTickingSound(new ButterflySoundInstance(butterfly));
+
             if (entity instanceof DragonflyEntity dragonfly)
                 Minecraft.getInstance().getSoundManager().queueTickingSound(new DragonflySoundInstance(dragonfly));
         });

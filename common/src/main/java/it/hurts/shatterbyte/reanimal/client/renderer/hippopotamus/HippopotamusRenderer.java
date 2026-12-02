@@ -1,14 +1,14 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.hippopotamus;
 
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import it.hurts.shatterbyte.reanimal.client.model.hippopotamus.HippopotamusModel;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.hippopotamus.HippopotamusEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 
 public class HippopotamusRenderer extends GeoEntityRenderer<HippopotamusEntity, EntityRenderState> {
     public HippopotamusRenderer(EntityRendererProvider.Context renderManager) {
@@ -17,7 +17,7 @@ public class HippopotamusRenderer extends GeoEntityRenderer<HippopotamusEntity, 
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.35F : 1F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.35F : 1F;
     }
 
     @Override

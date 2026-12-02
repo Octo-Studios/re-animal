@@ -12,6 +12,7 @@ public class DolphinPlayWithBallGoal extends Goal {
     public DolphinPlayWithBallGoal(Dolphin dolphin, BallPlay play) {
         this.dolphin = dolphin;
         this.play = play;
+
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -39,6 +40,7 @@ public class DolphinPlayWithBallGoal extends Goal {
     @Override
     public void stop() {
         this.play.stop();
+
         this.dolphin.getNavigation().stop();
     }
 
@@ -82,6 +84,7 @@ public class DolphinPlayWithBallGoal extends Goal {
         }
 
         this.dolphin.getNavigation().stop();
+
         this.play.hitBall();
     }
 }

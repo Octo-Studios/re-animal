@@ -44,8 +44,8 @@ public class ImpactParticle extends SingleQuadParticle {
     public void extract(QuadParticleRenderState renderState, Camera camera, float partialTick) {
         var progress = Math.min(1F, (this.age + partialTick) / this.lifetime);
         var radius = Math.max(1, Math.round((2F + progress * (5F + this.strength * 4F)) * this.sizeScale));
-        var inner = radius * (radius - 1);
-        var outer = radius * (radius + 1);
+        var innerRadiusSqr = radius * (radius - 1);
+        var outerRadiusSqr = radius * (radius + 1);
         var remaining = 1F - progress;
         var color = ARGB.colorFromFloat(remaining * remaining * (0.4F + this.strength * 0.4F), 1F, 1F, 1F);
         var light = this.getLightCoords(partialTick);
@@ -62,9 +62,9 @@ public class ImpactParticle extends SingleQuadParticle {
 
         for (var y = -radius; y <= radius; y++) {
             for (var x = -radius; x <= radius; x++) {
-                var distance = x * x + y * y;
+                var distanceSqr = x * x + y * y;
 
-                if (distance <= inner || distance > outer)
+                if (distanceSqr <= innerRadiusSqr || distanceSqr > outerRadiusSqr)
                     continue;
 
                 renderState.add(this.getLayer(),
@@ -91,8 +91,8 @@ public class ImpactParticle extends SingleQuadParticle {
 
         @Override
         public Particle createParticle(ImpactParticleOptions options, ClientLevel level, double x, double y, double z,
-                                       double xAux, double yAux, double zAux, RandomSource random) {
-            return new ImpactParticle(level, x, y, z, new Vec3(xAux, yAux, zAux), this.sprites.get(random), options.getScale());
+                                       double impulseX, double impulseY, double impulseZ, RandomSource random) {
+            return new ImpactParticle(level, x, y, z, new Vec3(impulseX, impulseY, impulseZ), this.sprites.get(random), options.getScale());
         }
     }
 }

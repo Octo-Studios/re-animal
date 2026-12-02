@@ -18,7 +18,7 @@ public abstract class BeeMixin extends Animal {
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))
-    private void reanimal$addHedgehogAvoidanceGoal(CallbackInfo ci) {
+    private void reanimal$addHedgehogAvoidanceGoal(CallbackInfo callback) {
         this.goalSelector.addGoal(-1, new AvoidEntityGoal<>(this, HedgehogEntity.class, 5F, 1D, 1.4D));
     }
 }

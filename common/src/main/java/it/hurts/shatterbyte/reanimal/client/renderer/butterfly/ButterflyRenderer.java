@@ -17,7 +17,7 @@ public class ButterflyRenderer extends InsectRenderer<ButterflyEntity> {
 
     @Override
     protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState living && living.isBaby ? 0.125F : 0.25F;
+        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.125F : 0.25F;
     }
 
     @Override

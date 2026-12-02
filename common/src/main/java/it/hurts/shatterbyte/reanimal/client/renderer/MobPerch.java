@@ -1,11 +1,11 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
 import com.geckolib.cache.model.GeoBone;
-import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.cache.model.cuboid.CuboidGeoBone;
+import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.GeoRenderer;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -23,8 +23,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import org.joml.Matrix3f;
@@ -40,7 +40,9 @@ import java.util.WeakHashMap;
 
 public final class MobPerch {
     public static final DataTicket<Matrix4f> TRANSFORM = DataTicket.create("reanimal_mob_perch", Matrix4f.class);
+
     private static final float MIN_PERCH_UPWARD = Mth.cos(PerchingAnimalEntity.MAX_PERCH_TILT * Mth.DEG_TO_RAD);
+
     private static final Map<Entity, Attachment> ATTACHMENTS = new WeakHashMap<>();
 
     private MobPerch() {
@@ -79,8 +81,11 @@ public final class MobPerch {
         var state = renderer.createRenderState(host, partialTick);
         var poseStack = new PoseStack();
         var offset = renderer.getRenderOffset(state);
+
         poseStack.translate(offset.x, offset.y, offset.z);
+
         var attachment = getAttachment(animal, host, partialTick);
+
         attachment.bodyYaw = Mth.rotLerp(partialTick, host.yBodyRotO, host.yBodyRot) * Mth.DEG_TO_RAD;
 
         if (animal instanceof PerchingAnimalEntity && !attachment.bound) {
@@ -100,25 +105,25 @@ public final class MobPerch {
             }
         }
 
-        if (renderer instanceof GeoEntityRenderer<?, ?> geoRenderer) {
-            var geo = (GeoRenderer) geoRenderer;
-            var info = RenderPassInfo.create(geo, (GeoRenderState) state, poseStack, new CameraRenderState(), false);
+        if (renderer instanceof GeoEntityRenderer<?, ?> geoEntityRenderer) {
+            var geoRenderer = (GeoRenderer) geoEntityRenderer;
+            var renderPassInfo = RenderPassInfo.create(geoRenderer, (GeoRenderState) state, poseStack, new CameraRenderState(), false);
 
-            geo.scaleModelForRender(info, 1F, 1F);
-            geo.adjustRenderPose(info);
+            geoRenderer.scaleModelForRender(renderPassInfo, 1F, 1F);
+            geoRenderer.adjustRenderPose(renderPassInfo);
 
-            info.captureModelRenderPose();
+            renderPassInfo.captureModelRenderPose();
 
-            info.renderPosed(() -> {
+            renderPassInfo.renderPosed(() -> {
                 if (!attachment.bound) {
-                    for (var bone : info.model().topLevelBones())
+                    for (var bone : renderPassInfo.model().topLevelBones())
                         visitBone(bone, poseStack, attachment, footSpan, attachment.point == null, boneName);
 
                     attachment.bound = attachment.transform != null;
                     attachment.transform = null;
                 }
 
-                for (var bone : info.model().topLevelBones())
+                for (var bone : renderPassInfo.model().topLevelBones())
                     visitBone(bone, poseStack, attachment, footSpan, false, boneName);
             });
         } else {
@@ -133,6 +138,7 @@ public final class MobPerch {
                             var poses = parts.stream().map(ModelPart::storePose).toList();
 
                             parts.forEach(ModelPart::resetPose);
+
                             visitModel(model.root(), stack, attachment, footSpan);
 
                             for (var i = 0; i < parts.size(); i++)
@@ -147,11 +153,13 @@ public final class MobPerch {
                     return this.collection;
                 }
             };
+
             renderer.submit(state, poseStack, collector, new CameraRenderState());
 
             if (!attachment.bound && attachment.transform != null) {
                 attachment.bound = true;
                 attachment.transform = null;
+
                 renderer.submit(state, poseStack, collector, new CameraRenderState());
             }
         }
@@ -175,6 +183,7 @@ public final class MobPerch {
 
         if (attachment == null || attachment.hostId != host.getId() || attachment.seed != seed) {
             var point = animal.getPosition(partialTick).subtract(host.getPosition(partialTick));
+
             attachment = new Attachment(host, seed, animal instanceof PerchingAnimalEntity,
                     animal instanceof GlowStickEntity ? new Vector3f((float) point.x, (float) point.y, (float) point.z) : null, animal.getBbWidth());
 
@@ -253,6 +262,7 @@ public final class MobPerch {
             bone.frameSnapshot = null;
 
         RenderUtil.prepMatrixForBone(poseStack, bone);
+
         bone.frameSnapshot = snapshot;
 
         if (bone instanceof CuboidGeoBone cuboid && (boneName == null || boneName.equals(bone.name()))
@@ -328,8 +338,10 @@ public final class MobPerch {
         private final Vector3f point;
         private final float spacing;
         private final List<Attachment> occupied = new ArrayList<>();
+
         private float bodyYaw;
         private Vector3f referencePosition;
+
         private boolean bound;
         private String bone;
         private Object cube;
@@ -383,12 +395,12 @@ public final class MobPerch {
                     var anchor = new Vector3f(origin)
                             .fma(Mth.clamp(delta.dot(worldEdge) / worldEdge.lengthSquared(), 0F, 1F), edge)
                             .fma(Mth.clamp(delta.dot(worldOtherEdge) / worldOtherEdge.lengthSquared(), 0F, 1F), otherEdge);
-                    var distance = pose.pose().transformPosition(anchor, new Vector3f()).distanceSquared(this.point);
+                    var anchorDistanceSqr = pose.pose().transformPosition(anchor, new Vector3f()).distanceSquared(this.point);
 
-                    if (distance >= this.distance)
+                    if (anchorDistanceSqr >= this.distance)
                         return;
 
-                    this.distance = distance;
+                    this.distance = anchorDistanceSqr;
                     this.anchor = anchor;
                     this.face = face;
                 }
@@ -448,6 +460,7 @@ public final class MobPerch {
             var rotation = new Quaternionf().rotationTo(new Vector3f(0F, 1F, 0F), normal);
             var forward = pose.pose().transformDirection(new Vector3f(0F, 0F, 1F).rotate(rotation)).normalize();
             var right = up.cross(forward, new Vector3f()).normalize();
+
             forward = right.cross(up, new Vector3f());
 
             this.bone = bone;

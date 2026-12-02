@@ -1,9 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.dragonfly;
-import lombok.Getter;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.*;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -31,13 +34,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animation.*;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.dragonfly.idle");
@@ -49,7 +48,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(DragonflyEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    @Getter
+
     private boolean scared;
 
     public int getVariant() {
@@ -97,10 +96,10 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder buidler) {
-        super.defineSynchedData(buidler);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        buidler.define(VARIANT, 0);
+        builder.define(VARIANT, 0);
     }
 
     @Override
@@ -157,18 +156,18 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     private void tickScared(ServerLevel level) {
-        LivingEntity scary = null;
+        LivingEntity threat = null;
 
         for (var entity : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5D, 2D, 5D), entity -> entity != this)) {
             if (!this.isScaredBy(entity))
                 continue;
 
-            scary = entity;
+            threat = entity;
 
             break;
         }
 
-        this.scared = scary != null;
+        this.scared = threat != null;
 
         if (!this.scared || this.isPanicking())
             return;
@@ -176,21 +175,24 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
         this.stopResting();
 
         if (this.getNavigation().isDone()) {
-            var dir = this.getDeltaMovement().multiply(1, 0, 1).normalize();
-            var away = this.position().subtract(scary.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+            var flightDirection = this.getDeltaMovement().multiply(1, 0, 1).normalize();
+            var awayFromThreat = this.position().subtract(threat.position()).multiply(1D, 0D, 1D).normalize();
 
-            if (dir.dot(away) < 0D)
-                dir = dir.scale(-1D);
+            if (flightDirection.dot(awayFromThreat) < 0D)
+                flightDirection = flightDirection.scale(-1D);
 
-            dir = away.scale(0.5D).add(dir.scale(0.5D)).normalize();
+            flightDirection = awayFromThreat.scale(0.5D).add(flightDirection.scale(0.5D)).normalize();
 
-            var center = this.position().add(dir.scale(16));
+            var center = this.position().add(flightDirection.scale(16));
             var ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(center));
-
             var target = Vec3.atCenterOf(ground);
 
             this.getNavigation().moveTo(target.x, target.y, target.z, 1D);
         }
+    }
+
+    public boolean isScared() {
+        return this.scared;
     }
 
     public boolean isScaredBy(LivingEntity entity) {
