@@ -17,19 +17,17 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableIt
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.function.Supplier;
-
 public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.world.item.EggItem {
-    private final Supplier<EntityType<T>> projectile;
+    private final EntityType<T> projectileType;
 
-    public EggItem(Properties properties, Supplier<EntityType<T>> projectile) {
+    public EggItem(Properties properties, EntityType<T> projectileType) {
         super(properties);
 
-        this.projectile = projectile;
+        this.projectileType = projectileType;
     }
 
     private T createEgg(Level level, Position position, ItemStack stack) {
-        var egg = this.projectile.get().create(level, EntitySpawnReason.TRIGGERED);
+        var egg = this.projectileType.create(level, EntitySpawnReason.TRIGGERED);
 
         egg.setItem(stack);
         egg.setPos(position.x(), position.y(), position.z());

@@ -1,6 +1,11 @@
 package it.hurts.shatterbyte.reanimal.init;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.common.entity.kiwi.KiwiEggEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEggEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonEggEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.toucan.ToucanEggEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEggEntity;
 import it.hurts.shatterbyte.reanimal.common.item.*;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -51,12 +56,12 @@ public class ReAnimalItems {
     public static SpawnEggItem STARFISH_SPAWN_EGG;
     public static SpawnEggItem JELLYFISH_SPAWN_EGG;
 
-    public static KiwiEgg KIWI_EGG;
+    public static EggItem<KiwiEggEntity> KIWI_EGG;
     public static OstrichEgg OSTRICH_EGG;
-    public static PigeonEgg PIGEON_EGG;
-    public static ToucanEgg TOUCAN_EGG;
-    public static VultureEgg VULTURE_EGG;
-    public static PenguinEgg PENGUIN_EGG;
+    public static EggItem<PigeonEggEntity> PIGEON_EGG;
+    public static EggItem<ToucanEggEntity> TOUCAN_EGG;
+    public static EggItem<VultureEggEntity> VULTURE_EGG;
+    public static EggItem<PenguinEggEntity> PENGUIN_EGG;
     public static BlockItem CROCODILE_EGG;
 
     public static Item BUTTERFLY_POLLEN;
@@ -150,12 +155,12 @@ public class ReAnimalItems {
         STARFISH_SPAWN_EGG = register("starfish_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.STARFISH)));
         JELLYFISH_SPAWN_EGG = register("jellyfish_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.JELLYFISH)));
 
-        KIWI_EGG = register("kiwi_egg", props -> new KiwiEgg(props));
+        KIWI_EGG = register("kiwi_egg", props -> new EggItem<>(props, ReAnimalEntities.KIWI_EGG));
         OSTRICH_EGG = register("ostrich_egg", props -> new OstrichEgg(ReAnimalBlocks.OSTRICH_EGG, props.useBlockDescriptionPrefix()));
-        PIGEON_EGG = register("pigeon_egg", props -> new PigeonEgg(props));
-        TOUCAN_EGG = register("toucan_egg", props -> new ToucanEgg(props));
-        VULTURE_EGG = register("vulture_egg", props -> new VultureEgg(props));
-        PENGUIN_EGG = register("penguin_egg", props -> new PenguinEgg(props));
+        PIGEON_EGG = register("pigeon_egg", props -> new EggItem<>(props, ReAnimalEntities.PIGEON_EGG));
+        TOUCAN_EGG = register("toucan_egg", props -> new EggItem<>(props, ReAnimalEntities.TOUCAN_EGG));
+        VULTURE_EGG = register("vulture_egg", props -> new EggItem<>(props, ReAnimalEntities.VULTURE_EGG));
+        PENGUIN_EGG = register("penguin_egg", props -> new EggItem<>(props, ReAnimalEntities.PENGUIN_EGG));
         CROCODILE_EGG = register("crocodile_egg", props -> new BlockItem(ReAnimalBlocks.CROCODILE_EGG, props.useBlockDescriptionPrefix()));
 
         BUTTERFLY_POLLEN = register("butterfly_pollen", props -> new BoneMealItem(props));
