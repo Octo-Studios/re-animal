@@ -22,6 +22,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -61,6 +62,8 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
     private static final RawAnimation WOBBLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
 
+    private static final int VARIANTS = 5;
+
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(StarfishEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Direction> CLIMBING_SIDE = SynchedEntityData.defineId(StarfishEntity.class, EntityDataSerializers.DIRECTION);
     private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(StarfishEntity.class, EntityDataSerializers.BOOLEAN);
@@ -79,7 +82,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
         this.setPathfindingMalus(PathType.WATER_BORDER, 16F);
 
         if (!level.isClientSide())
-            this.setVariant(this.getRandom().nextInt(5));
+            this.setVariant(this.getRandom().nextInt(VARIANTS));
     }
 
     @Override
@@ -115,7 +118,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceClimber,
     }
 
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, variant);
+        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
 
     @Override

@@ -65,6 +65,8 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
 
     private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.46F, 0.46F).withEyeHeight(0.23F);
 
+    private static final int VARIANTS = 5;
+
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(JellyfishEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(JellyfishEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BRIGHTENING = SynchedEntityData.defineId(JellyfishEntity.class, EntityDataSerializers.BOOLEAN);
@@ -109,7 +111,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
         };
 
         if (!level.isClientSide())
-            this.setVariant(this.getRandom().nextInt(5));
+            this.setVariant(this.getRandom().nextInt(VARIANTS));
     }
 
     private float getTentacleSpeed() {
@@ -124,7 +126,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable {
     }
 
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, variant);
+        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
 
     public float getGlowPulse(float partialTick) {

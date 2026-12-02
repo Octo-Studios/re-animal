@@ -99,7 +99,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
     }
 
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, variant);
+        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
 
     @Override
@@ -241,7 +241,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity {
         super.readAdditionalSaveData(tag);
 
         this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
-        this.setVariant(Mth.clamp(tag.getIntOr("variant", 0), 0, VARIANTS - 1));
+        this.setVariant(tag.getIntOr("variant", 0));
 
         this.updateMoveControl();
     }

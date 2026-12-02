@@ -15,6 +15,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -43,6 +44,8 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.dragonfly.walk");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.dragonfly.fly");
 
+    private static final int VARIANTS = 5;
+
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(DragonflyEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -54,7 +57,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, variant);
+        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
 
     public DragonflyEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -63,7 +66,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity {
         this.setNoGravity(true);
 
         if (!level.isClientSide())
-            this.setVariant(this.getRandom().nextInt(5));
+            this.setVariant(this.getRandom().nextInt(VARIANTS));
     }
 
     @Override

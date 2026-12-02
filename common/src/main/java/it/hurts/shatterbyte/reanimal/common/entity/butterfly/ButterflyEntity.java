@@ -22,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -59,6 +60,8 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.butterfly_baby.walk");
     private static final RawAnimation BABY_FLY = RawAnimation.begin().thenLoop("animation.butterfly_baby.fly");
 
+    private static final int VARIANTS = 5;
+
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ButterflyEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -70,7 +73,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
     }
 
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, variant);
+        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
 
     public void setHoveringNearFlower(boolean hoveringNearFlower) {
@@ -93,7 +96,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity {
         };
 
         if (!level.isClientSide())
-            this.setVariant(this.getRandom().nextInt(5));
+            this.setVariant(this.getRandom().nextInt(VARIANTS));
     }
 
     @Override
