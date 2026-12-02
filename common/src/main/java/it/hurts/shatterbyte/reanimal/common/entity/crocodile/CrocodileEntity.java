@@ -571,11 +571,6 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         return ReAnimalEntities.CROCODILE.create(level, EntitySpawnReason.BREEDING);
     }

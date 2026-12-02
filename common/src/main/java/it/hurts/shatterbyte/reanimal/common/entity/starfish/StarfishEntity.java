@@ -388,11 +388,6 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
     }

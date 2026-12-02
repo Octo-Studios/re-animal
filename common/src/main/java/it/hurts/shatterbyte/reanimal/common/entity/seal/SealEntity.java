@@ -433,11 +433,6 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         var baby = ReAnimalEntities.SEAL.create(level, EntitySpawnReason.BREEDING);
 

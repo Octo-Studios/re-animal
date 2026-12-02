@@ -470,11 +470,6 @@ public class PenguinEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    @Override
     protected Brain<PenguinEntity> makeBrain(Brain.Packed packed) {
         return PenguinAI.BRAIN_PROVIDER.makeBrain(this, packed);
     }

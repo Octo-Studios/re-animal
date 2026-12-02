@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "reanimal:crocodile",
+    "reanimal:penguin",
+    "reanimal:seal",
+    "reanimal:sea_urchin",
+    "reanimal:starfish"
+  ]
+}
