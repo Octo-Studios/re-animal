@@ -4,12 +4,13 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
 
 public class QuillArrowEntity extends AbstractArrow {
     public QuillArrowEntity(EntityType<QuillArrowEntity> entityType, Level level) {
@@ -30,29 +31,25 @@ public class QuillArrowEntity extends AbstractArrow {
     }
 
     @Override
-    protected void onHitEntity(net.minecraft.world.phys.EntityHitResult result) {
-        super.onHitEntity(result);
+    protected void onHit(HitResult result) {
+        super.onHit(result);
 
-        this.level().broadcastEntityEvent(this, (byte) 3);
+        if (this.level() instanceof ServerLevel level) {
+            if (this.getPierceLevel() > 0 && this.piercingIgnoreEntityIds.size() <= this.getPierceLevel())
+                return;
 
-        if (!this.level().isClientSide())
+            var hit = result.getLocation();
+
+            level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ReAnimalItems.QUILL_ARROW), hit.x, hit.y, hit.z, 8, 0, 0, 0, 0.04);
+
             this.discard();
-    }
-
-    @Override
-    protected void onHitBlock(net.minecraft.world.phys.BlockHitResult result) {
-        super.onHitBlock(result);
-
-        this.level().broadcastEntityEvent(this, (byte) 3);
-
-        if (!this.level().isClientSide())
-            this.discard();
+        }
     }
 
     @Override
     public void tick() {
         if (!this.isInGround() && !this.isNoGravity()) {
-            Vec3 motion = this.getDeltaMovement()
+            var motion = this.getDeltaMovement()
                     .scale(0.92D)
                     .add(0.0D, -0.03D, 0.0D);
 
@@ -60,16 +57,5 @@ public class QuillArrowEntity extends AbstractArrow {
         }
 
         super.tick();
-    }
-
-    @Override
-    public void handleEntityEvent(byte id) {
-        if (id == 3) {
-            var particle = new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(this.getDefaultPickupItem()));
-
-            for (int i = 0; i < 8; i++)
-                this.level().addParticle(particle, this.getX(), this.getY(), this.getZ(), (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D);
-        } else
-            super.handleEntityEvent(id);
     }
 }
