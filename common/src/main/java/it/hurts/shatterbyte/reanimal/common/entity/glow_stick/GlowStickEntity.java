@@ -69,6 +69,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private float renderHeightO = 0.07F;
     private float tumbleSpeed;
     private int restTicks;
+    private int lifetimeTicks;
     private boolean stuckRendered;
     private EntityReference<LivingEntity> attachedTo;
     private int attachedTicks;
@@ -242,7 +243,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         tryPlaceGlowLight(this.level(), this.blockPosition());
 
-        if (!this.level().isClientSide() && this.tickCount > MAX_LIFETIME)
+        if (!this.level().isClientSide() && this.lifetimeTicks > MAX_LIFETIME)
             this.expireToItem();
     }
 
@@ -313,12 +314,15 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             this.restTicks = 0;
         }
 
-        if (this.tickCount > MAX_LIFETIME)
+        if (this.lifetimeTicks > MAX_LIFETIME)
             this.expireToItem();
     }
 
     @Override
     public void tick() {
+        if (!this.level().isClientSide())
+            this.lifetimeTicks++;
+
         if (this.isAttached()) {
             this.baseTick();
             this.tickAttached();
@@ -420,7 +424,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             }
         }
 
-        if (!this.level().isClientSide() && this.tickCount > MAX_LIFETIME)
+        if (!this.level().isClientSide() && this.lifetimeTicks > MAX_LIFETIME)
             this.expireToItem();
     }
 
@@ -437,6 +441,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         tag.putFloat("renderYaw", this.renderYaw);
         tag.putFloat("renderTumble", this.renderTumble);
+        tag.putInt("lifetimeTicks", this.lifetimeTicks);
         tag.putBoolean("settled", this.getEntityData().get(SETTLED));
         tag.putInt("stuckFace", this.getEntityData().get(STUCK_FACE));
         EntityReference.store(this.attachedTo, tag, "attachedTo");
@@ -451,6 +456,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         this.renderYaw = tag.getFloatOr("renderYaw", 0F);
         this.renderTumble = tag.getFloatOr("renderTumble", 90F);
+        this.lifetimeTicks = tag.getIntOr("lifetimeTicks", 0);
         this.renderYawO = this.renderYaw;
         this.renderTumbleO = this.renderTumble;
 
