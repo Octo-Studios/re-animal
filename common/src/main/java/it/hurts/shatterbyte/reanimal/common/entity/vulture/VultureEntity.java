@@ -43,6 +43,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class VultureEntity extends Animal implements GeoEntity {
@@ -143,9 +144,18 @@ public class VultureEntity extends Animal implements GeoEntity {
     }
 
     @Override
+    public void addAdditionalSaveData(ValueOutput tag) {
+        super.addAdditionalSaveData(tag);
+
+        tag.putInt("eggTime", this.eggTime);
+    }
+
+    @Override
     public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
 
+        this.eggTime = tag.getIntOr("eggTime", this.eggTime);
+        
         this.updateMoveControl();
     }
 
