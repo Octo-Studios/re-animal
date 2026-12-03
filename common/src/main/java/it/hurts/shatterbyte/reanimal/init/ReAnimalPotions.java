@@ -33,10 +33,6 @@ public class ReAnimalPotions {
     }
 
     private static Holder<Potion> register(String id, Potion potion) {
-        var potionId = Identifier.fromNamespaceAndPath(ReAnimal.MODID, id);
-
-        Registry.register(BuiltInRegistries.POTION, potionId, potion);
-
-        return BuiltInRegistries.POTION.wrapAsHolder(potion);
+        return Registry.registerForHolder(BuiltInRegistries.POTION, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), potion);
     }
 }

@@ -25,10 +25,6 @@ public class ReAnimalMobEffects {
     }
 
     private static Holder<MobEffect> register(String id, MobEffect effect) {
-        var effectId = Identifier.fromNamespaceAndPath(ReAnimal.MODID, id);
-
-        Registry.register(BuiltInRegistries.MOB_EFFECT, effectId, effect);
-
-        return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
+        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), effect);
     }
 }

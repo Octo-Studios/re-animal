@@ -16,7 +16,6 @@ public class ReAnimal {
         ReAnimalSoundEvents.init();
         ReAnimalParticleTypes.init();
         ReAnimalSensorTypes.init();
-        ReAnimalEntityDataSerializers.init();
         ReAnimalCreativeTabs.init();
     }
 }
