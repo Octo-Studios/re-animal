@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.fabric;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
+import it.hurts.shatterbyte.reanimal.init.BiomeSpawn;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
@@ -15,11 +16,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.player.Player;
 
@@ -55,32 +53,8 @@ public class ReAnimalFabric implements ModInitializer {
     }
 
     private static void registerSpawns() {
-        addSpawn("minecraft:is_overworld", ReAnimalEntities.BUTTERFLY, 16, 3, 7);
-        addSpawn("minecraft:is_jungle", ReAnimalEntities.CAPYBARA, 10, 2, 4);
-        addSpawn("c:is_swamp", ReAnimalEntities.CROCODILE, 10, 2, 5);
-        addSpawn("c:is_swamp", ReAnimalEntities.DRAGONFLY, 10, 2, 5);
-        addSpawn("minecraft:is_savanna", ReAnimalEntities.GIRAFFE, 10, 1, 3);
-        addSpawn("minecraft:is_forest", ReAnimalEntities.HEDGEHOG, 10, 2, 5);
-        addSpawn("c:is_swamp", ReAnimalEntities.HIPPOPOTAMUS, 10, 2, 5);
-        addSpawn("minecraft:is_ocean", ReAnimalEntities.JELLYFISH, 25, 2, 10);
-        addSpawn("minecraft:is_jungle", ReAnimalEntities.KIWI, 10, 3, 5);
-        addSpawn("minecraft:is_jungle", ReAnimalEntities.TOUCAN, 10, 2, 4);
-        addSpawn("minecraft:is_savanna", ReAnimalEntities.OSTRICH, 10, 1, 3);
-        addSpawn("minecraft:is_savanna", ReAnimalEntities.MEERKAT, 8, 1, 3);
-        addSpawn("reanimal:spawns_penguin", ReAnimalEntities.PENGUIN, 10, 3, 7);
-        addSpawn("minecraft:is_overworld", ReAnimalEntities.PIGEON, 10, 4, 12);
-        addSpawn("minecraft:is_jungle", ReAnimalEntities.RED_PANDA, 8, 1, 3);
-        addSpawn("minecraft:is_beach", ReAnimalEntities.SEA_URCHIN, 25, 3, 5);
-        addSpawn("minecraft:is_ocean", ReAnimalEntities.SEA_URCHIN, 25, 3, 6);
-        addSpawn("reanimal:spawns_seal", ReAnimalEntities.SEAL, 20, 3, 6);
-        addSpawn("minecraft:is_beach", ReAnimalEntities.STARFISH, 25, 3, 5);
-        addSpawn("minecraft:is_ocean", ReAnimalEntities.STARFISH, 25, 3, 6);
-        addSpawn("c:is_desert", ReAnimalEntities.VULTURE, 10, 1, 5);
-    }
-
-    private static void addSpawn(String biomeTag, EntityType<?> type, int weight, int minCount, int maxCount) {
-        var tag = TagKey.create(Registries.BIOME, Identifier.parse(biomeTag));
-
-        BiomeModifications.addSpawn(BiomeSelectors.tag(tag), type.getCategory(), type, weight, minCount, maxCount);
+        for (var spawn : BiomeSpawn.load())
+            BiomeModifications.addSpawn(BiomeSelectors.tag(spawn.biomes()), spawn.entityType().getCategory(), spawn.entityType(),
+                    spawn.weight(), spawn.minCount(), spawn.maxCount());
     }
 }

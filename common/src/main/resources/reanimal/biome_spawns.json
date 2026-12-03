@@ -1,0 +1,23 @@
+[
+  {"modifier": "spawn_butterfly_overworld", "biome": "minecraft:is_overworld", "entity": "reanimal:butterfly", "weight": 16, "minCount": 3, "maxCount": 7},
+  {"modifier": "spawn_capybara_jungle", "biome": "minecraft:is_jungle", "entity": "reanimal:capybara", "weight": 10, "minCount": 2, "maxCount": 4},
+  {"modifier": "spawn_crocodile_swamp", "biome": "c:is_swamp", "entity": "reanimal:crocodile", "weight": 10, "minCount": 2, "maxCount": 5},
+  {"modifier": "spawn_dragonfly_swamp", "biome": "c:is_swamp", "entity": "reanimal:dragonfly", "weight": 10, "minCount": 2, "maxCount": 5},
+  {"modifier": "spawn_giraffe_savanna", "biome": "minecraft:is_savanna", "entity": "reanimal:giraffe", "weight": 10, "minCount": 1, "maxCount": 3},
+  {"modifier": "spawn_hedgehog_forest", "biome": "minecraft:is_forest", "entity": "reanimal:hedgehog", "weight": 10, "minCount": 2, "maxCount": 5},
+  {"modifier": "spawn_hippopotamus_swamp", "biome": "c:is_swamp", "entity": "reanimal:hippopotamus", "weight": 10, "minCount": 2, "maxCount": 5},
+  {"modifier": "spawn_jellyfish_ocean", "biome": "minecraft:is_ocean", "entity": "reanimal:jellyfish", "weight": 25, "minCount": 2, "maxCount": 10},
+  {"modifier": "spawn_kiwi_jungle", "biome": "minecraft:is_jungle", "entity": "reanimal:kiwi", "weight": 10, "minCount": 3, "maxCount": 5},
+  {"modifier": "spawn_toucan_jungle", "biome": "minecraft:is_jungle", "entity": "reanimal:toucan", "weight": 10, "minCount": 2, "maxCount": 4},
+  {"modifier": "spawn_ostrich_savanna", "biome": "minecraft:is_savanna", "entity": "reanimal:ostrich", "weight": 10, "minCount": 1, "maxCount": 3},
+  {"modifier": "spawn_meerkat_savanna", "biome": "minecraft:is_savanna", "entity": "reanimal:meerkat", "weight": 8, "minCount": 1, "maxCount": 3},
+  {"modifier": "spawn_penguin_cold_overworld", "biome": "reanimal:spawns_penguin", "entity": "reanimal:penguin", "weight": 10, "minCount": 3, "maxCount": 7},
+  {"modifier": "spawn_pigeon_overworld", "biome": "minecraft:is_overworld", "entity": "reanimal:pigeon", "weight": 10, "minCount": 4, "maxCount": 12},
+  {"modifier": "spawn_red_panda_jungle", "biome": "minecraft:is_jungle", "entity": "reanimal:red_panda", "weight": 8, "minCount": 1, "maxCount": 3},
+  {"modifier": "spawn_sea_urchin_beach", "biome": "minecraft:is_beach", "entity": "reanimal:sea_urchin", "weight": 25, "minCount": 3, "maxCount": 5},
+  {"modifier": "spawn_sea_urchin_ocean", "biome": "minecraft:is_ocean", "entity": "reanimal:sea_urchin", "weight": 25, "minCount": 3, "maxCount": 6},
+  {"modifier": "spawn_seal_beach", "biome": "reanimal:spawns_seal", "entity": "reanimal:seal", "weight": 20, "minCount": 3, "maxCount": 6},
+  {"modifier": "spawn_starfish_beach", "biome": "minecraft:is_beach", "entity": "reanimal:starfish", "weight": 25, "minCount": 3, "maxCount": 5},
+  {"modifier": "spawn_starfish_ocean", "biome": "minecraft:is_ocean", "entity": "reanimal:starfish", "weight": 25, "minCount": 3, "maxCount": 6},
+  {"modifier": "spawn_vulture_desert", "biome": "c:is_desert", "entity": "reanimal:vulture", "weight": 10, "minCount": 1, "maxCount": 5}
+]

@@ -14,6 +14,9 @@ dependencies {
     compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}") { transitive = false }
 }
 
+def generatedDataDirectory = layout.buildDirectory.dir('generated/datagen')
+def generatedData = sourceSets.create('generatedData')
+
 neoForge {
     version = neoforge_version
 
@@ -22,9 +25,20 @@ neoForge {
         accessTransformers.from(at.absolutePath)
     }
 
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet generatedData
+        }
+        dataGenerator {
+            sourceSet sourceSets.main
+        }
+    }
+
     runs {
         configureEach {
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
+            loadedMods = [neoForge.mods[mod_id]]
         }
         client {
             client()
@@ -35,13 +49,30 @@ neoForge {
             this.file('runs/server').createParentDirectories()
             gameDirectory = this.mkdir(this.file('runs/server'))
         }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        data {
+            serverData()
+            loadedMods = [neoForge.mods.dataGenerator]
+            gameDirectory = layout.buildDirectory.dir('datagen-run')
+            programArguments.addAll '--mod', mod_id, '--all', '--output', generatedDataDirectory.get().asFile.absolutePath
         }
     }
+}
+
+def runData = tasks.named('runData') {
+    outputs.dir(generatedDataDirectory)
+}
+
+generatedData.resources {
+    srcDir(runData)
+    exclude('.cache/**')
+}
+
+tasks.named('jar') {
+    from(generatedData.output)
+}
+
+tasks.named('sourcesJar') {
+    from(generatedData.allSource)
 }
 
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
