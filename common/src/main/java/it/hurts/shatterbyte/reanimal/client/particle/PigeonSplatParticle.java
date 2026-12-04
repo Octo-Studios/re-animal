@@ -8,16 +8,30 @@ import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaternionf;
 
 public class PigeonSplatParticle extends SingleQuadParticle {
     private static final float FADE_START = 0.75F;
 
+    private final ClipContext supportCheck;
+    private BlockPos supportPos;
+    private BlockState supportState;
+
     public PigeonSplatParticle(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite) {
         super(level, x, y, z, 0D, 0D, 0D, sprite);
+
+        var position = new Vec3(x, y, z);
+        
+        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.positionContext(y));
 
         this.lifetime = 2400 + this.random.nextInt(1200);
         this.gravity = 0F;
@@ -28,6 +42,25 @@ public class PigeonSplatParticle extends SingleQuadParticle {
         this.quadSize = 0.1F + this.random.nextFloat() * 0.08F;
         this.roll = this.random.nextFloat() * Mth.TWO_PI;
         this.oRoll = this.roll;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.supportPos != null && this.level.getBlockState(this.supportPos) == this.supportState)
+            return;
+
+        var hit = this.level.clip(this.supportCheck);
+
+        if (hit.getType() == HitResult.Type.MISS || hit.isInside() || this.y > hit.getLocation().y + 1D / 16D) {
+            this.remove();
+
+            return;
+        }
+
+        this.supportPos = hit.getBlockPos();
+        this.supportState = this.level.getBlockState(this.supportPos);
     }
 
     @Override
