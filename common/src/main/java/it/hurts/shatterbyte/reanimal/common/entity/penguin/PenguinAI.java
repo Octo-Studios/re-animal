@@ -93,7 +93,7 @@ public class PenguinAI {
                                                 MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT
                                         ),
                                         ImmutableList.of(
-                                                Pair.of(RandomStroll.stroll(1F, false), 1),
+                                                Pair.of(strollOnLand(), 1),
                                                 Pair.of(BehaviorBuilder.triggerIf(penguin -> !penguin.isBaby(),
                                                         (OneShot<? super PenguinEntity>) RandomStroll.swim(1.2F)), 1),
                                                 Pair.of(SetWalkTargetFromLookTarget.create(1F, 3), 1),
@@ -103,6 +103,24 @@ public class PenguinAI {
                         )
                 )
         );
+    }
+
+    private static OneShot<PenguinEntity> strollOnLand() {
+        return BehaviorBuilder.create(instance -> instance.group(
+                instance.absent(MemoryModuleType.WALK_TARGET)
+        ).apply(instance, walkTarget -> (level, penguin, gameTime) -> {
+            if (penguin.isInWater())
+                return false;
+
+            var target = penguin.shoreStroll.getLandTarget(level, penguin);
+
+            if (target == null)
+                return false;
+
+            walkTarget.set(new WalkTarget(target, 1F, 0));
+
+            return true;
+        }));
     }
 
     private static ActivityData<PenguinEntity> initPanicActivity() {

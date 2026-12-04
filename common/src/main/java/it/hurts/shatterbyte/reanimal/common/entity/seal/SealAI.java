@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.entity.seal;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -111,7 +112,7 @@ public class SealAI {
                         Pair.of(4, new SealHuntFish(1.4F, 16D)),
                         Pair.of(5, new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)),
                         Pair.of(6, new SealMoveToEnvironmentTarget(1.2F)),
-                        Pair.of(7, new SealSwitchEnvironment(16, 0.1F)),
+                        Pair.of(7, new SealSwitchEnvironment(ShoreStroll.RADIUS, 0.1F)),
                         Pair.of(
                                 8,
                                 new RunOne<>(
@@ -503,7 +504,7 @@ public class SealAI {
             if (gameTime < this.nextStartTick)
                 return false;
 
-            var pos = LandRandomPos.getPos(seal, 10, 7);
+            var pos = seal.shoreStroll.getLandTarget(level, seal);
 
             if (pos == null)
                 return false;

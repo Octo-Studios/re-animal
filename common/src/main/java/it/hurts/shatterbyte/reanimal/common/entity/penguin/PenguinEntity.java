@@ -7,6 +7,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -84,6 +85,8 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
     private final MoveControl<?> landMoveControl;
     private final SmoothSwimmingMoveControl<PenguinEntity> swimMoveControl;
+
+    final ShoreStroll shoreStroll = new ShoreStroll();
 
     private int eggTime = this.random.nextInt(6000) + 6000;
 
@@ -286,6 +289,8 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
+        this.shoreStroll.rememberWater(this);
+
         if (this.isInWater()) {
             if (this.swimTicks > 0)
                 --this.swimTicks;

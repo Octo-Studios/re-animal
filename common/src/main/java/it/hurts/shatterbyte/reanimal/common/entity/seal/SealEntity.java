@@ -11,6 +11,7 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallPlay;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -100,6 +101,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     private final BallPlay ballPlay = new BallPlay(this);
 
+    final ShoreStroll shoreStroll = new ShoreStroll();
+
     private float swimPitch;
     private float previousSwimPitch;
     private float swimRoll;
@@ -174,6 +177,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         this.ballPlay.tick();
+
+        this.shoreStroll.rememberWater(this);
 
         if (this.tickCount % 20 == 0) {
             this.checkForThreats();
