@@ -234,8 +234,6 @@ public abstract class PerchingAnimalEntity extends Animal {
 
         this.delayPerching();
 
-        this.setDeltaMovement(Vec3.ZERO);
-
         this.getNavigation().moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, 1D);
 
         this.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1F, 0));

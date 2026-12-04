@@ -69,16 +69,26 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 super.tick();
 
                 if (moving) {
-                    var movement = new Vec3(this.wantedX, this.wantedY, this.wantedZ).subtract(insect.position());
-                    var distance = movement.length();
-                    var speed = insect.getSpeed() * FLIGHT_ACCELERATION / (1D - FLIGHT_DRAG);
+                    var offset = new Vec3(this.wantedX, this.wantedY, this.wantedZ).subtract(insect.position());
+                    var distance = offset.length();
+                    var acceleration = insect.getSpeed() * FLIGHT_ACCELERATION;
+                    var speed = acceleration / (1D - FLIGHT_DRAG);
+                    var desiredMovement = distance < MIN_SPEED ? Vec3.ZERO : offset.scale(Math.min(speed, distance) / distance);
+
+                    var steering = desiredMovement.subtract(insect.getDeltaMovement());
+                    var steeringLength = steering.length();
+                    var maxSteering = insect.hurtTime > 0 ? acceleration : speed;
 
                     insect.setYya(0F);
                     insect.setZza(0F);
-                    insect.setDeltaMovement(distance < MIN_SPEED ? Vec3.ZERO : movement.scale(Math.min(speed, distance) / distance));
+
+                    if (steeringLength > maxSteering)
+                        insect.addDeltaMovement(steering.scale(maxSteering / steeringLength));
+                    else
+                        insect.setDeltaMovement(desiredMovement);
                 } else if (insect.level().isRaining() && !insect.isExposedToPrecipitation()
                         && !insect.hasDryPath(insect.position(), insect.position().add(insect.getDeltaMovement())))
-                    insect.setDeltaMovement(Vec3.ZERO);
+                    insect.stopFlightForShelter();
             }
         };
     }
@@ -144,6 +154,11 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
         return this.seekingShelter;
     }
 
+    void stopFlightForShelter() {
+        if (this.hurtTime == 0)
+            this.setDeltaMovement(Vec3.ZERO);
+    }
+
     @Override
     public float getWalkTargetValue(BlockPos pos) {
         return hasPrecipitationAt(this.level(), pos) ? Float.NEGATIVE_INFINITY : super.getWalkTargetValue(pos);
@@ -189,7 +204,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         this.setYya(0F);
         this.setZza(0F);
-        this.setDeltaMovement(Vec3.ZERO);
+        this.stopFlightForShelter();
         this.setNoGravity(!exposed);
 
         this.shelterSearchTicks = 0;
