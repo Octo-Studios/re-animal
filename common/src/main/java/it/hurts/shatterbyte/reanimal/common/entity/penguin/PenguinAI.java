@@ -29,6 +29,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.pathfinder.Path;
 
 import java.util.List;
 
@@ -81,9 +82,9 @@ public class PenguinAI {
                                         )
                                 )
                         ),
-                        Pair.of(3, new HuntFish()),
-                        Pair.of(4, new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)),
-                        Pair.of(5, new SwitchEnvironment()),
+                        Pair.of(3, new SwitchEnvironment()),
+                        Pair.of(4, new HuntFish()),
+                        Pair.of(5, new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)),
                         Pair.of(
                                 6,
                                 new RunOne<>(
@@ -141,17 +142,18 @@ public class PenguinAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, PenguinEntity penguin) {
-            if (penguin.isBaby() || penguin.isPassenger() || penguin.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
-                    || penguin.isInWater() && !penguin.wantsToSwim())
+            if (penguin.isBaby() || penguin.isPassenger() || penguin.hasEnvironmentTarget()
+                    || penguin.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
                 return false;
 
             this.target = null;
 
             var range = penguin.getAttributeValue(Attributes.FOLLOW_RANGE);
             var nearestDistance = range * range;
+            var canHuntInWater = penguin.isInWater() || penguin.wantsToSwim();
 
             for (var item : level.getEntitiesOfClass(ItemEntity.class, penguin.getBoundingBox().inflate(range),
-                    item -> item.isAlive() && penguin.isFood(item.getItem()) && (penguin.wantsToSwim() || !item.isInWater()))) {
+                    item -> item.isAlive() && penguin.isFood(item.getItem()) && (canHuntInWater || !item.isInWater()))) {
                 var distance = penguin.distanceToSqr(item);
 
                 if (distance <= nearestDistance) {
@@ -163,7 +165,7 @@ public class PenguinAI {
             if (this.target != null)
                 return true;
 
-            if (!penguin.wantsToSwim() || level.getGameTime() < this.nextHunt
+            if (!canHuntInWater || level.getGameTime() < this.nextHunt
                     || penguin.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER))
                 return false;
 
@@ -185,8 +187,9 @@ public class PenguinAI {
 
         @Override
         protected boolean canStillUse(ServerLevel level, PenguinEntity penguin, long gameTime) {
-            return this.target.isAlive() && penguin.closerThan(this.target, penguin.getAttributeValue(Attributes.FOLLOW_RANGE))
-                    && (penguin.wantsToSwim() || !penguin.isInWater() && this.target instanceof ItemEntity && !this.target.isInWater())
+            return !penguin.hasEnvironmentTarget() && this.target.isAlive()
+                    && penguin.closerThan(this.target, penguin.getAttributeValue(Attributes.FOLLOW_RANGE))
+                    && (penguin.isInWater() || penguin.wantsToSwim() || this.target instanceof ItemEntity && !this.target.isInWater())
                     && !penguin.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                     && !penguin.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)
                     && (this.target instanceof ItemEntity || this.target.isInWater()
@@ -227,10 +230,13 @@ public class PenguinAI {
         @Override
         protected void stop(ServerLevel level, PenguinEntity penguin, long gameTime) {
             penguin.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-            penguin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             penguin.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
 
-            penguin.getNavigation().stop();
+            if (!penguin.hasEnvironmentTarget()) {
+                penguin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+
+                penguin.getNavigation().stop();
+            }
 
             this.target = null;
             this.nextHunt = gameTime + HUNT_COOLDOWN.sample(penguin.getRandom());
@@ -240,14 +246,14 @@ public class PenguinAI {
     public static class SwitchEnvironment extends Behavior<PenguinEntity> {
         private static final int SEARCH_COOLDOWN_TICKS = 20;
 
-        private BlockPos target;
+        private Path path;
         private boolean toWater;
         private long nextSwitch;
 
         public SwitchEnvironment() {
             super(ImmutableMap.of(
-                    MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
-                    MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
+                    MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED,
+                    MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED,
                     MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT
             ), 400);
@@ -257,6 +263,10 @@ public class PenguinAI {
         protected boolean checkExtraStartConditions(ServerLevel level, PenguinEntity penguin) {
             if (penguin.isInWater() == penguin.wantsToSwim() || penguin.isPassenger() || level.getGameTime() < this.nextSwitch
                     || penguin.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
+                return false;
+
+            if ((!penguin.isInWater() || penguin.isBaby()) && (penguin.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
+                    || penguin.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)))
                 return false;
 
             this.nextSwitch = level.getGameTime() + SEARCH_COOLDOWN_TICKS;
@@ -281,7 +291,9 @@ public class PenguinAI {
                 var path = penguin.getNavigation().createPath(target, 0);
 
                 if (path != null && path.canReach()) {
-                    this.target = target;
+                    this.path = path;
+
+                    penguin.setEnvironmentTarget(target);
 
                     return true;
                 }
@@ -292,13 +304,14 @@ public class PenguinAI {
 
         @Override
         protected void start(ServerLevel level, PenguinEntity penguin, long gameTime) {
-            penguin.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.target, 1.2F, 0));
+            penguin.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(penguin.getEnvironmentTarget(), 1.2F, 0));
+
+            penguin.getNavigation().moveTo(this.path, 1.2D);
         }
 
         @Override
         protected boolean canStillUse(ServerLevel level, PenguinEntity penguin, long gameTime) {
             return penguin.isInWater() != this.toWater && penguin.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
-                    && !penguin.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
                     && !penguin.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                     && !penguin.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                     && !penguin.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET);
@@ -306,6 +319,8 @@ public class PenguinAI {
 
         @Override
         protected void stop(ServerLevel level, PenguinEntity penguin, long gameTime) {
+            penguin.setEnvironmentTarget(null);
+
             penguin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 
             penguin.getNavigation().stop();

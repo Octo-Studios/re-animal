@@ -51,6 +51,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class PenguinEntity extends Animal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.penguin.idle");
@@ -89,6 +90,9 @@ public class PenguinEntity extends Animal implements GeoEntity {
     private int landRestTicks = LAND_REST_DURATION.sample(this.random);
     private int swimTicks = SWIM_DURATION.sample(this.random);
     private boolean wasInWater;
+
+    @Nullable
+    private BlockPos environmentTarget;
 
     private Vec3 slideTarget;
     private Vec3 slideDirection;
@@ -140,6 +144,19 @@ public class PenguinEntity extends Animal implements GeoEntity {
 
     public boolean wantsToSwim() {
         return !this.isBaby() && this.landRestTicks == 0 && this.swimTicks > 0;
+    }
+
+    void setEnvironmentTarget(@Nullable BlockPos target) {
+        this.environmentTarget = target;
+    }
+
+    @Nullable
+    BlockPos getEnvironmentTarget() {
+        return this.environmentTarget;
+    }
+
+    boolean hasEnvironmentTarget() {
+        return this.environmentTarget != null;
     }
 
     public float getBodyPitch(float partialTick) {
