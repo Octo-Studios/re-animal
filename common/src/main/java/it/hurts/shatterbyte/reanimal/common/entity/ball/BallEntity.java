@@ -36,6 +36,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -304,6 +305,30 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                 .xRot(-wolf.getViewXRot(partialTick) * Mth.DEG_TO_RAD).yRot(-wolf.getViewYRot(partialTick) * Mth.DEG_TO_RAD);
 
         return wolf.getPosition(partialTick).add(head).add(mouth).add(0D, -this.getBbHeight() * 0.5D, 0D);
+    }
+
+    @Override
+    public void stopRiding() {
+        var vehicle = this.getVehicle();
+
+        super.stopRiding();
+
+        if (vehicle instanceof Wolf wolf && this.level() instanceof ServerLevel level && !this.isRemoved()) {
+            var origin = wolf.position();
+            var bounds = this.makeBoundingBox(origin);
+
+            if (!level.noBlockCollision(this, bounds)) {
+                var center = bounds.getCenter();
+                var freeCenter = level.findFreePosition(this, Shapes.create(bounds), center, this.getBbWidth(), this.getBbHeight(), this.getBbWidth());
+
+                origin = origin.add(freeCenter.orElse(center).subtract(center));
+            }
+
+            var toMouth = this.getCarriedPosition(wolf, 1F).subtract(origin);
+            var movement = Entity.collideBoundingBox(this, toMouth, this.makeBoundingBox(origin), level, List.of());
+
+            this.setPos(origin.add(movement));
+        }
     }
 
     public Vec3 getImpact() {
