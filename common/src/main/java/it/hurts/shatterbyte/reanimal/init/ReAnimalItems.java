@@ -22,6 +22,7 @@ import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MobBucketItem;
+import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.CustomData;
@@ -234,12 +235,12 @@ public class ReAnimalItems {
     }
 
     private static void registerDispenserBehaviors() {
-        DispenserBlock.registerProjectileBehavior(QUILL_ARROW);
-        DispenserBlock.registerProjectileBehavior(KIWI_EGG);
-        DispenserBlock.registerProjectileBehavior(PIGEON_EGG);
-        DispenserBlock.registerProjectileBehavior(TOUCAN_EGG);
-        DispenserBlock.registerProjectileBehavior(VULTURE_EGG);
-        DispenserBlock.registerProjectileBehavior(PENGUIN_EGG);
+        for (var item : ALL_ITEMS) {
+            if (item instanceof ProjectileItem)
+                DispenserBlock.registerProjectileBehavior(item);
+        }
+
+        DispenserBlock.registerBehavior(BALL, new BallDispenseItemBehavior());
 
         var bucketBehavior = DispenserBlock.DISPENSER_REGISTRY.get(Items.COD_BUCKET);
 
