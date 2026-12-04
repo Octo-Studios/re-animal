@@ -59,10 +59,7 @@
                 ]
               }
             }
-          ],
-          "condition": {
-            "type": "minecraft:killed_by_player"
-          }
+          ]
         }
       ]
     }

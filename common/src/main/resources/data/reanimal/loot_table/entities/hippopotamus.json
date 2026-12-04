@@ -59,10 +59,7 @@
                 ]
               }
             }
-          ],
-          "condition": {
-            "type": "minecraft:killed_by_player"
-          }
+          ]
         }
       ]
     },
@@ -90,10 +87,7 @@
                 "max": 1.0
               }
             }
-          ],
-          "condition": {
-            "type": "minecraft:killed_by_player"
-          }
+          ]
         }
       ]
     }
