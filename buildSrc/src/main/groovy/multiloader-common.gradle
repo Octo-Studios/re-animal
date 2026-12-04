@@ -21,6 +21,17 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
                 name = 'Sponge'
                 url = 'https://repo.spongepowered.org/repository/maven-public'
             }

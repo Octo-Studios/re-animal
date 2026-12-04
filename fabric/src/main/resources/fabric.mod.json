@@ -19,6 +19,9 @@
     "client": [
       "it.hurts.shatterbyte.reanimal.fabric.ReAnimalFabricClient"
     ],
+    "jade": [
+      "it.hurts.shatterbyte.reanimal.compat.jade.ReAnimalJadePlugin"
+    ],
     "jei_mod_plugin": [
       "it.hurts.shatterbyte.reanimal.client.compat.jei.ReAnimalJeiPlugin"
     ],

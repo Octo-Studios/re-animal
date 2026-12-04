@@ -8,6 +8,7 @@ import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -41,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 
-public class KiwiEntity extends Animal implements GeoEntity {
+public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.kiwi.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.kiwi.walk");
     private static final RawAnimation KICK = RawAnimation.begin().then("animation.kiwi.kick", LoopType.PLAY_ONCE);
@@ -268,8 +269,13 @@ public class KiwiEntity extends Animal implements GeoEntity {
         return PlayState.CONTINUE;
     }
 
+    @Override
+    public int getEggTime() {
+        return this.eggTime;
+    }
+
     private void tickEggLaying() {
-        if (this.level().isClientSide() || this.isBaby())
+        if (this.level().isClientSide() || !this.isEggTimerActive())
             return;
 
         if (--this.eggTime > 0)

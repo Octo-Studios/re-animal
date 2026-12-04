@@ -7,6 +7,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
@@ -54,7 +55,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-public class PenguinEntity extends Animal implements GeoEntity {
+public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.penguin.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.penguin.walk");
     private static final RawAnimation SLIDE = RawAnimation.begin().thenLoop("animation.penguin.slide");
@@ -590,8 +591,18 @@ public class PenguinEntity extends Animal implements GeoEntity {
         return PlayState.CONTINUE;
     }
 
+    @Override
+    public int getEggTime() {
+        return this.eggTime;
+    }
+
+    @Override
+    public boolean isEggTimerActive() {
+        return EggLayingBird.super.isEggTimerActive() && !this.isInWater() && this.onGround();
+    }
+
     private void tickEggLaying() {
-        if (this.level().isClientSide() || this.isBaby() || this.isInWater() || !this.onGround())
+        if (this.level().isClientSide() || !this.isEggTimerActive())
             return;
 
         if (--this.eggTime > 0)

@@ -9,6 +9,7 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -53,7 +54,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, VariantAnimal {
+public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, VariantAnimal, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.pigeon.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.pigeon.walk");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.pigeon.fly");
@@ -450,8 +451,13 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
                 .add(Attributes.STEP_HEIGHT, 1.1D);
     }
 
+    @Override
+    public int getEggTime() {
+        return this.eggTime;
+    }
+
     private void tickEggLaying() {
-        if (this.level().isClientSide() || this.isBaby())
+        if (this.level().isClientSide() || !this.isEggTimerActive())
             return;
 
         if (--this.eggTime > 0)

@@ -9,6 +9,7 @@ import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -42,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.function.IntFunction;
 
-public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRideableJumping {
+public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRideableJumping, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ostrich.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.ostrich.walk");
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.ostrich.run");
@@ -600,8 +601,18 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         return PlayState.CONTINUE;
     }
 
+    @Override
+    public int getEggTime() {
+        return this.eggTime;
+    }
+
+    @Override
+    public boolean isEggTimerActive() {
+        return EggLayingBird.super.isEggTimerActive() && this.hasEgg;
+    }
+
     private void tickEggLaying() {
-        if (this.level().isClientSide() || this.isBaby() || !this.hasEgg)
+        if (this.level().isClientSide() || !this.isEggTimerActive())
             return;
 
         if (--this.eggTime > 0)
