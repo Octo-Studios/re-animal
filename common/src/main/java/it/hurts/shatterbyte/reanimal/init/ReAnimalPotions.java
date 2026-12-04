@@ -22,12 +22,14 @@ public class ReAnimalPotions {
     public static Holder<Potion> LONG_GLOWING;
 
     public static void init() {
-        QUILL = register("quill", new Potion("quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 270)));
-        LONG_QUILL = register("long_quill", new Potion("long_quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 540)));
-        STRONG_QUILL = register("strong_quill", new Potion("strong_quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 120, 1)));
-        CRAMPS = register("cramps", new Potion("cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 180)));
-        LONG_CRAMPS = register("long_cramps", new Potion("long_cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 480)));
-        STRONG_CRAMPS = register("strong_cramps", new Potion("strong_cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 90, 1)));
+        QUILL = register("quill", new Potion("quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 180)));
+        LONG_QUILL = register("long_quill", new Potion("long_quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 480)));
+        STRONG_QUILL = register("strong_quill", new Potion("strong_quill", new MobEffectInstance(ReAnimalMobEffects.QUILL, 20 * 90, 1)));
+
+        CRAMPS = register("cramps", new Potion("cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 45)));
+        LONG_CRAMPS = register("long_cramps", new Potion("long_cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 20 * 90)));
+        STRONG_CRAMPS = register("strong_cramps", new Potion("strong_cramps", new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 432, 1)));
+
         GLOWING = register("glowing", new Potion("glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 180)));
         LONG_GLOWING = register("long_glowing", new Potion("long_glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 480)));
     }
