@@ -135,10 +135,9 @@ public class EatBlockOnSurface<E extends Animal & SurfaceGrazer> extends Behavio
         }
 
         navigation.stop();
+        navigation.stopAtSurfaceTarget();
 
         entity.getMoveControl().setWait();
-
-        entity.setDeltaMovement(Vec3.ZERO);
 
         if (this.eatTime % 4 == 0) {
             var state = level.getBlockState(this.target);

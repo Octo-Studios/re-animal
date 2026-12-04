@@ -331,7 +331,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         }
 
         if (this.path.isDone()) {
-            this.climber.setDeltaMovement(Vec3.ZERO);
+            this.stopAtSurfaceTarget();
 
             return;
         }
@@ -387,6 +387,10 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         super.stop();
 
         this.motion = Vec3.ZERO;
+    }
+
+    protected void stopAtSurfaceTarget() {
+        this.climber.setDeltaMovement(Vec3.ZERO);
     }
 
     public boolean isOnSurfacePath() {

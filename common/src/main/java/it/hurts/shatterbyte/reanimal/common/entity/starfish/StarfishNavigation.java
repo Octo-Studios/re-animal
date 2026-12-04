@@ -12,6 +12,11 @@ public class StarfishNavigation extends AquaticSurfaceNavigation<StarfishEntity>
     }
 
     @Override
+    protected void stopAtSurfaceTarget() {
+        this.climber.setSpeed(0F);
+    }
+
+    @Override
     public Vec3 adjustSurfaceMovement(Vec3 from, Vec3 movement, Direction side) {
         var up = this.climber.getSurfaceRotation(1F).transformPositiveY(new Vector3f());
         var alignment = Math.min(1F, Math.abs(up.dot(side.getUnitVec3f())));

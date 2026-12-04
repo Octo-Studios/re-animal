@@ -221,6 +221,19 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
+    public void knockback(double power, double x, double z, DamageSource source, float damage, boolean comesFromEffect) {
+        var previousMovement = this.getDeltaMovement();
+
+        super.knockback(power, x, z, source, damage, comesFromEffect);
+
+        if (!this.level().isClientSide() && !this.getDeltaMovement().equals(previousMovement)) {
+            this.setEating(false);
+
+            this.getNavigation().stop();
+        }
+    }
+
+    @Override
     public void travel(Vec3 vec) {
         var navigation = (StarfishNavigation) this.getNavigation();
         var side = this.getClimbingSide();
@@ -228,12 +241,16 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
         if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isPassenger() && !this.isInLava()
                 && (followingPath || side != Direction.DOWN && navigation.hasSupport(this.position(), side))) {
-            this.setDeltaMovement(followingPath ? navigation.getMotion() : navigation.adjustSurfaceMovement(this.position(), Vec3.ZERO, side));
-            this.move(MoverType.SELF, this.getDeltaMovement());
-            this.setOnGround(side == Direction.DOWN);
+            var crawlMovement = followingPath ? navigation.getMotion() : navigation.adjustSurfaceMovement(this.position(), Vec3.ZERO, side);
+
+            this.move(MoverType.SELF, this.getDeltaMovement().add(crawlMovement));
+            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInWater() ? this.getWaterSlowDown() : this.getAirDrag()));
+
+            this.setOnGround(side == Direction.DOWN && navigation.hasSupport(this.position(), side));
             this.resetFallDistance();
         } else {
-            if (!this.level().isClientSide())
+            if (!this.level().isClientSide() && side != Direction.DOWN
+                    && (side == Direction.UP || this.level().noCollision(this, super.makeBoundingBox(this.position()))))
                 this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
 
             super.travel(vec);
@@ -385,7 +402,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
         var controller = state.controller();
         var entity = state.animatable();
 
-        if (!entity.onGround() || entity.getDeltaMovement().multiply(1, 0, 1).length() > 0)
+        if (!entity.onGround() || entity.walkAnimation.isMoving())
             controller.setAnimation(WOBBLE);
         else
             controller.setAnimation(IDLE);
