@@ -296,7 +296,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setVariant(tag.getIntOr("variant", 0));
+        this.setVariant(tag.getIntOr("variant", this.getVariant()));
         this.setClimbingSide(Direction.from3DDataValue(tag.getIntOr("ClimbingSide", Direction.DOWN.get3DDataValue())), Vec3.ZERO);
         this.setFromBucket(tag.getBooleanOr("FromBucket", false));
     }

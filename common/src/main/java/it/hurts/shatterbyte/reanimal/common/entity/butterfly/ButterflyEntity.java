@@ -160,7 +160,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setVariant(tag.getIntOr("variant", 0));
+        this.setVariant(tag.getIntOr("variant", this.getVariant()));
     }
 
     @Override

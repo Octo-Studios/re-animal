@@ -248,7 +248,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
         this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
 
-        this.setVariant(tag.getIntOr("variant", 0));
+        this.setVariant(tag.getIntOr("variant", this.getVariant()));
 
         this.updateMoveControl();
     }
