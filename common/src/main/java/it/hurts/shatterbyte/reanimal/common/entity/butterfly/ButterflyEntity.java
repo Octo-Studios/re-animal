@@ -186,11 +186,6 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected SoundEvent getAmbientSound() {
-        return ReAnimalSoundEvents.BUTTERFLY_IDLE;
-    }
-
-    @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return ReAnimalSoundEvents.BUTTERFLY_HURT;
     }
