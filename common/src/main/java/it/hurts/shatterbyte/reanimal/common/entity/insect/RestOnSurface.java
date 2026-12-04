@@ -53,20 +53,12 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
             for (var face : directions) {
                 var kind = face == Direction.UP ? 0 : face == Direction.DOWN ? 2 : 1;
 
-                if (found[kind] || !insect.canRestOn(pos, face))
+                if (found[kind])
                     continue;
 
-                var adjacent = pos.relative(face);
-                var space = level.getBlockState(adjacent);
+                var target = insect.getRestingPosition(pos, face);
 
-                if (!space.getFluidState().isEmpty() || !space.getCollisionShape(level, adjacent).isEmpty())
-                    continue;
-
-                var halfHeight = insect.getBbHeight() * 0.5D;
-                var extent = face.getAxis() == Direction.Axis.Y ? halfHeight : insect.getBbWidth() * 0.5D;
-                var target = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5D + extent)).subtract(0D, halfHeight, 0D);
-
-                if (insect.canFlyDirectlyTo(target)) {
+                if (target != null && insect.canFlyDirectlyTo(target)) {
                     candidates.add(new LandingSpot(pos.immutable(), face, target));
 
                     found[kind] = true;
@@ -97,8 +89,7 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
     protected boolean canStillUse(ServerLevel level, FlyingInsectEntity insect, long timestamp) {
         return insect.canLand() && !insect.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
                 && (insect.isResting() || this.approachTicks < APPROACH_TICKS
-                && insect.canRestOn(this.landing.support(), this.landing.face())
-                && level.getFluidState(BlockPos.containing(this.landing.target())).isEmpty()
+                && this.landing.target().equals(insect.getRestingPosition(this.landing.support(), this.landing.face()))
                 && insect.canFlyDirectlyTo(this.landing.target()));
     }
 

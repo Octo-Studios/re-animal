@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements SurfaceClimber {
     private static final EntityDataAccessor<Integer> RESTING_FACE = SynchedEntityData.defineId(FlyingInsectEntity.class, EntityDataSerializers.INT);
@@ -327,10 +328,32 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER);
     }
 
-    boolean canRestOn(BlockPos pos, Direction face) {
-        var state = this.level().getBlockState(pos);
+    @Nullable Vec3 getRestingPosition(BlockPos pos, Direction face) {
+        var level = this.level();
+        var state = level.getBlockState(pos);
+        var shape = state.getCollisionShape(level, pos);
 
-        return !this.getType().isBlockDangerous(state) && Block.isFaceFull(state.getCollisionShape(this.level(), pos), face);
+        if (this.getType().isBlockDangerous(state) || shape.isEmpty() || face != Direction.UP && !Block.isFaceFull(shape, face))
+            return null;
+
+        var adjacent = pos.relative(face);
+        var space = level.getBlockState(adjacent);
+
+        if (!space.getFluidState().isEmpty() || !space.getCollisionShape(level, adjacent).isEmpty())
+            return null;
+
+        var center = Vec3.atCenterOf(pos);
+
+        if (face == Direction.UP) {
+            var target = center.with(Direction.Axis.Y, pos.getY() + shape.max(Direction.Axis.Y));
+
+            return level.getFluidState(BlockPos.containing(target)).isEmpty() && this.surfaceNavigation.canRest(target) ? target : null;
+        }
+
+        var halfHeight = this.getBbHeight() * 0.5D;
+        var extent = face == Direction.DOWN ? halfHeight : this.getBbWidth() * 0.5D;
+
+        return center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5D + extent)).subtract(0D, halfHeight, 0D);
     }
 
     void delayLanding() {
