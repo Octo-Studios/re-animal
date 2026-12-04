@@ -7,6 +7,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
@@ -165,16 +166,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     private void tickScared(ServerLevel level) {
-        LivingEntity threat = null;
-
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5D, 2D, 5D), entity -> entity != this)) {
-            if (!this.isScaredBy(entity))
-                continue;
-
-            threat = entity;
-
-            break;
-        }
+        var threat = BrainUtil.findNearbyThreat(level, this, 5D, 2D, this::isScaredBy);
 
         this.scared = threat != null;
 

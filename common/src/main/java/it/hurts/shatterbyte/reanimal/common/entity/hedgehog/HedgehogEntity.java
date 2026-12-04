@@ -8,6 +8,7 @@ import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import io.netty.buffer.ByteBuf;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -47,6 +48,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -257,6 +259,9 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         if (this.isOnHead())
             this.setDigging(false);
         else {
+            if (this.canStayRolledUp() && !serverLevel.getEntitiesOfClass(Projectile.class, this.getScareBounds(), BrainUtil::isFlyingProjectile).isEmpty())
+                this.getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80);
+
             ((Brain<HedgehogEntity>) this.getBrain()).tick(serverLevel, this);
 
             HedgehogAI.updateActivity(this);
@@ -509,8 +514,12 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         return !this.isPanicking() && !this.isInLiquid() && !this.isLeashed() && !this.isPassenger() && !this.isVehicle();
     }
 
+    private AABB getScareBounds() {
+        return this.getBoundingBox().inflate(5D, 2D, 5D);
+    }
+
     public boolean isScaredBy(LivingEntity entity) {
-        if (!this.getBoundingBox().inflate(5F, 2F, 5F).intersects(entity.getBoundingBox()))
+        if (!this.getScareBounds().intersects(entity.getBoundingBox()))
             return false;
         else if (entity.is(EntityTypeTags.UNDEAD))
             return true;

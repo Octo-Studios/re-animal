@@ -8,6 +8,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -282,16 +283,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     private void tickScared(ServerLevel level) {
-        LivingEntity threat = null;
-
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(7D, 3D, 7D), entity -> entity != this)) {
-            if (!this.isScaredBy(entity))
-                continue;
-
-            threat = entity;
-
-            break;
-        }
+        var threat = BrainUtil.findNearbyThreat(level, this, 7D, 3D, this::isScaredBy);
 
         if (threat == null)
             return;
