@@ -24,7 +24,6 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.ai.util.RandomPos;
@@ -177,7 +176,7 @@ public class HippopotamusAI {
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
         return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
-                && self.level() instanceof ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
+                && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
@@ -467,13 +466,15 @@ public class HippopotamusAI {
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, HippopotamusEntity entity) {
             return !entity.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_COOLING_DOWN)
-                    && HippopotamusAI.getAttackTarget(entity).filter(entity::isWithinMeleeAttackRange).isPresent();
+                    && HippopotamusAI.getAttackTarget(entity).filter(entity::canBite).isPresent();
         }
 
         @Override
         protected void start(ServerLevel level, HippopotamusEntity entity, long gameTime) {
             this.elapsedTicks = 0;
             this.dealtDamage = false;
+
+            entity.getBrain().eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
 
             entity.startAttackAnimation();
         }
@@ -491,7 +492,7 @@ public class HippopotamusAI {
             HippopotamusAI.getAttackTarget(entity).ifPresent(target -> {
                 entity.getLookControl().setLookAt(target, 30F, 30F);
 
-                if (!this.dealtDamage && this.elapsedTicks == this.hitTick && entity.isWithinMeleeAttackRange(target)) {
+                if (!this.dealtDamage && this.elapsedTicks == this.hitTick && entity.canBite(target)) {
                     this.dealtDamage = entity.doHurtTarget((ServerLevel) entity.level(), target);
 
                     if (this.dealtDamage)

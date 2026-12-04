@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.schedule.Activity;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,13 @@ public class BrainUtil {
 
     public static boolean isFlyingProjectile(Projectile projectile) {
         return !(projectile instanceof PigeonDroppingEntity) && projectile.getDeltaMovement().lengthSqr() > 0D;
+    }
+
+    public static boolean canPursueTarget(ServerLevel level, LivingEntity hunter, LivingEntity target) {
+        if (hunter.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, target))
+            return Sensor.isEntityAttackableIgnoringLineOfSight(level, hunter, target);
+
+        return Sensor.isEntityAttackable(level, hunter, target);
     }
 
     public static <E extends LivingEntity> ActivityData<E> panicActivity() {

@@ -26,7 +26,6 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.monster.Monster;
@@ -158,7 +157,7 @@ public class CrocodileAI {
         return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
-                && self.level() instanceof ServerLevel serverLevel && Sensor.isEntityAttackable(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
+                && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {

@@ -27,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -247,6 +248,10 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     @Override
     public boolean canFallInLove() {
         return super.canFallInLove() && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PREGNANT);
+    }
+
+    boolean canBite(LivingEntity target) {
+        return this.isWithinMeleeAttackRange(target) && this.hasLineOfSight(target);
     }
 
     @Override
