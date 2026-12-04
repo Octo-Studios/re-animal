@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.EatBlockOnSurface;
+import it.hurts.shatterbyte.reanimal.common.entity.ReturnToWater;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
@@ -50,6 +51,7 @@ public class StarfishAI {
                     initCoreActivity(),
                     initIdleActivity(),
                     initFightActivity(),
+                    ActivityData.create(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater())),
                     ActivityData.create(Activity.WORK, 0, ImmutableList.of())
             )
     );
@@ -129,7 +131,8 @@ public class StarfishAI {
             entity.getMoveControl().setWait();
         }
 
-        brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.FIGHT, entity.isEating() ? Activity.WORK : Activity.IDLE));
+        if (!ReturnToWater.activateIfStranded(entity))
+            brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.FIGHT, entity.isEating() ? Activity.WORK : Activity.IDLE));
     }
 
     private static boolean canHunt(StarfishEntity entity) {

@@ -1,31 +1,14 @@
 package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 
-import it.hurts.shatterbyte.reanimal.common.entity.SurfaceNavigation;
-import net.minecraft.core.BlockPos;
+import it.hurts.shatterbyte.reanimal.common.entity.AquaticSurfaceNavigation;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-public class StarfishNavigation extends SurfaceNavigation<StarfishEntity> {
+public class StarfishNavigation extends AquaticSurfaceNavigation<StarfishEntity> {
     public StarfishNavigation(StarfishEntity starfish, Level level) {
-        super(starfish, level, (state, side) -> true, 0.04D);
-    }
-
-    @Override
-    protected boolean canNavigate() {
-        return !this.climber.isPassenger() && !this.climber.isInLava();
-    }
-
-    @Override
-    protected boolean useGroundPath() {
-        return false;
-    }
-
-    @Override
-    protected boolean canOccupy(BlockPos pos) {
-        return super.canOccupy(pos) || this.level.getFluidState(pos).is(FluidTags.WATER);
+        super(starfish, level, (state, side) -> true);
     }
 
     @Override

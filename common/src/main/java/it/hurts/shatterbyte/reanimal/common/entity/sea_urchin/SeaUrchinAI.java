@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.EatBlockOnSurface;
+import it.hurts.shatterbyte.reanimal.common.entity.ReturnToWater;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.starfish.StarfishEntity;
@@ -39,6 +40,7 @@ public class SeaUrchinAI {
                     initCoreActivity(),
                     initIdleActivity(),
                     initAvoidActivity(),
+                    ActivityData.create(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater())),
                     ActivityData.create(Activity.WORK, 0, ImmutableList.of())
             )
     );
@@ -103,7 +105,8 @@ public class SeaUrchinAI {
                 .flatMap(visible -> visible.findClosest(target -> target instanceof StarfishEntity starfish && !starfish.isBaby()
                         && entity.closerThan(target, entity.getAttributeValue(Attributes.FOLLOW_RANGE)))));
 
-        brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.AVOID, entity.isEating() ? Activity.WORK : Activity.IDLE));
+        if (!ReturnToWater.activateIfStranded(entity))
+            brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PANIC, Activity.AVOID, entity.isEating() ? Activity.WORK : Activity.IDLE));
     }
 
     private static OneShot<SeaUrchinEntity> fleeStarfish() {

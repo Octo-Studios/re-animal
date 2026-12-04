@@ -41,7 +41,7 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPathNavigation {
-    private static final double GRIP_REACH = 0.125D;
+    protected static final double GRIP_REACH = 0.125D;
 
     protected final E climber;
     private final BiPredicate<BlockState, Direction> surfaces;
