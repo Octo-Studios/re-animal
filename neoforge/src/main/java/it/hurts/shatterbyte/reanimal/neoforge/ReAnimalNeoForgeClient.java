@@ -11,20 +11,48 @@ import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalParticleTypes;
+import it.hurts.shatterbyte.reanimal.neoforge.network.SyncBallRecipePayload;
 import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
+import java.util.List;
+
 public class ReAnimalNeoForgeClient {
+    private static List<RecipeHolder<CraftingRecipe>> syncedBallRecipes = List.of();
+
     public ReAnimalNeoForgeClient(IEventBus modBus) {
         modBus.addListener(this::registerRenderers);
         modBus.addListener(this::registerParticleProviders);
+        modBus.addListener(this::registerPayloadHandlers);
 
         NeoForge.EVENT_BUS.addListener(this::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(RecipesReceivedEvent.class, event -> {
+            if (event.getRecipeTypes().contains(RecipeType.CRAFTING))
+                syncedBallRecipes = List.of();
+        });
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> syncedBallRecipes = List.of());
+    }
+
+    public static List<RecipeHolder<CraftingRecipe>> getSyncedBallRecipes() {
+        return syncedBallRecipes;
+    }
+
+    private void registerPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
+        event.register(SyncBallRecipePayload.TYPE, (payload, context) -> {
+            syncedBallRecipes = payload.recipe().orElse(null) instanceof CraftingRecipe recipe
+                    ? List.of(new RecipeHolder<>(SyncBallRecipePayload.BALL_RECIPE, recipe)) : List.of();
+        });
     }
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

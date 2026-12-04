@@ -59,7 +59,7 @@ public final class BallRecipeDisplays {
                 .map(stack -> stack.isEmpty() ? Optional.<Ingredient>empty() : Optional.of(Ingredient.of(stack.getItem())))
                 .toList();
         var recipe = new ShapedRecipe(new Recipe.CommonInfo(false), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, "ball"),
-                new ShapedRecipePattern(3, 3, ingredients, Optional.empty()), ItemStackTemplate.fromNonEmptyStack(new BallRecipe().assemble(input)));
+                new ShapedRecipePattern(3, 3, ingredients, Optional.empty()), ItemStackTemplate.fromNonEmptyStack(BallRecipe.createBall(colors)));
 
         return new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ball/" + name)), recipe);
     }
