@@ -46,7 +46,6 @@ import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -766,7 +765,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     boolean canLayEggAt(ServerLevel level, BlockPos pos) {
         var ground = level.getBlockState(pos.below());
 
-        return (ground.is(BlockTags.SAND) || ground.is(Blocks.MUD)) && level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty();
+        return (ground.is(BlockTags.SAND) || ground.is(BlockTags.SUBSTRATE_OVERWORLD)) && level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty();
     }
 
     @Nullable
