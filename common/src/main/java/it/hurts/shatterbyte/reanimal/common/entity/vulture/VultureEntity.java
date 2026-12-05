@@ -255,7 +255,9 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
         if (this.level().isClientSide() || !this.isEggTimerActive())
             return;
 
-        if (--this.eggTime > 0)
+        this.eggTime = Math.max(0, this.eggTime - 1);
+
+        if (this.eggTime > 0 || !this.onGround())
             return;
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
