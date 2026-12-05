@@ -21,7 +21,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.InteractionHand;
@@ -35,7 +34,6 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableIt
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
@@ -525,11 +523,13 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         var state = level.getBlockState(pos);
 
         if (!state.is(ReAnimalBlocks.GLOW_LIGHT)) {
-            var glowState = ReAnimalBlocks.GLOW_LIGHT.defaultBlockState()
-                    .setValue(GlowLightBlock.WATERLOGGED, state.getFluidState().is(FluidTags.WATER))
-                    .setValue(GlowLightBlock.LEVEL, lightLevel);
+            var glowState = ReAnimalBlocks.GLOW_LIGHT.defaultBlockState().setValue(GlowLightBlock.LEVEL, lightLevel);
+            var fluid = state.getFluidState();
 
-            level.setBlock(pos, glowState, 3);
+            if (fluid.isEmpty())
+                level.setBlockAndUpdate(pos, glowState);
+            else
+                ReAnimalBlocks.GLOW_LIGHT.placeLiquid(level, pos, glowState, fluid);
         }
 
         if (level.getBlockEntity(pos) instanceof GlowLightBlockEntity glowLight)
@@ -566,10 +566,9 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         if (state.isAir())
             return true;
 
-        if (state.is(Blocks.WATER))
-            return state.getFluidState().isSource();
+        var fluid = state.getFluidState();
 
-        return false;
+        return !fluid.isEmpty() && state == fluid.createLegacyBlock() && ReAnimalBlocks.GLOW_LIGHT.canWaterlog(level, pos, fluid.getType());
     }
 
     @Override
