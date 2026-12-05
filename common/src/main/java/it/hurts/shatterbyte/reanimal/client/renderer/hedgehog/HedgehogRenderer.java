@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.client.renderer.hedgehog;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.math.Axis;
 import it.hurts.shatterbyte.reanimal.client.model.hedgehog.HedgehogModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
@@ -50,8 +51,11 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
 
         var transform = renderPassInfo.getGeckolibData(MobPerch.TRANSFORM);
 
-        if (transform != null)
+        if (transform != null) {
             renderPassInfo.poseStack().mulPose(transform);
+            
+            renderPassInfo.poseStack().rotateDegrees(Axis.YP, 180F);
+        }
     }
 
     @Override
