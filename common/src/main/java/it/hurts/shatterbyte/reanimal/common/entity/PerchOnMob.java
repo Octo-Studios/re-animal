@@ -1,12 +1,14 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 
@@ -64,8 +66,11 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
             animal.perchOn(this.target);
 
             this.doStop(level, animal, timestamp);
-        } else
-            animal.getMoveControl().setWantedPosition(position.x, position.y, position.z, 1D);
+        } else {
+            var approach = this.getApproachPosition(animal, this.target, position);
+
+            animal.getMoveControl().setWantedPosition(approach.x, approach.y, approach.z, 1D);
+        }
     }
 
     @Override
@@ -81,8 +86,25 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
     private boolean hasClearApproach(ServerLevel level, PerchingAnimalEntity animal, LivingEntity host) {
         var position = animal.getPerchPosition(host);
+        var approach = this.getApproachPosition(animal, host, position);
 
         return level.noCollision(animal, animal.getBoundingBox().move(position.subtract(animal.position())))
-                && level.clip(new ClipContext(animal.getEyePosition(), position, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, animal)).getType() == HitResult.Type.MISS;
+                && this.isPathClear(level, animal, animal.getEyePosition(), approach)
+                && (approach == position || this.isPathClear(level, animal, approach, position));
+    }
+
+    private Vec3 getApproachPosition(PerchingAnimalEntity animal, LivingEntity host, Vec3 perch) {
+        if (animal.getY() >= perch.y)
+            return perch;
+
+        var halfWidth = animal.getBbWidth() * 0.5D;
+        var bounds = host.getBoundingBox();
+
+        return new Vec3(Mth.clamp(animal.getX(), bounds.minX - halfWidth, bounds.maxX + halfWidth),
+                perch.y + halfWidth, Mth.clamp(animal.getZ(), bounds.minZ - halfWidth, bounds.maxZ + halfWidth));
+    }
+
+    private boolean isPathClear(ServerLevel level, PerchingAnimalEntity animal, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, animal)).getType() == HitResult.Type.MISS;
     }
 }
