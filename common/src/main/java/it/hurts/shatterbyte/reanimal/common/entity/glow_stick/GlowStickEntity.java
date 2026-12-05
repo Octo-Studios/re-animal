@@ -193,6 +193,11 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         return face < 0 ? null : Direction.from3DDataValue(face);
     }
 
+    @Override
+    public boolean isPushedByFluid() {
+        return this.getStuckFace() == null;
+    }
+
     public LivingEntity getAttachedEntity() {
         if (!this.level().isClientSide())
             return EntityReference.getLivingEntity(this.attachedTo, this.level());
