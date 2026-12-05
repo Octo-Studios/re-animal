@@ -39,7 +39,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
+import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
@@ -141,12 +141,17 @@ public class CrocodileEntity extends Animal implements GeoEntity {
                 this.movementPitch = this.mob.isInWater() && !this.mob.getNavigation().isDone() ? this.mob.getXRot() : 0F;
             }
         };
-        this.lookControl = new SmoothSwimmingLookControl(this, 10) {
+        this.lookControl = new LookControl(this) {
             @Override
             public void tick() {
                 if (!CrocodileEntity.this.isAmbushing() && !CrocodileEntity.this.isBasking()
                         && !CrocodileEntity.this.isAttacking() && !CrocodileEntity.this.isDashing())
                     super.tick();
+            }
+
+            @Override
+            protected boolean resetXRotOnTick() {
+                return !this.mob.isInWater() && !this.isLookingAtTarget();
             }
         };
         this.navigation = new AmphibiousPathNavigation(this, level);
