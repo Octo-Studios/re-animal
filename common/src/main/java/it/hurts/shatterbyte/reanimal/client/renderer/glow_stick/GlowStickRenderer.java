@@ -70,7 +70,7 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
         for (var stick : sticks) {
             var host = stick.getAttachedEntity();
 
-            if (host == null || host == cameraEntity && !client.gameRenderer.getMainCamera().isDetached())
+            if (host == null || host == player || host == cameraEntity && !client.gameRenderer.mainCamera().isDetached())
                 continue;
 
             var renderer = (GlowStickRenderer) client.getEntityRenderDispatcher().getRenderer(stick);
@@ -157,19 +157,19 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
                 renderPassInfo.poseStack().translate(normal.getX() * height, normal.getY() * height, normal.getZ() * height);
 
             switch (direction) {
-                case DOWN -> renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees(180F));
-                case SOUTH -> renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees(90F));
-                case NORTH -> renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees(-90F));
-                case EAST -> renderPassInfo.poseStack().mulPose(Axis.ZP.rotationDegrees(-90F));
-                case WEST -> renderPassInfo.poseStack().mulPose(Axis.ZP.rotationDegrees(90F));
+                case DOWN -> renderPassInfo.poseStack().rotateDegrees(Axis.XP, 180F);
+                case SOUTH -> renderPassInfo.poseStack().rotateDegrees(Axis.XP, 90F);
+                case NORTH -> renderPassInfo.poseStack().rotateDegrees(Axis.XP, -90F);
+                case EAST -> renderPassInfo.poseStack().rotateDegrees(Axis.ZP, -90F);
+                case WEST -> renderPassInfo.poseStack().rotateDegrees(Axis.ZP, 90F);
                 default -> {
                 }
             }
         } else
             renderPassInfo.poseStack().translate(0F, height, 0F);
 
-        renderPassInfo.poseStack().mulPose(Axis.YP.rotationDegrees(yaw));
-        renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees(tumble));
+        renderPassInfo.poseStack().rotateDegrees(Axis.YP, yaw);
+        renderPassInfo.poseStack().rotateDegrees(Axis.XP, tumble);
         renderPassInfo.poseStack().translate(0F, -0.3125F, 0F);
     }
 }
