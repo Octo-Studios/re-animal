@@ -29,7 +29,7 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, Entity
         var centerHeight = (isBaby ? 2.5D : 6D) / 16D;
 
         poseStack.translate(0D, centerHeight, 0D);
-        poseStack.rotate(renderPassInfo.getGeckolibData(ROLL_ROTATION));
+        poseStack.mulPose(renderPassInfo.getGeckolibData(ROLL_ROTATION));
         poseStack.translate(0D, -centerHeight, 0D);
 
         super.applyRotations(renderPassInfo, poseStack, nativeScale);

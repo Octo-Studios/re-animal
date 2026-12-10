@@ -12,7 +12,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
@@ -97,7 +97,7 @@ public class SealAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, new LayBehavior()),
-                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(2, new AnimalMakeLove(ReAnimalEntities.SEAL, 1F, 1)),
                         Pair.of(3, rideAdult()),
                         Pair.of(
@@ -148,7 +148,7 @@ public class SealAI {
     }
 
     private static BlockPos findWater(ServerLevel level, SealEntity seal, BlockPos origin) {
-        for (var pos : BlockPos.withinBoxByManhattanDistance(origin, 16, 4, 16)) {
+        for (var pos : BlockPos.withinManhattan(origin, 16, 4, 16)) {
             if (!level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).isEmpty()
                     || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty())
                 continue;

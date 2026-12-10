@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:cooked_hippopotamus_meat_smoking"
+        "recipe": "reanimal:cooked_hippopotamus_meat_smoking"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

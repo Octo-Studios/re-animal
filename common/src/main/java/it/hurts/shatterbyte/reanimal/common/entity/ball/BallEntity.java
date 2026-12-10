@@ -23,7 +23,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
-import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -56,6 +55,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     private static final double FOOT_KICK_SPEED = 0.28D;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final InterpolationHandler interpolation = new InterpolationHandler(this);
 
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
@@ -101,6 +101,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         super.tick();
 
         if (this.level().isClientSide()) {
+            this.interpolation.interpolate();
             this.previousRotation.set(this.rotation);
 
             var movement = this.position().subtract(this.previousPosition);
@@ -465,8 +466,8 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    protected InterpolationHandler createInterpolationHandler() {
-        return LinearInterpolationHandler.create(this);
+    public InterpolationHandler getInterpolation() {
+        return this.interpolation;
     }
 
     @Override

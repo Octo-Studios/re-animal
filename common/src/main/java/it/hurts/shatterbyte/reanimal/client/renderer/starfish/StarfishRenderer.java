@@ -33,7 +33,7 @@ public class StarfishRenderer extends GeoEntityRenderer<StarfishEntity, EntityRe
         var centerHeight = halfHeight * Math.abs(up.y) + state.boundingBoxWidth * 0.5F / nativeScale * (1F - Math.abs(up.y));
 
         poseStack.translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
-        poseStack.rotate(rotation);
+        poseStack.mulPose(rotation);
 
         super.applyRotations(renderPassInfo, poseStack, nativeScale);
     }

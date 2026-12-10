@@ -67,7 +67,7 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
         for (var i = 0; i < radius * radius / 2 && checked.size() < MAX_PATH_ATTEMPTS; i++) {
             var pos = origin.offset(random.nextInt(radius * 2 + 1) - radius, random.nextInt(5) - 2, random.nextInt(radius * 2 + 1) - radius);
 
-            if (!level.hasChunkAt(pos) || !isShallowWater(level, pos, depthLimit) || !checked.add(pos))
+            if (!level.isLoaded(pos) || !isShallowWater(level, pos, depthLimit) || !checked.add(pos))
                 continue;
 
             var waterMalus = entity.getPathfindingMalus(PathType.WATER);
@@ -99,7 +99,7 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
             var nodePos = path.getNodePos(node);
 
             for (var block : BlockPos.betweenClosed(nodePos, nodePos.offset(width - 1, 0, width - 1))) {
-                if (!level.hasChunkAt(block) || level.getFluidState(block).is(FluidTags.WATER) && !isShallowWater(level, block, depthLimit))
+                if (!level.isLoaded(block) || level.getFluidState(block).is(FluidTags.WATER) && !isShallowWater(level, block, depthLimit))
                     return false;
             }
         }

@@ -40,7 +40,7 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity, Entity
         if (!(renderPassInfo.renderState() instanceof LivingEntityRenderState livingState) || !livingState.isInWater)
             return;
 
-        renderPassInfo.poseStack().rotateDegrees(Axis.XP, renderPassInfo.getGeckolibData(SWIM_PITCH));
+        renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees(renderPassInfo.getGeckolibData(SWIM_PITCH)));
     }
 
     @Override

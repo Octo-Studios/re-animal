@@ -37,6 +37,7 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -212,8 +213,8 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     }
 
     @Override
-    public void knockback(double power, double x, double z, DamageSource source, float damage, boolean comesFromEffect) {
-        super.knockback(power, x, z, source, damage, comesFromEffect);
+    public void knockback(double power, double x, double z) {
+        super.knockback(power, x, z);
 
         if (!this.level().isClientSide())
             this.startRolling();

@@ -112,7 +112,8 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             return;
         }
 
-        result.getEntity().hurt(this.damageSources().thrown(this, this.getOwner()), 0F);
+        if (this.level() instanceof ServerLevel level)
+            result.getEntity().hurtServer(level, this.damageSources().thrown(this, this.getOwner()), 0F);
     }
 
     @Override
@@ -152,7 +153,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             if (hitLocation.distanceToSqr(pos) < 1.0E-10D)
                 break;
 
-            var hitNormal = Vec3.atLowerCornerOf(hit.getDirection().getStep());
+            var hitNormal = hit.getDirection().getUnitVec3();
 
             this.spawnImpactParticle(hitLocation, hitNormal, bounce);
 

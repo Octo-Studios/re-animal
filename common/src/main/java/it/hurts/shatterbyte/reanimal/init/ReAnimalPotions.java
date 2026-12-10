@@ -7,7 +7,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.alchemy.Potions;
 
 public class ReAnimalPotions {
     public static Holder<Potion> QUILL;
@@ -32,6 +35,19 @@ public class ReAnimalPotions {
 
         GLOWING = register("glowing", new Potion("glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 180)));
         LONG_GLOWING = register("long_glowing", new Potion("long_glowing", new MobEffectInstance(MobEffects.GLOWING, 20 * 480)));
+    }
+
+    public static void registerBrewing(PotionBrewing.Builder builder) {
+        builder.addMix(Potions.AWKWARD, ReAnimalItems.QUILL, QUILL);
+        builder.addMix(QUILL, Items.REDSTONE, LONG_QUILL);
+        builder.addMix(QUILL, Items.GLOWSTONE_DUST, STRONG_QUILL);
+
+        builder.addMix(Potions.AWKWARD, ReAnimalItems.SEA_URCHIN_CAVIAR, CRAMPS);
+        builder.addMix(CRAMPS, Items.REDSTONE, LONG_CRAMPS);
+        builder.addMix(CRAMPS, Items.GLOWSTONE_DUST, STRONG_CRAMPS);
+
+        builder.addMix(Potions.AWKWARD, ReAnimalItems.JELLYFISH_JELLY, GLOWING);
+        builder.addMix(GLOWING, Items.REDSTONE, LONG_GLOWING);
     }
 
     private static Holder<Potion> register(String id, Potion potion) {

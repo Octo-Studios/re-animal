@@ -2,6 +2,7 @@ package it.hurts.shatterbyte.reanimal.neoforge.events;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalPotions;
 import it.hurts.shatterbyte.reanimal.neoforge.network.SyncBallRecipePayload;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +11,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -18,6 +19,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = ReAnimal.MODID)
 public class ReAnimalNeoForgeGameEvents {
+    @SubscribeEvent
+    public static void onRegisterBrewing(RegisterBrewingRecipesEvent event) {
+        ReAnimalPotions.registerBrewing(event.getBuilder());
+    }
+
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         var server = event.getPlayerList().getServer();
@@ -45,12 +51,6 @@ public class ReAnimalNeoForgeGameEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof Player player)
             HedgehogEntity.dropFromHead(player);
-    }
-
-    @SubscribeEvent
-    public static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide())
-            HedgehogEntity.onEntityJoin(event.getEntity());
     }
 
     @SubscribeEvent

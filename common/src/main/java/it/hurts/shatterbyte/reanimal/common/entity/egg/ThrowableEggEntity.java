@@ -73,7 +73,8 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
     public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
 
-        result.getEntity().hurt(this.damageSources().thrown(this, this.getOwner()), 0F);
+        if (this.level() instanceof ServerLevel level)
+            result.getEntity().hurtServer(level, this.damageSources().thrown(this, this.getOwner()), 0F);
     }
 
     protected abstract Item getEggItem();

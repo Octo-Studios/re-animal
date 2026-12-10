@@ -15,7 +15,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
@@ -77,7 +77,7 @@ public class CrocodileAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(CrocodileAI::findNearestAttackableEntity)),
-                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(1, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(2, new AnimalMakeLove(ReAnimalEntities.CROCODILE, 1F, 1)),
                         Pair.of(
                                 3,
@@ -175,7 +175,7 @@ public class CrocodileAI {
             if (crocodile.distanceToSqr(target) > 36D)
                 return false;
 
-            for (var pos : BlockPos.withinBoxByManhattanDistance(target.blockPosition(), 2, 2, 2))
+            for (var pos : BlockPos.withinManhattan(target.blockPosition(), 2, 2, 2))
                 if (level.getFluidState(pos).is(FluidTags.WATER))
                     return true;
 
@@ -187,7 +187,7 @@ public class CrocodileAI {
 
     @Nullable
     private static BlockPos findDeepWater(ServerLevel level, CrocodileEntity crocodile) {
-        for (var pos : BlockPos.withinBoxByManhattanDistance(crocodile.blockPosition(), 8, 4, 8)) {
+        for (var pos : BlockPos.withinManhattan(crocodile.blockPosition(), 8, 4, 8)) {
             if (!level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).is(FluidTags.WATER)
                     || !level.noCollision(crocodile, crocodile.getBoundingBox().move(Vec3.atBottomCenterOf(pos).subtract(crocodile.position()))))
                 continue;
@@ -209,7 +209,7 @@ public class CrocodileAI {
         while (level.getFluidState(origin.above()).is(FluidTags.WATER))
             origin = origin.above();
 
-        for (var pos : BlockPos.withinBoxByManhattanDistance(origin, range, 4, range)) {
+        for (var pos : BlockPos.withinManhattan(origin, range, 4, range)) {
             if (!level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).isEmpty())
                 continue;
 

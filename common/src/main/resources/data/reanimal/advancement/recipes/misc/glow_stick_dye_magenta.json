@@ -29,7 +29,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:glow_stick_dye_magenta"
+        "recipe": "reanimal:glow_stick_dye_magenta"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

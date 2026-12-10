@@ -14,7 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -68,7 +68,7 @@ public class GiraffeAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(1, new GrazeBehavior()),
-                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(3, new AnimalMakeLove(ReAnimalEntities.GIRAFFE, 1F, 1)),
                         Pair.of(
                                 4,
@@ -146,7 +146,7 @@ public class GiraffeAI {
             var reach = Mth.ceil(entity.getBbWidth());
             var nodeOffset = (int) (entity.getBbWidth() + 1F) * 0.5D;
 
-            for (var pos : BlockPos.withinBoxByManhattanDistance(headPos, radius, 0, radius)) {
+            for (var pos : BlockPos.withinManhattan(headPos, radius, 0, radius)) {
                 if (!level.getBlockState(pos).is(ReAnimalTags.Blocks.GIRAFFE_FOOD))
                     continue;
 
@@ -159,7 +159,7 @@ public class GiraffeAI {
 
                 var destinations = new HashSet<BlockPos>();
 
-                for (var groundPos : BlockPos.withinBoxByManhattanDistance(pos.atY(entity.blockPosition().getY()), reach, 0, reach)) {
+                for (var groundPos : BlockPos.withinManhattan(pos.atY(entity.blockPosition().getY()), reach, 0, reach)) {
                     if (isInReach(pos, new Vec3(groundPos.getX() + nodeOffset, eyePosition.y, groundPos.getZ() + nodeOffset), reach))
                         destinations.add(groundPos.immutable());
                 }

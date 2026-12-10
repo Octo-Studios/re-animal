@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:quill_arrow"
+        "recipe": "reanimal:quill_arrow"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

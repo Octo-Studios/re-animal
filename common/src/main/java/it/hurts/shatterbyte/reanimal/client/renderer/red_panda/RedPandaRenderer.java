@@ -37,7 +37,7 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRe
         var centerHeight = halfHeight * Math.abs(up.y) + state.boundingBoxWidth * 0.5F * (1F - Math.abs(up.y));
 
         renderPassInfo.poseStack().translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
-        renderPassInfo.poseStack().rotate(rotation.rotateY(-(180F - state.bodyRot) * Mth.DEG_TO_RAD));
+        renderPassInfo.poseStack().mulPose(rotation.rotateY(-(180F - state.bodyRot) * Mth.DEG_TO_RAD));
 
         super.adjustRenderPose(renderPassInfo);
     }

@@ -49,7 +49,7 @@ public class ReAnimalBlocks {
                         .sound(SoundType.METAL)
                         .randomTicks()
                         .noOcclusion()
-                        .pushReaction(PushReaction.POPPED)));
+                        .pushReaction(PushReaction.DESTROY)));
 
         OSTRICH_EGG = register("ostrich_egg", props -> new OstrichEggBlock(
                 props
@@ -58,7 +58,7 @@ public class ReAnimalBlocks {
                         .sound(SoundType.METAL)
                         .randomTicks()
                         .noOcclusion()
-                        .pushReaction(PushReaction.POPPED)));
+                        .pushReaction(PushReaction.DESTROY)));
     }
 
     private static <T extends Block> T register(String id, Function<BlockBehaviour.Properties, T> factory) {

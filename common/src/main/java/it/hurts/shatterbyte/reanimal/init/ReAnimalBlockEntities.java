@@ -13,13 +13,7 @@ public class ReAnimalBlockEntities {
     public static BlockEntityType<GlowLightBlockEntity> GLOW_LIGHT;
 
     public static void init() {
-        GLOW_LIGHT = register("glow_light",
+        GLOW_LIGHT = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "glow_light"),
                 new BlockEntityType<>(GlowLightBlockEntity::new, Set.of(ReAnimalBlocks.GLOW_LIGHT)));
-    }
-
-    private static <T extends BlockEntityType<?>> T register(String id, T type) {
-        Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), type);
-
-        return type;
     }
 }

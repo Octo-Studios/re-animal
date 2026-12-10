@@ -116,7 +116,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     public SealEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
         super(entityType, level);
 
-        this.moveControl = new SmoothSwimmingMoveControl<>(this, 85, 10, 0.4F, 1F, false) {
+        this.moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.4F, 1F, false) {
             private float movementPitch;
 
             @Override

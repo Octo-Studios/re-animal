@@ -178,8 +178,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
             if ((direction < 0D) == this.rearKick && this.canAttack(this.kickTarget)
                     && this.isWithinMeleeAttackRange(this.kickTarget) && this.hasLineOfSight(this.kickTarget)
                     && this.doHurtTarget(level, this.kickTarget))
-                this.kickTarget.knockback(1.5D, this.getX() - this.kickTarget.getX(), this.getZ() - this.kickTarget.getZ(),
-                        this.damageSources().mobAttack(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE), true);
+                this.kickTarget.knockback(1.5D, this.getX() - this.kickTarget.getX(), this.getZ() - this.kickTarget.getZ());
         }
 
         if (this.kickTicks == 0) {

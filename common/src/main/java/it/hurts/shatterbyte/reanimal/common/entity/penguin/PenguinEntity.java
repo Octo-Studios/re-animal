@@ -84,8 +84,8 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
-    private final MoveControl<?> landMoveControl;
-    private final SmoothSwimmingMoveControl<PenguinEntity> swimMoveControl;
+    private final MoveControl landMoveControl;
+    private final SmoothSwimmingMoveControl swimMoveControl;
 
     final ShoreStroll shoreStroll = new ShoreStroll();
 
@@ -113,7 +113,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
         super(entityType, level);
 
         this.landMoveControl = this.moveControl;
-        this.swimMoveControl = new SmoothSwimmingMoveControl<>(this, 85, 10, 0.4F, 1F, false);
+        this.swimMoveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.4F, 1F, false);
         this.lookControl = new SmoothSwimmingLookControl(this, 10);
         this.navigation = new AmphibiousPathNavigation(this, level) {
             @Override
@@ -231,7 +231,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
             this.bodyPitch = this.isDiving() ? targetPitch : Mth.lerp(0.35F, this.bodyPitch, targetPitch);
         } else if (this.isDiving()) {
-            this.syncPosition = true;
+            this.needsSync = true;
 
             if (this.isInWater() || this.onGround() || this.isPassenger())
                 this.getEntityData().set(DIVING, false);

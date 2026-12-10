@@ -80,7 +80,7 @@ public class GlowLightBlock extends Block implements EntityBlock, SimpleWaterlog
         if (SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState))
             return true;
 
-        return level.isClientSide() || level.setBlockAndUpdate(pos, fluidState.createLegacyBlock());
+        return level.isClientSide() || level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL);
     }
 
     @Nullable

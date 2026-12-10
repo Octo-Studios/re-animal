@@ -58,7 +58,7 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
             var restingRotation = new Quaternionf(rotation).rotateY((180F - renderPassInfo.getGeckolibData(REST_YAW)) * Mth.DEG_TO_RAD);
 
             renderPassInfo.poseStack().translate(-up.x * extent * progress, (halfHeight - up.y * extent) * progress, -up.z * extent * progress);
-            renderPassInfo.poseStack().rotate(new Quaternionf().rotationY(bodyYaw).slerp(restingRotation, progress).rotateY(-bodyYaw));
+            renderPassInfo.poseStack().mulPose(new Quaternionf().rotationY(bodyYaw).slerp(restingRotation, progress).rotateY(-bodyYaw));
         }
 
         super.adjustRenderPose(renderPassInfo);

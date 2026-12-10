@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +24,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
+    public static final MapCodec<QuillPlatformBlock> CODEC = simpleCodec(QuillPlatformBlock::new);
+
     private static final VoxelShape FLOOR_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 0D, 16D, 7D, 16D);
     private static final VoxelShape CEILING_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 9D, 0D, 16D, 16D, 16D);
     private static final VoxelShape NORTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 9D, 16D, 16D, 16D);
@@ -34,6 +37,11 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
         super(properties);
 
         this.registerDefaultState(this.stateDefinition.any().setValue(FACE, AttachFace.WALL).setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<QuillPlatformBlock> codec() {
+        return CODEC;
     }
 
     @Override

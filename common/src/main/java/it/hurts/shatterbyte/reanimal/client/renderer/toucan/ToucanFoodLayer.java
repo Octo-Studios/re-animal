@@ -36,7 +36,7 @@ public class ToucanFoodLayer<R extends EntityRenderState> extends ItemInHandGeoL
         var scale = (float)(0.25D / Math.max(bounds.getXsize(), Math.max(bounds.getYsize(), bounds.getZsize())));
 
         poseStack.pushPose();
-        poseStack.rotateDegrees(Axis.YP, 90F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(90F));
         poseStack.scale(scale, scale, scale);
         poseStack.translate(-center.x, -center.y, -center.z);
 

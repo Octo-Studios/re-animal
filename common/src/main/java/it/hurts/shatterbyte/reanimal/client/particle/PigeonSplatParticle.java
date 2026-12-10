@@ -12,11 +12,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import org.joml.Quaternionf;
 
 public class PigeonSplatParticle extends SingleQuadParticle {
@@ -30,8 +31,8 @@ public class PigeonSplatParticle extends SingleQuadParticle {
         super(level, x, y, z, 0D, 0D, 0D, sprite);
 
         var position = new Vec3(x, y, z);
-        
-        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.positionContext(y));
+        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                new EntityCollisionContext(false, false, y, ItemStack.EMPTY, false, null) {});
 
         this.lifetime = 2400 + this.random.nextInt(1200);
         this.gravity = 0F;

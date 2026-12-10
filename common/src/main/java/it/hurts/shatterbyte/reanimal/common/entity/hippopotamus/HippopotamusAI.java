@@ -14,7 +14,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
@@ -81,7 +81,7 @@ public class HippopotamusAI {
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.create(HippopotamusAI::findNearestAttackableEntity)),
                         Pair.of(1, new LayBehavior()),
-                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(2, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(3, new AnimalMakeLove(ReAnimalEntities.HIPPOPOTAMUS, 1F, 1)),
                         Pair.of(
                                 4,
@@ -267,7 +267,7 @@ public class HippopotamusAI {
             for (var i = 0; i < 64; i++) {
                 var column = origin.offset(random.nextInt(SEARCH_RADIUS * 2 + 1) - SEARCH_RADIUS, 0, random.nextInt(SEARCH_RADIUS * 2 + 1) - SEARCH_RADIUS);
 
-                if (!level.hasChunkAt(column))
+                if (!level.isLoaded(column))
                     continue;
 
                 var pos = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR, column);

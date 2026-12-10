@@ -39,7 +39,10 @@ final class InsectSurfaceNavigation extends SurfaceNavigation<FlyingInsectEntity
         var origin = this.climber.blockPosition();
         var targets = new ArrayList<BlockPos>();
 
-        for (var pos : BlockPos.withinManhattan(origin, CRAWL_RADIUS)) {
+        for (var pos : BlockPos.withinManhattan(origin, CRAWL_RADIUS, CRAWL_RADIUS, CRAWL_RADIUS)) {
+            if (pos.distManhattan(origin) > CRAWL_RADIUS)
+                break;
+
             if (!pos.equals(origin) && !this.getPoints(pos).isEmpty())
                 targets.add(pos.immutable());
         }

@@ -29,7 +29,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:glow_stick_dye_lime"
+        "recipe": "reanimal:glow_stick_dye_lime"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

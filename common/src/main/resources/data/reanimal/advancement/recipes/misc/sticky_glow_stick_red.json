@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:sticky_glow_stick_red"
+        "recipe": "reanimal:sticky_glow_stick_red"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

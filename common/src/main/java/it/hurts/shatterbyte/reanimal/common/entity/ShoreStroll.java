@@ -41,26 +41,32 @@ public class ShoreStroll {
     }
 
     private static @Nullable BlockPos findNearbyWater(ServerLevel level, PathfinderMob mob) {
-        var water = level.findBlocksInManhattan(mob.blockPosition().below(), RADIUS)
-                .filterState(state -> state.getFluidState().is(FluidTags.WATER))
-                .findFirst((pos, state) -> {
-                    var above = pos.above();
-                    var headroom = level.getBlockState(above);
+        var origin = mob.blockPosition().below();
+        for (var pos : BlockPos.withinManhattan(origin, RADIUS, RADIUS, RADIUS)) {
+            if (pos.distManhattan(origin) > RADIUS)
+                break;
 
-                    return state.getCollisionShape(level, pos).isEmpty() && headroom.getFluidState().isEmpty()
-                            && headroom.getCollisionShape(level, above).isEmpty();
-                }).orElse(null);
+            var state = level.getBlockState(pos);
 
-        if (water == null)
-            return null;
+            if (!state.getFluidState().is(FluidTags.WATER) || !state.getCollisionShape(level, pos).isEmpty())
+                continue;
 
-        var surface = Vec3.atBottomCenterOf(water.above());
+            var above = pos.above();
+            var headroom = level.getBlockState(above);
 
-        if (level.clip(new ClipContext(mob.getEyePosition(), surface, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS)
-            return water;
+            if (!headroom.getFluidState().isEmpty() || !headroom.getCollisionShape(level, above).isEmpty())
+                continue;
 
-        var path = mob.getNavigation().createPath(water, 0);
+            var surface = Vec3.atBottomCenterOf(above);
 
-        return path != null && path.canReach() ? water : null;
+            if (level.clip(new ClipContext(mob.getEyePosition(), surface, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS)
+                return pos.immutable();
+
+            var path = mob.getNavigation().createPath(pos, 0);
+
+            return path != null && path.canReach() ? pos.immutable() : null;
+        }
+
+        return null;
     }
 }

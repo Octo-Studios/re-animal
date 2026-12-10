@@ -54,7 +54,7 @@ public class HedgehogRenderer extends GeoEntityRenderer<HedgehogEntity, EntityRe
         if (transform != null) {
             renderPassInfo.poseStack().mulPose(transform);
             
-            renderPassInfo.poseStack().rotateDegrees(Axis.YP, 180F);
+            renderPassInfo.poseStack().mulPose(Axis.YP.rotationDegrees(180F));
         }
     }
 

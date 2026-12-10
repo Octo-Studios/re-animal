@@ -83,7 +83,7 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity, Entity
 
         if (renderPassInfo.renderState() instanceof LivingEntityRenderState livingState) {
             renderPassInfo.poseStack().translate(0, Mth.lerp(landProgress, livingState.isBaby ? 0.23F : 0.5F, 0F), 0);
-            renderPassInfo.poseStack().rotateDegrees(Axis.XP, (-livingState.xRot - 90F) * (1F - landProgress));
+            renderPassInfo.poseStack().mulPose(Axis.XP.rotationDegrees((-livingState.xRot - 90F) * (1F - landProgress)));
         }
     }
 }

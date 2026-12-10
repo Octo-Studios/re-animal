@@ -18,7 +18,8 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -128,9 +129,9 @@ public final class MobPerch {
             });
         } else {
             var collector = new SubmitNodeStorage() {
-                private final SubmitNodeCollection collection = new SubmitNodeCollection(false, this.seeThrough()) {
+                private final SubmitNodeCollection collection = new SubmitNodeCollection(this) {
                     @Override
-                    public <S> void submitModel(Model<? super S> model, S modelState, PoseStack stack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, UvMapping uvMapping, int outlineColor) {
+                    public <S> void submitModel(Model<? super S> model, S modelState, PoseStack stack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, TextureAtlasSprite sprite, int outlineColor, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
                         model.setupAnim(modelState);
 
                         if (!attachment.bound && attachment.point == null) {

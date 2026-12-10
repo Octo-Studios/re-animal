@@ -7,17 +7,18 @@ import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
 import it.hurts.shatterbyte.reanimal.init.BiomeSpawn;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalPotions;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
+import net.fabricmc.fabric.api.registry.FabricPotionBrewingBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -32,6 +33,8 @@ public class ReAnimalFabric implements ModInitializer {
 
         RecipeSynchronization.synchronizeRecipeSerializer(BallRecipe.SERIALIZER);
 
+        FabricPotionBrewingBuilder.BUILD.register(ReAnimalPotions::registerBrewing);
+
         FabricEntityDataRegistry.register(Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_state"), ReAnimalEntityDataSerializers.HEDGEHOG_STATE);
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -43,8 +46,6 @@ public class ReAnimalFabric implements ModInitializer {
 
         ReAnimalSpawnPlacements.registerAll(SpawnPlacements::register);
         registerSpawns();
-
-        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> HedgehogEntity.onEntityJoin(entity));
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (!world.isClientSide() && HedgehogEntity.tryDropFromBlock(player, hand, hitResult.getBlockPos()))

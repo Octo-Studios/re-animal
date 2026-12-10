@@ -74,12 +74,12 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity, EntityRenderStat
             var alignment = new Quaternionf().rotationTo(0F, 1F, 0F, (float) normal.x, (float) normal.y, (float) normal.z);
 
             poseStack.translate(-normal.x * data.squash() * 0.25D, -normal.y * data.squash() * 0.25D, -normal.z * data.squash() * 0.25D);
-            poseStack.rotate(alignment);
+            poseStack.mulPose(alignment);
             poseStack.scale(radial, axial, radial);
-            poseStack.rotate(alignment.conjugate());
+            poseStack.mulPose(alignment.conjugate());
         }
 
-        poseStack.rotate(data.rotation());
+        poseStack.mulPose(data.rotation());
         poseStack.scale(0.75F, 0.75F, 0.75F);
     }
 

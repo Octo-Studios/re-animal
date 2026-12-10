@@ -181,12 +181,18 @@ public class ToucanEntity extends Animal implements GeoEntity, EggLayingBird {
             this.getMoveControl().setWait();
 
             this.getEntityData().set(EATING_TICKS, EATING_DURATION);
-        } else if (this.onGround() && !this.getNavigation().moveTo(this.targetFood, 0, 1.2D)) {
-            this.targetFood = null;
+        } else if (this.onGround()) {
+            var navigation = this.getNavigation();
 
-            this.getNavigation().stop();
+            var path = navigation.createPath(this.targetFood, 0);
 
-            return false;
+            if (path == null || !navigation.moveTo(path, 1.2D)) {
+                this.targetFood = null;
+
+                navigation.stop();
+
+                return false;
+            }
         }
 
         return true;

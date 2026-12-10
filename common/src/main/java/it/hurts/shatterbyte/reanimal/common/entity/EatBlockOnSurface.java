@@ -67,7 +67,7 @@ public class EatBlockOnSurface<E extends Animal & SurfaceGrazer> extends Behavio
         var navigation = (SurfaceNavigation<?>) entity.getNavigation();
         var radius = Mth.ceil(entity.getAttributeValue(Attributes.FOLLOW_RANGE));
 
-        for (var pos : BlockPos.withinBoxByManhattanDistance(entity.blockPosition(), radius, radius, radius)) {
+        for (var pos : BlockPos.withinManhattan(entity.blockPosition(), radius, radius, radius)) {
             if (!level.getBlockState(pos).is(this.foodBlocks))
                 continue;
 

@@ -127,7 +127,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     public CrocodileEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
-        this.moveControl = new SmoothSwimmingMoveControl<>(this, 85, TURN_SPEED, 0.4F, 1F, false) {
+        this.moveControl = new SmoothSwimmingMoveControl(this, 85, TURN_SPEED, 0.4F, 1F, false) {
             private float movementPitch;
 
             @Override
@@ -777,7 +777,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         for (var i = 0; i < 40; i++) {
             var column = origin.offset(random.nextInt(17) - 8, 0, random.nextInt(17) - 8);
 
-            if (!level.hasChunkAt(column))
+            if (!level.isLoaded(column))
                 continue;
 
             var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);

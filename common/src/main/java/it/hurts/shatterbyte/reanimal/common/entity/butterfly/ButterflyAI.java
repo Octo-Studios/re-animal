@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,7 +64,7 @@ public class ButterflyAI {
         return ActivityData.create(
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.BUTTERFLY, 1F, 1)),
                         Pair.of(
                                 2,
@@ -128,8 +128,12 @@ public class ButterflyAI {
                 return false;
 
             var range = Mth.ceil(butterfly.getAttributeValue(Attributes.FOLLOW_RANGE));
+            var origin = butterfly.blockPosition();
 
-            for (var pos : BlockPos.withinManhattan(butterfly.blockPosition(), range)) {
+            for (var pos : BlockPos.withinManhattan(origin, range, range, range)) {
+                if (pos.distManhattan(origin) > range)
+                    break;
+
                 var state = level.getBlockState(pos);
 
                 if (!state.is(BlockTags.FLOWERS) || !state.getFluidState().isEmpty() || level.getBlockState(pos.above()).is(BlockTags.FLOWERS))

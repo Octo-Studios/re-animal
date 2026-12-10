@@ -33,7 +33,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -198,7 +198,6 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
         }
     }
 
-    @Override
     public DamageSource createDamageSource() {
         return ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_ATTACK);
     }
@@ -221,10 +220,10 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public void knockback(double power, double x, double z, DamageSource source, float damage, boolean comesFromEffect) {
+    public void knockback(double power, double x, double z) {
         var previousMovement = this.getDeltaMovement();
 
-        super.knockback(power, x, z, source, damage, comesFromEffect);
+        super.knockback(power, x, z);
 
         if (!this.level().isClientSide() && !this.getDeltaMovement().equals(previousMovement)) {
             this.setEating(false);
@@ -244,7 +243,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
             var crawlMovement = followingPath ? navigation.getMotion() : navigation.adjustSurfaceMovement(this.position(), Vec3.ZERO, side);
 
             this.move(MoverType.SELF, this.getDeltaMovement().add(crawlMovement));
-            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInWater() ? this.getWaterSlowDown() : this.getAirDrag()));
+            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInWater() ? this.getWaterSlowDown() : INPUT_FRICTION));
 
             this.setOnGround(side == Direction.DOWN && navigation.hasSupport(this.position(), side));
             this.resetFallDistance();

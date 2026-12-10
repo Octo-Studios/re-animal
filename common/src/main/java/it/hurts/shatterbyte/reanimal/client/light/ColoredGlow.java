@@ -189,7 +189,7 @@ public final class ColoredGlow {
         if (sources.length == 0)
             return WHITE;
 
-        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         var matrix = pose.pose();
 
         return tint(camera.x + matrix.m30(), camera.y + matrix.m31(), camera.z + matrix.m32(), lightCoords);

@@ -43,8 +43,10 @@ public class RestOnSurface extends Behavior<FlyingInsectEntity> {
         var found = new boolean[3];
         var directions = Direction.allShuffled(insect.getRandom());
 
-        for (var pos : BlockPos.withinManhattan(insect.blockPosition(), SEARCH_RADIUS)) {
-            if (candidates.size() == 3)
+        var origin = insect.blockPosition();
+
+        for (var pos : BlockPos.withinManhattan(origin, SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)) {
+            if (candidates.size() == 3 || pos.distManhattan(origin) > SEARCH_RADIUS)
                 break;
 
             if (!pos.closerToCenterThan(center, SEARCH_RADIUS) || level.getBlockState(pos).isAir())

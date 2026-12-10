@@ -35,7 +35,7 @@ public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity,
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         poseStack.pushPose();
         poseStack.translate(0F, 0.1F, 0F);
-        poseStack.rotate(new Quaternionf(0F, camera.orientation.y, 0F, camera.orientation.w).normalize());
+        poseStack.mulPose(new Quaternionf(0F, camera.orientation.y, 0F, camera.orientation.w).normalize());
 
         submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, buffer) -> {
             vertex(buffer, pose, -HALF_WIDTH, -HALF_HEIGHT, 0F, 1F, state.lightCoords);

@@ -29,7 +29,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "reanimal:sticky_glow_stick_dye_brown"
+        "recipe": "reanimal:sticky_glow_stick_dye_brown"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

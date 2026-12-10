@@ -42,11 +42,9 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Phantom;
-import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -620,18 +618,6 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         hedgehog.absSnapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0F);
     }
 
-    public static void onEntityJoin(Entity entity) {
-        if (!(entity instanceof Spider spider))
-            return;
-
-        var hasAvoidGoal = spider.getGoalSelector().getAvailableGoals()
-                .stream()
-                .anyMatch(goal -> goal.getGoal() instanceof SpiderAvoidHedgehogGoal);
-
-        if (!hasAvoidGoal)
-            spider.getGoalSelector().addGoal(2, new SpiderAvoidHedgehogGoal(spider));
-    }
-
     public static boolean tryBlockPhantomDamage(Entity target, Entity attacker) {
         if (!(target instanceof Player player))
             return false;
@@ -650,11 +636,6 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         return true;
     }
 
-    public static class SpiderAvoidHedgehogGoal extends AvoidEntityGoal<HedgehogEntity> {
-        public SpiderAvoidHedgehogGoal(Spider spider) {
-            super(spider, HedgehogEntity.class, 6F, 1D, 1.2D, living -> living instanceof HedgehogEntity hedgehog && !hedgehog.isBaby());
-        }
-    }
 
     public enum HedgehogState implements StringRepresentable {
         IDLE("idle", false, 0, 0),

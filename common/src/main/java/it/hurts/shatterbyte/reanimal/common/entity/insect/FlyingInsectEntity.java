@@ -57,7 +57,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
         super(type, level);
 
         this.surfaceNavigation = new InsectSurfaceNavigation(this, level);
-        this.moveControl = new FlyingMoveControl<>(this, 10, true) {
+        this.moveControl = new FlyingMoveControl(this, 10, true) {
             @Override
             public void tick() {
                 var insect = FlyingInsectEntity.this;
