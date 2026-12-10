@@ -578,6 +578,9 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (this.getAttachedEntity() == player)
+            return InteractionResult.PASS;
+
         if (this.isAttached() || this.tickCount > 20) {
             if (this.level().isClientSide())
                 return InteractionResult.SUCCESS;
@@ -590,6 +593,11 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         }
 
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public boolean isInvisibleTo(Player player) {
+        return this.getAttachedEntity() == player || super.isInvisibleTo(player);
     }
 
     @Override

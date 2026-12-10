@@ -70,7 +70,7 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity, Entity
         for (var stick : sticks) {
             var host = stick.getAttachedEntity();
 
-            if (host == null || host == cameraEntity && !client.gameRenderer.mainCamera().isDetached())
+            if (host == null || host == player || host == cameraEntity && !client.gameRenderer.mainCamera().isDetached())
                 continue;
 
             var renderer = (GlowStickRenderer) client.getEntityRenderDispatcher().getRenderer(stick);
