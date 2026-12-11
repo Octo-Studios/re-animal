@@ -243,7 +243,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
         else if (this.getLastHurtByMob() == entity)
             return true;
         else if (entity instanceof Player player)
-            return !player.isSpectator() && (player.isSprinting() || player.isPassenger());
+            return !player.isSpectator() && player != this.getLeashHolder() && (player.isSprinting() || player.isPassenger());
         else
             return false;
     }

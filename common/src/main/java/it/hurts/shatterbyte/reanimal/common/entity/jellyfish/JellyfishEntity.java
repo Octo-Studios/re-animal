@@ -32,7 +32,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.animal.Bucketable;
+import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -54,6 +55,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.jellyfish.idle");
@@ -81,6 +83,8 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     private static final float THRUST_ACCELERATION = 0.022F;
     private static final double WATER_DRAG = 0.96D;
     private static final float TURN_SPEED = 0.1F;
+
+    private static final float LEASH_FOLLOW_DISTANCE = 2F;
 
     private static final int CLEARANCE_STEPS = 6;
     private static final int[] HEADING_TURNS = {0, 45, -45, 90, -90, 135, -135, 180};
@@ -111,7 +115,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
         this.lookControl = new LookControl(this) {
             @Override
             public void tick() {
-                if (!JellyfishEntity.this.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET))
+                if (!JellyfishEntity.this.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET) && JellyfishEntity.this.getLeashTarget() == null)
                     super.tick();
             }
         };
@@ -278,8 +282,15 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    public boolean canBeLeashed() {
+    protected boolean shouldStayCloseToLeashHolder() {
         return false;
+    }
+
+    @Nullable
+    private Entity getLeashTarget() {
+        var holder = this.getLeashHolder();
+
+        return holder != null && this.distanceTo(holder) > LEASH_FOLLOW_DISTANCE ? holder : null;
     }
 
     @Override
@@ -431,8 +442,19 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
         var progress = this.tentacleMovement / (float) Math.PI;
         var thrusting = progress >= THRUST_START && progress <= THRUST_END;
 
+        var leashTarget = this.getLeashTarget();
+
+        if (leashTarget != null) {
+            this.swimTowards(leashTarget, thrusting);
+
+            return;
+        }
+
         if (this.getBrain().getMemory(MemoryModuleType.BREED_TARGET).orElse(null) instanceof JellyfishEntity mate) {
-            this.swimToMate(mate, thrusting);
+            if (this.closerThan(mate, JellyfishAI.BREED_DISTANCE))
+                this.setDeltaMovement(Vec3.ZERO);
+            else
+                this.swimTowards(mate, thrusting);
 
             return;
         }
@@ -457,16 +479,10 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
         this.setDeltaMovement(motion.scale(WATER_DRAG));
     }
 
-    private void swimToMate(JellyfishEntity mate, boolean thrusting) {
+    private void swimTowards(Entity target, boolean thrusting) {
         this.chooseHeading = true;
 
-        if (this.closerThan(mate, JellyfishAI.BREED_DISTANCE)) {
-            this.setDeltaMovement(Vec3.ZERO);
-
-            return;
-        }
-
-        var direction = mate.position().subtract(this.position()).normalize();
+        var direction = target.position().subtract(this.position()).normalize();
 
         this.turnTowards(direction);
 

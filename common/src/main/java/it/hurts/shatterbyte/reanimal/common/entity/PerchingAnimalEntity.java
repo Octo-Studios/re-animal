@@ -127,7 +127,7 @@ public abstract class PerchingAnimalEntity extends Animal {
     }
 
     public boolean canPerch() {
-        return !this.isBaby() && !this.isPerched() && !this.isPassenger() && !this.isVehicle() && this.hurtTime == 0
+        return !this.isBaby() && !this.isLeashed() && !this.isPerched() && !this.isPassenger() && !this.isVehicle() && this.hurtTime == 0
                 && !this.isInWater() && !this.isInLove() && this.perchCooldown == 0 && getPerchedAnimals(this).isEmpty();
     }
 
@@ -154,8 +154,8 @@ public abstract class PerchingAnimalEntity extends Animal {
                 && !(host instanceof PerchingAnimalEntity animal && animal.isPerched())
                 && host.getBbWidth() > this.getBbWidth() && host.getBbHeight() > this.getBbHeight()
                 && host.isAlive() && !host.isInWater() && !host.isOnFire() && !(host instanceof Mob mob && mob.getTarget() != null)
-                && host.hurtTime == 0 && !host.swinging && !this.isTooRestlessToPerchOn(host)
-                && this.hurtTime == 0 && !this.isBaby() && !this.isInLove();
+                && host.hurtTime == 0 && !host.isSwinging() && !this.isTooRestlessToPerchOn(host)
+                && this.hurtTime == 0 && !this.isBaby() && !this.isLeashed() && !this.isInLove();
     }
 
     public Vec3 getPerchPosition(LivingEntity host) {

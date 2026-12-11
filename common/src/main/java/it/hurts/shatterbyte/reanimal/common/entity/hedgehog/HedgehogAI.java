@@ -201,7 +201,7 @@ public class HedgehogAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, HedgehogEntity entity) {
-            if (!entity.getBrain().isActive(Activity.IDLE) || level.getGameTime() < this.nextDigTick
+            if (!entity.getBrain().isActive(Activity.IDLE) || level.getGameTime() < this.nextDigTick || entity.isLeashed()
                     || !entity.onGround() || entity.isInLiquid() || entity.isPassenger() || entity.isScared() || entity.isInLove())
                 return false;
 
@@ -243,7 +243,7 @@ public class HedgehogAI {
         protected boolean canStillUse(ServerLevel level, HedgehogEntity entity, long gameTime) {
             var brain = entity.getBrain();
 
-            return entity.isDigging() && entity.onGround() && !entity.isInLiquid() && !entity.isPassenger()
+            return entity.isDigging() && entity.onGround() && !entity.isInLiquid() && !entity.isPassenger() && !entity.isLeashed()
                     && !entity.isScared() && !entity.isInLove()
                     && !brain.hasMemoryValue(MemoryModuleType.IS_PANICKING)
                     && !brain.hasMemoryValue(MemoryModuleType.DANGER_DETECTED_RECENTLY)

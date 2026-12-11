@@ -359,6 +359,19 @@ public class GiraffeEntity extends Animal implements GeoEntity {
                 .add(Attributes.STEP_HEIGHT, 1.1D);
     }
 
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.isGrazing();
+    }
+
+    @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        if (this.isGrazing() && this.getGrazeState() != GrazeState.GETTING_UP)
+            this.startGettingUp();
+    }
+
     public boolean canStartGrazing() {
         return !this.isVehicle()
                 && !this.isInWater()

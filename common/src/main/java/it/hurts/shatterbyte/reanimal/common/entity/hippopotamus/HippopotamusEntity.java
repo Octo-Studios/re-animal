@@ -135,6 +135,11 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.isLaying() && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
+    }
+
+    @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         var brain = this.getBrain();
         var lastAttacker = this.getLastHurtByMob();
@@ -349,8 +354,17 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
         };
     }
 
+    @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
+            this.startGettingUp();
+    }
+
     public boolean canStartLaying() {
         return !this.isVehicle()
+                && !this.isLeashed()
                 && !this.isInWater()
                 && !this.getNavigation().isInProgress()
                 && this.getDeltaMovement().horizontalDistanceSqr() < 0.0001D
