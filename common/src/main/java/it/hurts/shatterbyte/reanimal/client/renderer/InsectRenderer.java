@@ -28,7 +28,7 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
         renderState.addGeckolibData(REST_ROTATION, entity.getRestRotation(partialTick));
         renderState.addGeckolibData(REST_PROGRESS, entity.getRestProgress(partialTick));
         renderState.addGeckolibData(REST_YAW, entity.getRestYaw(partialTick));
-        renderState.addGeckolibData(MobPerch.TRANSFORM, MobPerch.extract(entity, renderState, partialTick, entity.getPerchFootSpan()));
+        renderState.addGeckolibData(MobPerch.TRANSFORM, MobPerch.extract(entity, renderState, partialTick));
     }
 
     @Override

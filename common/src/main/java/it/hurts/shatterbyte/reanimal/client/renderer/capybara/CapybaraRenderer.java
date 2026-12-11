@@ -21,12 +21,9 @@ public class CapybaraRenderer extends GeoEntityRenderer<CapybaraEntity, EntityRe
 
     @Override
     public void addRenderData(CapybaraEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        var ridingAdult = entity.getVehicle() instanceof CapybaraEntity;
-        var transform = ridingAdult ? MobPerch.extract(entity, renderState, partialTick, 0F, "body") : null;
+        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.isRidingAdult() ? MobPerch.extract(entity, renderState, partialTick) : null);
 
-        renderState.addGeckolibData(MobPerch.TRANSFORM, transform);
-
-        HeadTracking.setMode(renderState, ridingAdult ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
+        HeadTracking.setMode(renderState, entity.isRidingAdult() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
 
     @Override
