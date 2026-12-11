@@ -2,6 +2,8 @@ package it.hurts.shatterbyte.reanimal.fabric;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchObservation;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchReport;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
 import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
 import it.hurts.shatterbyte.reanimal.init.BiomeSpawn;
@@ -15,6 +17,9 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
@@ -27,6 +32,11 @@ public class ReAnimalFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         QuillPlatformDamageSource.setLootPlayerProvider(FakePlayer::get);
+
+        PerchObservation.setTrackingPlayers(PlayerLookup::tracking);
+
+        PayloadTypeRegistry.serverboundPlay().register(PerchReport.TYPE, PerchReport.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(PerchReport.TYPE, (report, context) -> report.handle(context.player()));
 
         ReAnimal.init();
 

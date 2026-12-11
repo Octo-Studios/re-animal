@@ -2,9 +2,11 @@ package it.hurts.shatterbyte.reanimal.neoforge;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchObservation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalMobEffects;
 import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -21,6 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ReAnimalNeoForge {
     public ReAnimalNeoForge(IEventBus modBus) {
         QuillPlatformDamageSource.setLootPlayerProvider(FakePlayerFactory::get);
+
+        PerchObservation.setTrackingPlayers(entity -> ((ServerLevel) entity.level()).getChunkSource().chunkMap.getPlayersWatching(entity));
 
         var initialized = new AtomicBoolean();
 

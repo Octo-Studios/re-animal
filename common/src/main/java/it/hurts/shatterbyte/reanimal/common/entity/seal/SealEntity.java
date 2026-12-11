@@ -324,15 +324,13 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         return false;
     }
 
-    @Override
-    protected boolean isImmobile() {
-        return this.getVehicle() instanceof SealEntity || super.isImmobile();
+    public boolean isRidingAdult() {
+        return this.getVehicle() instanceof SealEntity;
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return passenger instanceof SealEntity ? new Vec3(0D, 13D / 16D, 0D)
-                : super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+    protected boolean isImmobile() {
+        return this.isRidingAdult() || super.isImmobile();
     }
 
     @Override
@@ -522,7 +520,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         var baby = entity.isBaby();
         var idle = baby ? BABY_IDLE : IDLE;
 
-        if (this.getVehicle() instanceof SealEntity) {
+        if (this.isRidingAdult()) {
             controller.setAnimation(idle);
 
             return PlayState.CONTINUE;

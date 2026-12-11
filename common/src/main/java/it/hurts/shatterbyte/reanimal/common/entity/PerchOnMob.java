@@ -41,7 +41,14 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
         this.target = candidates.get(animal.getRandom().nextInt(candidates.size()));
 
-        return true;
+        if (animal.beginPerchApproach(this.target))
+            return true;
+
+        animal.delayPerching();
+
+        this.target = null;
+
+        return false;
     }
 
     @Override
@@ -51,7 +58,7 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
     @Override
     protected boolean canStillUse(ServerLevel level, PerchingAnimalEntity animal, long timestamp) {
-        return animal.canPerch() && animal.canPerchOn(this.target)
+        return animal.getObservedHostId() == this.target.getId() && animal.canPerch() && animal.canPerchOn(this.target)
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)
@@ -60,6 +67,9 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
     @Override
     protected void tick(ServerLevel level, PerchingAnimalEntity animal, long timestamp) {
+        if (!animal.hasApprovedPerch(this.target))
+            return;
+
         var position = animal.getPerchPosition(this.target);
 
         if (animal.position().distanceToSqr(position) <= animal.getBbWidth() * animal.getBbWidth()) {
@@ -76,6 +86,8 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
     @Override
     protected void stop(ServerLevel level, PerchingAnimalEntity animal, long timestamp) {
         if (!animal.isPerched()) {
+            animal.stopObservingPerch();
+
             animal.getNavigation().stop();
 
             animal.delayPerching();

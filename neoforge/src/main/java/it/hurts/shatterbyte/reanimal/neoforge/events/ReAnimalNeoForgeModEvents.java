@@ -1,9 +1,11 @@
 package it.hurts.shatterbyte.reanimal.neoforge.events;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.common.entity.PerchReport;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
 import it.hurts.shatterbyte.reanimal.neoforge.network.SyncBallRecipePayload;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementType;
@@ -19,7 +21,10 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class ReAnimalNeoForgeModEvents {
     @SubscribeEvent
     public static void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(SyncBallRecipePayload.TYPE, SyncBallRecipePayload.STREAM_CODEC);
+        var registrar = event.registrar("1");
+
+        registrar.playToClient(SyncBallRecipePayload.TYPE, SyncBallRecipePayload.STREAM_CODEC);
+        registrar.playToServer(PerchReport.TYPE, PerchReport.STREAM_CODEC, (report, context) -> report.handle((ServerPlayer) context.player()));
     }
 
     @SubscribeEvent

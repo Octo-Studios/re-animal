@@ -24,9 +24,7 @@ public class PigeonRenderer extends GeoEntityRenderer<PigeonEntity, EntityRender
 
     @Override
     public void addRenderData(PigeonEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        var transform = MobPerch.extract(entity, renderState, partialTick, entity.getPerchFootSpan());
-
-        renderState.addGeckolibData(MobPerch.TRANSFORM, transform);
+        renderState.addGeckolibData(MobPerch.TRANSFORM, MobPerch.extract(entity, renderState, partialTick));
 
         HeadTracking.setMode(renderState, entity.isPerched() ? HeadTracking.RESET : entity.isPecking() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
     }
