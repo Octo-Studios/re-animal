@@ -50,17 +50,10 @@ public class HedgehogAI {
             )
     );
 
-    private static OneShot<HedgehogEntity> rollOut() {
+    private static OneShot<HedgehogEntity> startUnrolling() {
         return BehaviorBuilder.create(
                 instance -> instance.group(instance.absent(MemoryModuleType.DANGER_DETECTED_RECENTLY))
-                        .apply(instance, accessor -> (level, entity, id) -> {
-                            if (entity.isScared()) {
-                                entity.rollOut();
-
-                                return true;
-                            } else
-                                return false;
-                        })
+                        .apply(instance, accessor -> (level, entity, gameTime) -> entity.startUnrolling())
         );
     }
 
@@ -84,7 +77,7 @@ public class HedgehogAI {
                         },
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
                         new CountDownCooldownTicks(MemoryModuleType.GAZE_COOLDOWN_TICKS),
-                        rollOut()
+                        startUnrolling()
                 )
         );
     }
@@ -305,7 +298,7 @@ public class HedgehogAI {
                     }
 
                     if (dangerTicksRemaining < (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
-                        entity.setState(HedgehogEntity.HedgehogState.UNROLLING);
+                        entity.startUnrolling();
                 } else if (state == HedgehogEntity.HedgehogState.UNROLLING && dangerTicksRemaining > (long) HedgehogEntity.HedgehogState.UNROLLING.getAnimationDuration())
                     entity.setState(HedgehogEntity.HedgehogState.SCARED);
             }
@@ -316,11 +309,11 @@ public class HedgehogAI {
         }
 
         protected boolean checkExtraStartConditions(ServerLevel level, HedgehogEntity entity) {
-            return entity.onGround();
+            return entity.onGround() && entity.canStayRolledUp();
         }
 
         protected boolean canStillUse(ServerLevel level, HedgehogEntity entity, long gameTime) {
-            return entity.getState().isThreatened();
+            return entity.getState().isThreatened() && entity.canStayRolledUp();
         }
 
         protected void start(ServerLevel level, HedgehogEntity entity, long gameTime) {
@@ -329,7 +322,7 @@ public class HedgehogAI {
 
         protected void stop(ServerLevel level, HedgehogEntity entity, long gameTime) {
             if (!entity.canStayRolledUp())
-                entity.rollOut();
+                entity.startUnrolling();
         }
     }
 

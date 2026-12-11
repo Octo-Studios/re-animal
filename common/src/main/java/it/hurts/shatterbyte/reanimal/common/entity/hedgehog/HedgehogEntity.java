@@ -249,9 +249,12 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
                 this.getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80);
         }
 
-        if (this.getState() == HedgehogState.UNROLLING
-                && this.inStateTicks == (long) HedgehogState.UNROLLING.getAnimationDuration() - 10)
-            this.playSound(ReAnimalSoundEvents.HEDGEHOG_UNROLL, 1F, 1F);
+        if (this.getState() == HedgehogState.UNROLLING) {
+            if (this.inStateTicks == HedgehogState.UNROLLING.getAnimationDuration() - 10)
+                this.playSound(ReAnimalSoundEvents.HEDGEHOG_UNROLL, 1F, 1F);
+            else if (this.inStateTicks >= HedgehogState.UNROLLING.getAnimationDuration())
+                this.rollOut();
+        }
     }
 
     @Override
@@ -551,6 +554,20 @@ public class HedgehogEntity extends TamableAnimal implements GeoEntity {
         this.makeSound(ReAnimalSoundEvents.HEDGEHOG_ROLL);
 
         this.setState(HedgehogState.ROLLING);
+    }
+
+    boolean startUnrolling() {
+        var state = this.getState();
+
+        if (state != HedgehogState.ROLLING && state != HedgehogState.SCARED)
+            return false;
+
+        if (state == HedgehogState.ROLLING && this.inStateTicks < state.getAnimationDuration())
+            return false;
+
+        this.setState(HedgehogState.UNROLLING);
+
+        return true;
     }
 
     public void rollOut() {
