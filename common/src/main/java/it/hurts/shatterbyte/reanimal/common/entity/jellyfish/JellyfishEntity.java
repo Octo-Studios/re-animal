@@ -486,12 +486,12 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
         this.turnTowards(direction);
 
-        var speed = Math.max(0D, this.getDeltaMovement().dot(direction));
+        var motion = this.getDeltaMovement();
 
         if (thrusting)
-            speed += THRUST_ACCELERATION;
+            motion = motion.add(direction.scale(THRUST_ACCELERATION));
 
-        this.setDeltaMovement(direction.scale(speed * WATER_DRAG));
+        this.setDeltaMovement(motion.scale(WATER_DRAG));
     }
 
     private void turnTowards(Vec3 direction) {
