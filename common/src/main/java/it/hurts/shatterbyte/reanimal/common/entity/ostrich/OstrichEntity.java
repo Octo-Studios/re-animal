@@ -77,6 +77,9 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     private float jumpPower;
 
+    private float previousNeckRunWeight;
+    private float neckRunWeight;
+
     private LivingEntity kickTarget;
     private int kickTicks;
     private int nextKickTick;
@@ -284,6 +287,24 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     private void setSitState(SitState state) {
         this.entityData.set(SIT_STATE, state.getId());
+    }
+
+    @Override
+    protected void updateWalkAnimation(float movement) {
+        super.updateWalkAnimation(movement);
+
+        this.previousNeckRunWeight = this.neckRunWeight;
+
+        if (movement > 0F || this.isLocalInstanceAuthoritative() || this.getInterpolation().hasActiveInterpolation())
+            this.neckRunWeight = Math.min(movement * 4F, 1F);
+    }
+
+    public float getNeckRunWeight(float partialTick) {
+        if (!this.isSaddled() || !(this.getControllingPassenger() instanceof Player)
+                || this.getSitState() != SitState.STANDING || this.isKicking() || this.isCourting())
+            return 1F;
+
+        return Mth.lerp(partialTick, this.previousNeckRunWeight, this.neckRunWeight);
     }
 
     @Override
