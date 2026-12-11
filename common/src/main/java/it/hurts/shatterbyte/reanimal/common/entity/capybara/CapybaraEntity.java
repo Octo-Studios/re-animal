@@ -23,7 +23,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -40,7 +39,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.function.IntFunction;
 
@@ -117,15 +115,13 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         return false;
     }
 
-    @Override
-    protected boolean isImmobile() {
-        return this.getVehicle() instanceof CapybaraEntity || super.isImmobile();
+    public boolean isRidingAdult() {
+        return this.getVehicle() instanceof CapybaraEntity;
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return passenger instanceof CapybaraEntity ? new Vec3(0D, 15.5D / 16D, 0D)
-                : super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+    protected boolean isImmobile() {
+        return this.isRidingAdult() || super.isImmobile();
     }
 
     @Override
@@ -397,7 +393,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
         controller.setTransitionTicks(this.getSitState() == SitState.STANDING ? STAND_TRANSITION_TICKS : 0);
 
-        if (this.getVehicle() instanceof CapybaraEntity) {
+        if (this.isRidingAdult()) {
             controller.setAnimation(idleSit);
 
             return PlayState.CONTINUE;

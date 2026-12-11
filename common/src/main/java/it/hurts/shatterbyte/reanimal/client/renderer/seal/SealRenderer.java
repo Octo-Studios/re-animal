@@ -36,7 +36,7 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
         renderState.addGeckolibData(SealEntity.SLAP_PARTICLE, false);
         renderState.addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
         renderState.addGeckolibData(SWIM_ROLL, entity.getSwimRoll(partialTick));
-        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.getVehicle() instanceof SealEntity ? MobPerch.extract(entity, renderState, partialTick, 0F, "body_1") : null);
+        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.isRidingAdult() ? MobPerch.extract(entity, renderState, partialTick) : null);
     }
 
     @Override
