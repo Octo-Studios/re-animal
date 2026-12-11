@@ -130,7 +130,7 @@ public class VultureAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, VultureEntity entity) {
-            if (entity.isBaby() || entity.isInWater() || entity.getTarget() != null
+            if (entity.isBaby() || entity.isLeashed() || entity.isInWater() || entity.getTarget() != null
                     || !entity.getNavigation().isDone() || level.getGameTime() < nextStartTime
                     || !level.canSeeSky(entity.blockPosition()))
                 return false;
@@ -180,7 +180,7 @@ public class VultureAI {
         protected boolean canStillUse(ServerLevel level, VultureEntity entity, long gameTime) {
             var target = entity.getTarget();
 
-            return !entity.isBaby() && !entity.isInWater()
+            return !entity.isBaby() && !entity.isLeashed() && !entity.isInWater()
                     && (target == null || isValidPrey(entity, target) && entity.getY() > target.getBoundingBox().maxY + entity.getBbHeight())
                     && !entity.horizontalCollision && (!descending || !entity.onGround())
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
@@ -253,7 +253,7 @@ public class VultureAI {
             if (entity.getTarget() != null && !isValidPrey(entity, entity.getTarget()))
                 entity.setTarget(null);
 
-            if (!entity.onGround() && !entity.isInWater() && entity.getTarget() == null
+            if (!entity.isLeashed() && !entity.onGround() && !entity.isInWater() && entity.getTarget() == null
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                     && !entity.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)) {

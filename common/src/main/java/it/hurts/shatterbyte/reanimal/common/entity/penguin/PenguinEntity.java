@@ -349,7 +349,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     private void tryStartSliding() {
-        if (this.tickCount < this.nextSlideTick || !this.onGround() || this.isInWater() || this.isPassenger() || this.hurtTime > 0)
+        if (this.tickCount < this.nextSlideTick || !this.onGround() || this.isInWater() || this.isPassenger() || this.hurtTime > 0 || this.isLeashed())
             return;
 
         var target = this.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
@@ -404,7 +404,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
         var movement = this.slideDirection.scale(Math.min(SLIDE_SPEED, remaining));
 
         if (remaining <= 0D || !this.onGround() || this.isInWater() || this.isPassenger() || this.hurtTime > 0 || this.horizontalCollision
-                || !this.isSlideSurface(this.position()) || !this.isSlideSurface(this.position().add(movement))
+                || this.isLeashed() || !this.isSlideSurface(this.position()) || !this.isSlideSurface(this.position().add(movement))
                 || !this.level().noCollision(this, this.getBoundingBox().expandTowards(movement)))
             this.stopSliding();
     }

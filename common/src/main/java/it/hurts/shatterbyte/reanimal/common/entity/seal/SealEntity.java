@@ -307,7 +307,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     public boolean canRideAdult(SealEntity adult) {
-        return this.isBaby() && this.isInWater() && !this.isPassenger() && !this.isVehicle()
+        return this.isBaby() && this.isInWater() && !this.isLeashed() && !this.isPassenger() && !this.isVehicle()
                 && this.boardingCooldown == 0 && this.hurtTime == 0 && !this.isLaying() && this.swimRollType == 0
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && adult.isInWater() && adult.canCarryBaby() && !adult.isVehicle();
@@ -621,8 +621,22 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         this.entityData.set(LAY_STATE, state.getId());
     }
 
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.isLaying();
+    }
+
+    @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
+            this.startGettingUp();
+    }
+
     public boolean canStartLaying() {
         return !this.isVehicle()
+                && !this.isLeashed()
                 && !this.isInWater()
                 && !this.getNavigation().isInProgress()
                 && this.getDeltaMovement().horizontalDistanceSqr() < 0.0001D

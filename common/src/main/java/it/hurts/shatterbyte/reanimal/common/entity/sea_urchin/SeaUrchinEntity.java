@@ -204,6 +204,13 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     }
 
     @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        this.startRolling();
+    }
+
+    @Override
     public void push(double x, double y, double z) {
         super.push(x, y, z);
 

@@ -321,7 +321,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     boolean canLand() {
-        return !this.isExposedToPrecipitation() && this.tickCount >= this.nextLandingTick
+        return !this.isExposedToPrecipitation() && this.tickCount >= this.nextLandingTick && !this.isLeashed()
                 && this.hurtTime == 0 && !this.isInWater() && !this.isPassenger()
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
@@ -401,7 +401,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
 
-        if (this.seekingShelter) {
+        if (this.seekingShelter && !this.isLeashed()) {
             this.tickShelterSearch();
 
             return;

@@ -98,7 +98,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     public boolean canRideAdult(CapybaraEntity adult) {
-        return this.isBaby() && this.isInWater() && !this.isPassenger() && !this.isVehicle()
+        return this.isBaby() && this.isInWater() && !this.isLeashed() && !this.isPassenger() && !this.isVehicle()
                 && this.boardingCooldown == 0 && this.hurtTime == 0 && this.getSitState() == SitState.STANDING
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && adult.isInWater() && adult.canCarryBaby() && !adult.isVehicle();

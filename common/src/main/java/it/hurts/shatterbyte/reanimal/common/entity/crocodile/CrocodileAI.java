@@ -156,6 +156,7 @@ public class CrocodileAI {
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
         return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
+                && (!self.isLeashed() || self.isWithinHome(target.blockPosition()) || self.isWithinBiteRange(target) || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
                 && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
     }
@@ -188,7 +189,8 @@ public class CrocodileAI {
     @Nullable
     private static BlockPos findDeepWater(ServerLevel level, CrocodileEntity crocodile) {
         for (var pos : BlockPos.withinBoxByManhattanDistance(crocodile.blockPosition(), 8, 4, 8)) {
-            if (!level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).is(FluidTags.WATER)
+            if (crocodile.isLeashed() && !crocodile.isWithinHome(pos)
+                    || !level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).is(FluidTags.WATER)
                     || !level.noCollision(crocodile, crocodile.getBoundingBox().move(Vec3.atBottomCenterOf(pos).subtract(crocodile.position()))))
                 continue;
 
@@ -261,7 +263,7 @@ public class CrocodileAI {
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, CrocodileEntity crocodile) {
             if (crocodile.isBaby() || !crocodile.isInWater() || crocodile.hasEgg() || crocodile.hasEnvironmentTarget()
-                    || level.getGameTime() < this.nextStartTick)
+                    || level.getGameTime() < this.nextStartTick || crocodile.isLeashed())
                 return false;
 
             this.nextStartTick = level.getGameTime() + 200;
@@ -278,6 +280,7 @@ public class CrocodileAI {
         @Override
         protected boolean canStillUse(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
             return crocodile.isInWater() && !crocodile.hasEnvironmentTarget() && this.hasRequiredMemories(crocodile)
+                    && !crocodile.isLeashed()
                     && level.getFluidState(this.shore.water()).is(FluidTags.WATER)
                     && level.getFluidState(this.shore.land()).isEmpty();
         }
@@ -337,7 +340,7 @@ public class CrocodileAI {
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, CrocodileEntity crocodile) {
             if (crocodile.isBaby() || crocodile.hasEgg() || crocodile.hasEnvironmentTarget() || !level.isBrightOutside()
-                    || level.isRaining() || level.getGameTime() < this.nextStartTick)
+                    || level.isRaining() || level.getGameTime() < this.nextStartTick || crocodile.isLeashed())
                 return false;
 
             this.nextStartTick = level.getGameTime() + 200;
@@ -354,7 +357,7 @@ public class CrocodileAI {
         @Override
         protected boolean canStillUse(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
             return this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget() && level.isBrightOutside()
-                    && !level.isRaining() && level.getFluidState(this.shore.land()).isEmpty()
+                    && !level.isRaining() && !crocodile.isLeashed() && level.getFluidState(this.shore.land()).isEmpty()
                     && level.getBlockState(this.shore.land().below()).entityCanStandOn(level, this.shore.land().below(), crocodile);
         }
 
@@ -386,7 +389,7 @@ public class CrocodileAI {
 
             crocodile.getNavigation().stop();
 
-            if (wasBasking && this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget())
+            if (wasBasking && this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget() && !crocodile.isLeashed())
                 crocodile.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(this.shore.water(), 1.2F, 0));
 
             this.nextStartTick = gameTime + 1200 + crocodile.getRandom().nextInt(1200);
@@ -416,7 +419,7 @@ public class CrocodileAI {
                 } else {
                     var water = crocodile.getDragTarget();
 
-                    if (water == null || !level.getFluidState(water).is(FluidTags.WATER)) {
+                    if (water == null || !level.getFluidState(water).is(FluidTags.WATER) || crocodile.isLeashed() && !crocodile.isWithinHome(water)) {
                         water = findDeepWater(level, crocodile);
 
                         crocodile.setDragTarget(water);

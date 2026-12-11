@@ -370,7 +370,8 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     private void tickStanding(ServerLevel level) {
         var targetPlayer = level.getNearestPlayer(this, STAND_PLAYER_RADIUS);
-        var shouldStand = targetPlayer != null && this.onGround() && !((RedPandaNavigation) this.getNavigation()).isInTree()
+        var shouldStand = targetPlayer != null && this.onGround() && !this.isLeashed()
+                && !((RedPandaNavigation) this.getNavigation()).isInTree()
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
 
         this.updateStandState(shouldStand);

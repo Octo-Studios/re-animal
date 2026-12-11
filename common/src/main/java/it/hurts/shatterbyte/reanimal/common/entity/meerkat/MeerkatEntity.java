@@ -232,7 +232,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     private boolean shouldStand() {
-        if (this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) || !this.onGround() || this.isInWater()) {
+        if (this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) || !this.onGround() || this.isInWater() || this.isLeashed()) {
             this.standTicks = 0;
 
             return false;

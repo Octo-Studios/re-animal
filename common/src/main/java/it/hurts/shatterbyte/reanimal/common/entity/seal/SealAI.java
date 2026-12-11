@@ -346,12 +346,13 @@ public class SealAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, SealEntity entity) {
-            return entity.layCooldown == 0 && entity.canStartLaying();
+            return entity.isLaying() || entity.layCooldown == 0 && entity.canStartLaying();
         }
 
         @Override
         protected void start(ServerLevel level, SealEntity entity, long gameTime) {
-            entity.startLayingDown();
+            if (!entity.isLaying())
+                entity.startLayingDown();
         }
 
         @Override

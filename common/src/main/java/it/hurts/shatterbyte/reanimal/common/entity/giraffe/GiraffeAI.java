@@ -267,12 +267,13 @@ public class GiraffeAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, GiraffeEntity entity) {
-            return entity.grazeCooldown == 0 && entity.canStartGrazing();
+            return entity.isGrazing() || entity.grazeCooldown == 0 && entity.canStartGrazing();
         }
 
         @Override
         protected void start(ServerLevel level, GiraffeEntity entity, long gameTime) {
-            entity.startGrazingDown();
+            if (!entity.isGrazing())
+                entity.startGrazingDown();
         }
 
         @Override

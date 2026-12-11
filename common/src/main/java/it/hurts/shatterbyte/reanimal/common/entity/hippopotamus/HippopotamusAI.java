@@ -176,6 +176,7 @@ public class HippopotamusAI {
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
         return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
+                && (!self.isLeashed() || self.isWithinHome(target.blockPosition()) || self.canBite(target))
                 && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
 
@@ -385,12 +386,13 @@ public class HippopotamusAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, HippopotamusEntity entity) {
-            return entity.layCooldown == 0 && entity.canStartLaying();
+            return entity.isLaying() || entity.layCooldown == 0 && entity.canStartLaying();
         }
 
         @Override
         protected void start(ServerLevel level, HippopotamusEntity entity, long gameTime) {
-            entity.startLayingDown();
+            if (!entity.isLaying())
+                entity.startLayingDown();
         }
 
         @Override

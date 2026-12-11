@@ -458,6 +458,11 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
+    }
+
+    @Override
     protected void customServerAiStep(ServerLevel serverLevel) {
         var brain = (Brain<CrocodileEntity>) this.getBrain();
         var lastAttacker = this.getLastHurtByMob();

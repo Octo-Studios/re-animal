@@ -184,7 +184,12 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
     @Override
     public void aiStep() {
+        var wasOnGround = this.onGround() && !this.isPerched();
+
         super.aiStep();
+
+        if (!this.level().isClientSide() && wasOnGround && !this.onGround() && this.isScared() && !this.isBaby())
+            this.playSound(ReAnimalSoundEvents.PIGEON_TAKEOFF, 1F, 1F);
 
         if (!this.onGround() && !this.isPerched()) {
             var motion = this.getDeltaMovement();
@@ -310,9 +315,6 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
             this.getNavigation().moveTo(target.x, target.y, target.z, 1D);
 
             this.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1F, 0));
-
-            if (this.onGround() && !this.isBaby())
-                this.playSound(ReAnimalSoundEvents.PIGEON_TAKEOFF, 1F, 1F);
         }
     }
 
@@ -417,7 +419,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
         else if (entity instanceof Mob mob)
             return mob.getTarget() == this;
         else if (entity instanceof Player player)
-            return !player.isSpectator() && (player.isSprinting() || player.isPassenger());
+            return !player.isSpectator() && player != this.getLeashHolder() && (player.isSprinting() || player.isPassenger());
         else
             return false;
     }
