@@ -234,12 +234,21 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        this.setEating(false);
+
+        ((StarfishNavigation) this.getNavigation()).onElasticLeashPull();
+    }
+
+    @Override
     public void travel(Vec3 vec) {
         var navigation = (StarfishNavigation) this.getNavigation();
         var side = this.getClimbingSide();
         var followingPath = navigation.isOnSurfacePath();
 
-        if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isPassenger() && !this.isInLava()
+        if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isPassenger() && !this.isInLava() && !navigation.isPulledByLeash()
                 && (followingPath || side != Direction.DOWN && navigation.hasSupport(this.position(), side))) {
             var crawlMovement = followingPath ? navigation.getMotion() : navigation.adjustSurfaceMovement(this.position(), Vec3.ZERO, side);
 

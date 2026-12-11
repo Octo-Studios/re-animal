@@ -193,6 +193,13 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        ((RedPandaNavigation) this.getNavigation()).onElasticLeashPull();
+    }
+
+    @Override
     public void calculateEntityAnimation(boolean useY) {
         super.calculateEntityAnimation(useY || this.isClimbing()
                 || this.onGround() && this.isInLeaves(this.position()));
@@ -202,7 +209,12 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     public void travel(Vec3 input) {
         var navigation = (RedPandaNavigation) this.getNavigation();
 
-        if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isInLiquid() && !this.isPassenger()
+        if (navigation.isPulledByLeash()) {
+            if (this.isClimbing() && this.level().noCollision(this, super.makeBoundingBox(this.position())))
+                this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
+
+            super.travel(input);
+        } else if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isInLiquid() && !this.isPassenger()
                 && (navigation.isOnSurfacePath() || this.isClimbing() && navigation.hasSupport(this.position(), this.getClimbingSide()))) {
             this.setDeltaMovement(navigation.getMotion());
             this.move(MoverType.SELF, this.getDeltaMovement());

@@ -62,7 +62,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             public void tick() {
                 var insect = FlyingInsectEntity.this;
 
-                if (insect.seekingShelter || insect.isResting() || insect.isPerched())
+                if (insect.seekingShelter || insect.isResting() || insect.isPerched() || insect.surfaceNavigation.isPulledByLeash())
                     return;
 
                 var moving = this.hasWanted();
@@ -321,7 +321,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     boolean canLand() {
-        return !this.isExposedToPrecipitation() && this.tickCount >= this.nextLandingTick && !this.isLeashed()
+        return !this.isExposedToPrecipitation() && this.tickCount >= this.nextLandingTick && !this.surfaceNavigation.isPulledByLeash()
                 && this.hurtTime == 0 && !this.isInWater() && !this.isPassenger()
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
@@ -398,10 +398,23 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+
+        this.surfaceNavigation.onElasticLeashPull();
+
+        if (this.isResting())
+            this.stopResting();
+    }
+
+    @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
 
-        if (this.seekingShelter && !this.isLeashed()) {
+        if (this.surfaceNavigation.isPulledByLeash())
+            return;
+
+        if (this.seekingShelter) {
             this.tickShelterSearch();
 
             return;

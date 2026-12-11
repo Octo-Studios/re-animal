@@ -49,6 +49,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     private final CollisionGetter collisionView;
 
     private Vec3 motion = Vec3.ZERO;
+    private int lastLeashPullTick = -1;
 
     public SurfaceNavigation(E climber, Level level, BiPredicate<BlockState, Direction> surfaces, double speedMultiplier) {
         super(climber, level);
@@ -67,6 +68,17 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     public Vec3 getMotion() {
         return this.motion;
+    }
+
+    public void onElasticLeashPull() {
+        this.lastLeashPullTick = this.climber.tickCount;
+
+        if (this.isOnSurfacePath())
+            this.stop();
+    }
+
+    public boolean isPulledByLeash() {
+        return this.lastLeashPullTick == this.climber.tickCount;
     }
 
     protected boolean canNavigate() {
@@ -145,6 +157,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     private Path createSurfacePath(Set<BlockPos> targets, int reachRange, float maxPathLength, Predicate<Point> destinationFilter,
                                    ToDoubleFunction<Point> priorityBias, int maxVisitedNodes) {
+        if (this.isPulledByLeash())
+            return null;
+
         var pointsByCell = new HashMap<BlockPos, List<Point>>();
         var entries = new HashMap<Point, Entry>();
         var closed = new HashSet<Point>();

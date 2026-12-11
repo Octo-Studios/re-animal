@@ -114,7 +114,12 @@ public class RedPandaAI {
             if (!navigation.isTreeBlock(support))
                 continue;
 
-            for (var point : navigation.getPoints(support.above())) {
+            var destination = support.above();
+
+            if (panda.isLeashed() && !panda.isWithinHome(destination))
+                continue;
+
+            for (var point : navigation.getPoints(destination)) {
                 if (point.side() == Direction.DOWN && point.position().y > panda.getY() + panda.maxUpStep() && navigation.canRest(point.position()))
                     candidates.add(point.cell());
             }
