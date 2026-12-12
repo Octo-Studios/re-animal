@@ -153,7 +153,7 @@ public abstract class PerchingAnimalEntity extends Animal {
                 && !(host instanceof PerchingAnimalEntity animal && animal.isPerched())
                 && host.getBbWidth() > this.getBbWidth() && host.getBbHeight() > this.getBbHeight()
                 && host.isAlive() && !host.isInWater() && !host.isOnFire() && !(host instanceof Mob mob && mob.getTarget() != null)
-                && host.hurtTime == 0 && !host.isSwinging() && !this.isTooRestlessToPerchOn(host)
+                && host.hurtTime == 0 && !host.swinging && !this.isTooRestlessToPerchOn(host)
                 && this.hurtTime == 0 && !this.isBaby() && !this.isLeashed() && !this.isInLove();
     }
 

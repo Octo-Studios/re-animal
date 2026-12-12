@@ -97,7 +97,7 @@ public final class ObservedPerch {
     public static void tick(PerchingAnimalEntity animal) {
         var minecraft = Minecraft.getInstance();
 
-        if (minecraft.gui.overlay() instanceof LoadingOverlay)
+        if (minecraft.getOverlay() instanceof LoadingOverlay)
             return;
 
         if (minecraft.player == null || animal.getPerchObserverId() != minecraft.player.getId()) {

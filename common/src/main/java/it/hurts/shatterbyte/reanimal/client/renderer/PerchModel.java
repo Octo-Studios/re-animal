@@ -17,9 +17,10 @@ import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix3f;
@@ -98,11 +99,11 @@ final class PerchModel {
             });
         } else {
             var collector = new SubmitNodeStorage() {
-                private final SubmitNodeCollection collection = new SubmitNodeCollection(false, this.seeThrough()) {
+                private final SubmitNodeCollection collection = new SubmitNodeCollection(this) {
                     @Override
-                    public <S> void submitModel(Model<? super S> submittedModel, S modelState, PoseStack modelPoseStack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, UvMapping uvMapping, int outlineColor) {
+                    public <S> void submitModel(Model<? super S> submittedModel, S modelState, PoseStack modelPoseStack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, TextureAtlasSprite sprite, int outlineColor, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
                         if (readTexture)
-                            model.texture = PerchTexture.get(renderType, uvMapping);
+                            model.texture = PerchTexture.get(renderType, sprite);
 
                         submittedModel.setupAnim(modelState);
 
@@ -314,8 +315,12 @@ final class PerchModel {
 
     record Box(String bone, Object cube, Matrix4f pose, Matrix3f normals, List<Face> faces, PerchVolume volume, List<PerchVolume> visibleVolumes) {
         boolean sharesCubeTransform(Object previousCube) {
-            if (this.cube instanceof GeoCube current && previousCube instanceof GeoCube previous)
-                return current.rotation().equals(previous.rotation()) && (!current.hasRotation() || current.pivot().equals(previous.pivot()));
+            if (this.cube instanceof GeoCube current && previousCube instanceof GeoCube previous) {
+                var rotation = current.rotation();
+                var hasRotation = rotation.x != 0D || rotation.y != 0D || rotation.z != 0D;
+
+                return rotation.equals(previous.rotation()) && (!hasRotation || current.pivot().equals(previous.pivot()));
+            }
 
             return this.cube.getClass() == previousCube.getClass();
         }

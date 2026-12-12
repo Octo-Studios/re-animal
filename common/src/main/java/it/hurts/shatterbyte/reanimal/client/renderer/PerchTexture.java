@@ -5,9 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,8 +38,8 @@ final class PerchTexture {
                 this.visible.set(pixel);
     }
 
-    static PerchTexture get(RenderType renderType, UvMapping mapping) {
-        if (mapping instanceof TextureAtlasSprite sprite) {
+    static PerchTexture get(RenderType renderType, @Nullable TextureAtlasSprite sprite) {
+        if (sprite != null) {
             var contents = sprite.contents();
 
             return CACHE.computeIfAbsent(contents, key -> new PerchTexture(contents.width(), contents.height(),
@@ -73,15 +74,12 @@ final class PerchTexture {
     }
 
     private static PerchTexture fromImage(NativeImage image) {
-        var format = image.format();
-
-        if (!format.hasAlpha())
+        if (image.format() != NativeImage.Format.RGBA)
             return SOLID;
 
-        var pixels = image.getPixelBytes();
-        var alpha = format.alphaOffset() / Byte.SIZE;
+        var width = image.getWidth();
 
-        return new PerchTexture(image.getWidth(), image.getHeight(), pixel -> pixels.get(pixel * format.components() + alpha) != 0);
+        return new PerchTexture(width, image.getHeight(), pixel -> ARGB.alpha(image.getPixel(pixel % width, pixel / width)) != 0);
     }
 
     void addVisible(List<PerchModel.Face> faces, PerchModel.Face face, float u, float v, float edgeU, float edgeV, float otherU, float otherV) {
