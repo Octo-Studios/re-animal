@@ -2,6 +2,7 @@ package it.hurts.shatterbyte.reanimal.client.renderer;
 
 import it.hurts.shatterbyte.reanimal.common.entity.PerchReport;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -25,53 +26,51 @@ public final class ObservedPerch {
 
     private final int hostId;
     private final int seed;
-    private final float yaw;
+    private final float[] candidateYaws;
 
     private final float animalWidth;
 
     private EntityRenderer<?, ?> bodyRenderer;
+    private int bodyVariant;
     private List<PerchVolume> bodyVolumes;
-    private float bodyBottom;
+    private PerchFootprint footprint;
 
     private Site site;
     private PerchReport.Result lastReport;
     private Vector3f position;
+    private Vector3f normal;
+    private Vector3f reportedPosition;
+    private Vector3f reportedNormal;
 
     private ObservedPerch(PerchingAnimalEntity animal, LivingEntity host) {
         this.hostId = host.getId();
         this.animalWidth = animal.getBbWidth();
         this.seed = animal.getPerchSeed();
-        this.yaw = RandomSource.create(this.seed).nextFloat() * Mth.TWO_PI;
+
+        var yaw = RandomSource.create(this.seed).nextFloat() * Mth.TWO_PI;
+        var alignedYaw = Math.round(yaw / Mth.HALF_PI) * Mth.HALF_PI;
+
+        this.candidateYaws = new float[]{yaw, alignedYaw, alignedYaw + Mth.HALF_PI, alignedYaw - Mth.HALF_PI, alignedYaw + Mth.PI};
     }
 
-    private void updateBody(PerchingAnimalEntity animal) {
+    private void updateBody(PerchingAnimalEntity animal, int variant) {
         var seatedAnimal = (PerchingAnimalEntity) animal.getType().create(animal.level(), EntitySpawnReason.LOAD);
 
         seatedAnimal.setId(-1);
         seatedAnimal.snapTo(animal.position(), 0F, 0F);
         seatedAnimal.setOnGround(true);
 
-        var model = PerchModel.capture(seatedAnimal, 1F, null, false, true);
+        if (seatedAnimal instanceof VariantAnimal variantAnimal)
+            variantAnimal.setVariant(variant);
 
-        this.bodyVolumes = new ArrayList<>();
+        var model = PerchModel.captureSeated(seatedAnimal);
+        var bodyScale = animal.getScale() / seatedAnimal.getScale();
 
-        if (model.boxes.isEmpty())
-            return;
+        this.footprint = PerchFootprint.from(model, bodyScale);
 
-        var scale = new Matrix4f().scaling(animal.getScale() / seatedAnimal.getScale());
+        var scale = new Matrix4f().scaling(bodyScale);
 
-        this.bodyBottom = Float.POSITIVE_INFINITY;
-
-        for (var box : model.boxes) {
-            var volume = box.volume().transform(scale);
-
-            this.bodyVolumes.add(volume);
-            this.bodyBottom = Math.min(this.bodyBottom, volume.bottom());
-        }
-
-        var halfSpan = animal.getPerchFootSpan() * animal.getScale() * 0.5F;
-
-        this.bodyVolumes.add(new PerchVolume(new Matrix4f(), new Vector3f(-halfSpan, this.bodyBottom, -halfSpan), new Vector3f(halfSpan, this.bodyBottom, halfSpan)));
+        this.bodyVolumes = model.boxes.stream().flatMap(box -> box.visibleVolumes().stream()).map(volume -> volume.transform(scale)).toList();
     }
 
     private static ObservedPerch getPlacement(PerchingAnimalEntity animal, LivingEntity host) {
@@ -84,10 +83,12 @@ public final class ObservedPerch {
         }
 
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(animal);
+        var variant = animal instanceof VariantAnimal variantAnimal ? variantAnimal.getVariant() : 0;
 
-        if (placement.bodyRenderer != renderer) {
-            placement.updateBody(animal);
+        if (placement.bodyRenderer != renderer || placement.bodyVariant != variant) {
+            placement.updateBody(animal, variant);
             placement.bodyRenderer = renderer;
+            placement.bodyVariant = variant;
         }
 
         return placement;
@@ -126,40 +127,67 @@ public final class ObservedPerch {
         if (placement.lastReport == PerchReport.Result.BLOCKED || placement.lastReport == PerchReport.Result.UNREADABLE)
             return;
 
-        var model = PerchModel.capture(host, 1F, null, false, false);
+        var model = PerchModel.captureSurfaces(host, 1F, null);
         var result = PerchReport.Result.UNREADABLE;
+        var previousPosition = placement.position;
+        var previousNormal = placement.normal;
 
         if (model.readable && !placement.bodyVolumes.isEmpty()) {
-            if (placement.site == null)
+            if (placement.footprint != null && placement.site == null)
                 placement.selectSite(animal, host, model);
 
-            result = placement.isSiteAvailable(model, animal, host) ? PerchReport.Result.AVAILABLE : PerchReport.Result.BLOCKED;
+            result = placement.footprint != null && placement.isSiteAvailable(model, animal, host) ? PerchReport.Result.AVAILABLE : PerchReport.Result.BLOCKED;
         }
 
-        if (placement.lastReport != result)
+        if (placement.lastReport != result || result == PerchReport.Result.AVAILABLE
+                && placement.surfaceMoved(previousPosition, previousNormal))
             placement.report(animal, result);
     }
 
+    private boolean surfaceMoved(Vector3f previousPosition, Vector3f previousNormal) {
+        if (this.position.equals(this.reportedPosition) && this.normal.equals(this.reportedNormal))
+            return false;
+
+        if (this.position.equals(previousPosition) && this.normal.equals(previousNormal))
+            return true;
+
+        var halfFootSpan = Math.min(this.footprint.width(), this.footprint.depth()) * 0.5F;
+
+        return this.position.distanceSquared(this.reportedPosition) > halfFootSpan * halfFootSpan
+                || this.normal.distanceSquared(this.reportedNormal) * Mth.square(this.animalWidth * 0.5F) > halfFootSpan * halfFootSpan;
+    }
+
     private void report(PerchingAnimalEntity animal, PerchReport.Result result) {
-        Minecraft.getInstance().getConnection().send(new ServerboundCustomPayloadPacket(new PerchReport(animal.getId(), this.hostId, this.seed, result)));
+        var available = result == PerchReport.Result.AVAILABLE;
+        var offset = available ? this.position : new Vector3f();
+        var normal = available ? this.normal : new Vector3f();
+
+        Minecraft.getInstance().getConnection().send(new ServerboundCustomPayloadPacket(new PerchReport(animal.getId(), this.hostId, this.seed, result, offset, normal)));
+
+        this.reportedPosition = offset;
+        this.reportedNormal = normal;
 
         this.lastReport = result;
     }
 
     static Matrix4f render(PerchingAnimalEntity animal, LivingEntity host, float partialTick) {
         var placement = getPlacement(animal, host);
-        var model = PerchModel.capture(host, partialTick, placement.site == null ? null : placement.site.cube, false, false);
+
+        if (placement.footprint == null)
+            return null;
+
+        var model = PerchModel.captureSurfaces(host, partialTick, placement.site == null ? null : placement.site.cube);
 
         if (placement.site == null)
             placement.selectSite(animal, host, model);
         else if (model.boxes.isEmpty())
-            model = PerchModel.capture(host, partialTick, null, false, false);
+            model = PerchModel.captureSurfaces(host, partialTick, null);
 
         if (placement.site != null) {
-            var support = placement.findSupport(model, animal);
+            var support = placement.findSupport(model);
 
             if (support != null)
-                return support.placement(placement.site.face, placement.site.anchor, placement.yaw).translate(0F, -placement.bodyBottom, 0F);
+                return placement.bodyPose(support, placement.site.face, placement.site.anchor, placement.site.yaw);
 
             if (placement.lastReport == null) {
                 placement.site = null;
@@ -171,7 +199,9 @@ public final class ObservedPerch {
     }
 
     private void selectSite(PerchingAnimalEntity animal, LivingEntity host, PerchModel model) {
-        var footSpan = animal.getPerchFootSpan() * animal.getScale();
+        if (this.footprint == null)
+            return;
+
         var occupiedPerches = new ArrayList<ObservedPerch>();
 
         for (var other : PerchingAnimalEntity.getPerchedAnimals(host)) {
@@ -198,43 +228,75 @@ public final class ObservedPerch {
 
         var random = RandomSource.create(this.seed);
         var bestRank = Long.MIN_VALUE;
+        var bestDistance = Double.POSITIVE_INFINITY;
+        var rotation = host.yBodyRot * Mth.DEG_TO_RAD;
+        var contact = animal.getPerchContact(host).subtract(host.position()).toVector3f().rotateY(rotation);
+        var approach = animal.getBoundingBox().getCenter().subtract(host.position()).toVector3f();
+        var preferNearest = animal.isPerched() || animal.canClingToPerch();
 
         for (var box : model.boxes) {
             for (var face : box.faces()) {
-                if (box.up(face).y < MIN_PERCH_UPWARD)
+                var up = box.up(face);
+
+                if (!animal.canClingToPerch() && up.y < MIN_PERCH_UPWARD)
                     continue;
 
                 var faceWidth = box.pose().transformDirection(face.edge(), new Vector3f()).length();
                 var faceDepth = box.pose().transformDirection(face.otherEdge(), new Vector3f()).length();
 
-                if (faceWidth < footSpan || faceDepth < footSpan)
-                    continue;
+                for (var yaw : this.candidateYaws) {
+                    var space = this.footprint.availableSpace(box, face, yaw);
 
-                var columns = 2 * Mth.ceil((faceWidth - footSpan) / (2F * this.animalWidth));
-                var rows = 2 * Mth.ceil((faceDepth - footSpan) / (2F * this.animalWidth));
+                    if (space == null)
+                        continue;
 
-                for (var x = 0; x <= columns; x++) {
-                    for (var z = 0; z <= rows; z++) {
-                        var rank = random.nextLong();
+                    var columns = 2 * Mth.ceil((faceWidth * space.x) / (2F * this.animalWidth));
+                    var rows = 2 * Mth.ceil((faceDepth * space.y) / (2F * this.animalWidth));
 
-                        if (rank <= bestRank)
-                            continue;
+                    for (var x = 0; x <= columns; x++) {
+                        for (var z = 0; z <= rows; z++) {
+                            var rank = random.nextLong();
 
-                        var anchor = new Vector3f(face.center())
-                                .fma(columns == 0 ? 0F : ((float) x / columns - 0.5F) * (1F - footSpan / faceWidth), face.edge())
-                                .fma(rows == 0 ? 0F : ((float) z / rows - 0.5F) * (1F - footSpan / faceDepth), face.otherEdge());
-                        var hostRelativePosition = box.pose().transformPosition(anchor, new Vector3f()).rotateY(host.yBodyRot * Mth.DEG_TO_RAD);
+                            if (!preferNearest && rank <= bestRank)
+                                continue;
 
-                        if (occupiedPerches.stream().anyMatch(other -> this.overlaps(other, hostRelativePosition)))
-                            continue;
+                            var anchor = new Vector3f(face.center())
+                                    .fma(columns == 0 ? 0F : ((float) x / columns - 0.5F) * space.x, face.edge())
+                                    .fma(rows == 0 ? 0F : ((float) z / rows - 0.5F) * space.y, face.otherEdge());
+                            var point = box.pose().transformPosition(anchor, new Vector3f());
 
-                        if (!this.fits(box, face, anchor, model))
-                            continue;
+                            if (!animal.isPerched() && animal.canClingToPerch() && new Vector3f(approach).sub(point).dot(up) < 0F)
+                                continue;
 
-                        this.site = new Site(box.bone(), box.cube(), face, anchor);
-                        this.position = hostRelativePosition;
+                            var hostRelativePosition = new Vector3f(point).rotateY(rotation);
+                            var distance = animal.isPerched() ? hostRelativePosition.distanceSquared(contact) : point.distanceSquared(approach);
 
-                        bestRank = rank;
+                            if (preferNearest && (distance > bestDistance || distance == bestDistance && rank <= bestRank))
+                                continue;
+
+                            if (occupiedPerches.stream().anyMatch(other -> this.overlaps(other, hostRelativePosition)))
+                                continue;
+
+                            if (animal.canClingToPerch() && !animal.isPerched()) {
+                                var entry = new Vector3f(point).fma(this.animalWidth * 0.5F, up);
+                                var path = PerchVolume.segment(approach, entry);
+
+                                if (model.boxes.stream().anyMatch(other -> other != box && other.visibleVolumes().stream().anyMatch(path::intersects)))
+                                    continue;
+                            }
+
+                            if (!this.fits(box, face, anchor, yaw, model, animal, host))
+                                continue;
+
+                            var localNormal = new Vector3f(up).rotateY(rotation);
+
+                            this.site = new Site(box.bone(), box.cube(), face, anchor, localNormal, yaw);
+                            this.normal = localNormal;
+                            this.position = hostRelativePosition;
+
+                            bestRank = rank;
+                            bestDistance = distance;
+                        }
                     }
                 }
             }
@@ -245,9 +307,15 @@ public final class ObservedPerch {
         if (this.site == null)
             return false;
 
-        var support = this.findSupport(model, animal);
+        var support = this.findSupport(model);
 
-        if (support == null || support.up(this.site.face).y < MIN_PERCH_UPWARD || !this.fits(support, this.site.face, this.site.anchor, model))
+        if (support == null)
+            return false;
+
+        this.normal = support.up(this.site.face).rotateY(host.yBodyRot * Mth.DEG_TO_RAD);
+
+        if ((animal.canClingToPerch() ? this.normal.dot(this.site.initialNormal) : this.normal.y) < MIN_PERCH_UPWARD
+                || !this.fits(support, this.site.face, this.site.anchor, this.site.yaw, model, animal, host))
             return false;
 
         this.position = support.pose().transformPosition(this.site.anchor, new Vector3f()).rotateY(host.yBodyRot * Mth.DEG_TO_RAD);
@@ -268,29 +336,29 @@ public final class ObservedPerch {
         return true;
     }
 
-    private PerchModel.Box findSupport(PerchModel model, PerchingAnimalEntity animal) {
+    private PerchModel.Box findSupport(PerchModel model) {
         for (var box : model.boxes) {
-            if (this.site.cube == box.cube() && this.site.bone.equals(box.bone()))
-                return box;
-        }
+            if (box.cube() == this.site.cube && box.bone().equals(this.site.bone) && box.faces().contains(this.site.face)) {
+                var space = this.footprint.availableSpace(box, this.site.face, this.site.yaw);
 
-        var candidates = model.boxes.stream().filter(box -> this.site.bone.equals(box.bone()) && box.sharesCubeTransform(this.site.cube)).toList();
-        var footSpan = animal.getPerchFootSpan() * animal.getScale();
-
-        for (var box : candidates) {
-            if (this.site.face.equals(box.face(this.site.face.index())) && this.site.face.supports(this.site.anchor, box.pose(), footSpan)) {
-                this.site = new Site(box.bone(), box.cube(), this.site.face, this.site.anchor);
-
-                return box;
+                return space != null && this.site.face.supports(this.site.anchor, space) ? box : null;
             }
         }
 
-        for (var box : candidates) {
+        for (var box : model.boxes) {
+            if (!this.site.bone.equals(box.bone()) || !box.sharesCubeTransform(this.site.cube))
+                continue;
+
             for (var face : box.faces()) {
-                if (!this.site.face.normal().equals(face.normal()) || !face.supports(this.site.anchor, box.pose(), footSpan))
+                if (!face.normal().equals(this.site.face.normal()))
                     continue;
 
-                this.site = new Site(box.bone(), box.cube(), face, this.site.anchor);
+                var space = this.footprint.availableSpace(box, face, this.site.yaw);
+
+                if (space == null || !face.supports(this.site.anchor, space))
+                    continue;
+
+                this.site = new Site(box.bone(), box.cube(), face, this.site.anchor, this.site.initialNormal, this.site.yaw);
 
                 return box;
             }
@@ -305,28 +373,34 @@ public final class ObservedPerch {
         return hostRelativePosition.distanceSquared(other.position) < spacing * spacing;
     }
 
-    private boolean fits(PerchModel.Box support, PerchModel.Face face, Vector3f anchor, PerchModel model) {
-        var pose = support.placement(face, anchor, this.yaw).translate(0F, -this.bodyBottom, 0F);
+    private Matrix4f bodyPose(PerchModel.Box support, PerchModel.Face face, Vector3f anchor, float yaw) {
+        var center = this.footprint.center();
+
+        return support.placement(face, anchor, yaw).translate(-center.x, -center.y, -center.z);
+    }
+
+    private boolean fits(PerchModel.Box support, PerchModel.Face face, Vector3f anchor, float yaw, PerchModel model, PerchingAnimalEntity animal, LivingEntity host) {
+        var pose = this.bodyPose(support, face, anchor, yaw);
 
         var up = support.up(face);
         var plane = support.pose().transformPosition(anchor, new Vector3f()).dot(up);
-        var obstacles = model.boxes.stream().filter(box -> box != support && box.volume().extendsAbove(up, plane)).toList();
-
-        if (obstacles.isEmpty())
-            return true;
+        var obstacles = model.boxes.stream().filter(box -> box != support && box.volume().extendsAbove(up, plane))
+                .flatMap(box -> box.visibleVolumes().stream()).toList();
 
         for (var bodyVolume : this.bodyVolumes) {
             var placedVolume = bodyVolume.transform(pose);
 
-            for (var box : obstacles) {
-                if (box.volume().intersects(placedVolume))
+            if (!host.level().noBlockCollision(animal, placedVolume.bounds(host.position())))
+                return false;
+
+            for (var obstacle : obstacles)
+                if (obstacle.intersects(placedVolume))
                     return false;
-            }
         }
 
         return true;
     }
 
-    private record Site(String bone, Object cube, PerchModel.Face face, Vector3f anchor) {
+    private record Site(String bone, Object cube, PerchModel.Face face, Vector3f anchor, Vector3f initialNormal, float yaw) {
     }
 }

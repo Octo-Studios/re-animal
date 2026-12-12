@@ -106,6 +106,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
         return this.getEntityData().get(VARIANT);
     }
 
+    @Override
     public void setVariant(int variant) {
         this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }
@@ -135,11 +136,6 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     @Override
     public boolean canPerch() {
         return super.canPerch() && !this.isScared();
-    }
-
-    @Override
-    public float getPerchFootSpan() {
-        return 5.5F / 16F;
     }
 
     @Override

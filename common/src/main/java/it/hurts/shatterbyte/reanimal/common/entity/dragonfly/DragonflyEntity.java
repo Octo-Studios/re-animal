@@ -58,6 +58,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
         return this.getEntityData().get(VARIANT);
     }
 
+    @Override
     public void setVariant(int variant) {
         this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
     }

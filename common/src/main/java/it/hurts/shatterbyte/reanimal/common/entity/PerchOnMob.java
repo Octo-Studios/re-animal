@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.Behavior;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.level.ClipContext;
@@ -30,8 +31,6 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
             return false;
 
         var candidates = level.getEntitiesOfClass(LivingEntity.class, animal.getBoundingBox().inflate(8D, 6D, 8D), animal::canPerchOn);
-
-        candidates.removeIf(host -> !this.hasClearApproach(level, animal, host));
 
         if (candidates.isEmpty()) {
             animal.delayPerching();
@@ -62,7 +61,7 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                 && !animal.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET)
-                && this.hasClearApproach(level, animal, this.target);
+                && (!animal.hasApprovedPerch(this.target) || this.hasClearApproach(level, animal, this.target));
     }
 
     @Override
@@ -72,7 +71,9 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
 
         var position = animal.getPerchPosition(this.target);
 
-        if (animal.position().distanceToSqr(position) <= animal.getBbWidth() * animal.getBbWidth()) {
+        var reachSquared = animal.canClingToPerch() ? Math.max(animal.getDeltaMovement().lengthSqr(), MoveControl.MIN_SPEED_SQR) : Mth.square(animal.getBbWidth());
+
+        if (animal.position().distanceToSqr(position) <= reachSquared) {
             animal.perchOn(this.target);
 
             this.doStop(level, animal, timestamp);
@@ -100,20 +101,26 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
         var position = animal.getPerchPosition(host);
         var approach = this.getApproachPosition(animal, host, position);
 
-        return level.noCollision(animal, animal.getBoundingBox().move(position.subtract(animal.position())))
+        return level.noBlockCollision(animal, animal.getBoundingBox().move(position.subtract(animal.position())))
                 && this.isPathClear(level, animal, animal.getEyePosition(), approach)
                 && (approach == position || this.isPathClear(level, animal, approach, position));
     }
 
     private Vec3 getApproachPosition(PerchingAnimalEntity animal, LivingEntity host, Vec3 perch) {
-        if (animal.getY() >= perch.y)
-            return perch;
+        if (!animal.canClingToPerch() && animal.getY() < perch.y) {
+            var halfWidth = animal.getBbWidth() * 0.5D;
+            var bounds = host.getBoundingBox();
 
-        var halfWidth = animal.getBbWidth() * 0.5D;
-        var bounds = host.getBoundingBox();
+            return new Vec3(Mth.clamp(animal.getX(), bounds.minX - halfWidth, bounds.maxX + halfWidth),
+                    perch.y + halfWidth, Mth.clamp(animal.getZ(), bounds.minZ - halfWidth, bounds.maxZ + halfWidth));
+        }
 
-        return new Vec3(Mth.clamp(animal.getX(), bounds.minX - halfWidth, bounds.maxX + halfWidth),
-                perch.y + halfWidth, Mth.clamp(animal.getZ(), bounds.minZ - halfWidth, bounds.maxZ + halfWidth));
+        var normal = animal.getPerchNormal(host);
+        var offset = animal.position().subtract(perch);
+        var outwardDistance = offset.dot(normal);
+        var lateralDistance = offset.subtract(normal.scale(outwardDistance)).length();
+
+        return lateralDistance <= animal.getBbWidth() ? perch : perch.add(normal.scale(animal.getBbWidth()));
     }
 
     private boolean isPathClear(ServerLevel level, PerchingAnimalEntity animal, Vec3 from, Vec3 to) {

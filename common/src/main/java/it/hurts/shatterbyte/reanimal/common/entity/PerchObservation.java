@@ -68,12 +68,15 @@ public final class PerchObservation {
         return this.observer != null || animal.isPerched();
     }
 
-    void report(ServerPlayer player, PerchReport.Result result) {
+    void report(PerchingAnimalEntity animal, ServerPlayer player, PerchReport report) {
         if (this.observer != player || this.rejected)
             return;
 
-        switch (result) {
-            case AVAILABLE -> this.approved = true;
+        switch (report.result()) {
+            case AVAILABLE -> {
+                this.approved = animal.acceptPerchSurface(this.host, report.offset(), report.normal());
+                this.rejected = !this.approved;
+            }
             case BLOCKED -> this.rejected = true;
             case UNREADABLE -> {
                 this.unavailable.add(player);
