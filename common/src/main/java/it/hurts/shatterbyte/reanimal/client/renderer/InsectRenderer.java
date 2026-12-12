@@ -5,6 +5,7 @@ import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.RenderPassInfo;
+import it.hurts.shatterbyte.reanimal.client.model.PerchingModel;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -19,7 +20,7 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
     private static final DataTicket<Float> REST_PROGRESS = DataTicket.create("reanimal_insect_rest_progress", Float.class);
     private static final DataTicket<Float> REST_YAW = DataTicket.create("reanimal_insect_rest_yaw", Float.class);
 
-    protected InsectRenderer(EntityRendererProvider.Context context, GeoModel<T> model) {
+    protected <M extends GeoModel<T> & PerchingModel> InsectRenderer(EntityRendererProvider.Context context, M model) {
         super(context, model);
     }
 

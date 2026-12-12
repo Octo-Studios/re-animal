@@ -1,5 +1,8 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -26,6 +29,11 @@ final class PerchVolume {
                 .fma(halfSize.z, new Vector3f(edges[2]).absolute());
     }
 
+    static PerchVolume segment(Vector3f from, Vector3f to) {
+        return new PerchVolume(new Vector3f(from).add(to).mul(0.5F),
+                new Vector3f[]{new Vector3f(to).sub(from), new Vector3f(), new Vector3f()}, new Vector3f(0.5F, 0F, 0F));
+    }
+
     PerchVolume transform(Matrix4f pose) {
         return new PerchVolume(pose.transformPosition(this.center, new Vector3f()), new Vector3f[]{
                 pose.transformDirection(this.edges[0], new Vector3f()),
@@ -34,8 +42,32 @@ final class PerchVolume {
         }, this.halfSize);
     }
 
+    AABB bounds(Vec3 origin) {
+        var center = origin.add(this.center.x, this.center.y, this.center.z);
+
+        return AABB.ofSize(center, 2D * this.extent.x, 2D * this.extent.y, 2D * this.extent.z);
+    }
+
     float bottom() {
         return this.center.y - this.extent.y;
+    }
+
+    void includeBottomCorners(Vector3f min, Vector3f max) {
+        var corner = new Vector3f();
+
+        for (var x = -1; x <= 1; x += 2) {
+            for (var y = -1; y <= 1; y += 2) {
+                for (var z = -1; z <= 1; z += 2) {
+                    corner.set(this.center).fma(x * this.halfSize.x, this.edges[0])
+                            .fma(y * this.halfSize.y, this.edges[1]).fma(z * this.halfSize.z, this.edges[2]);
+
+                    if (Mth.equal(corner.y, this.bottom())) {
+                        min.min(corner);
+                        max.max(corner);
+                    }
+                }
+            }
+        }
     }
 
     boolean extendsAbove(Vector3f normal, float plane) {

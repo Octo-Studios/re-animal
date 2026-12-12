@@ -55,7 +55,7 @@ public final class MobPerch {
         var attachment = ATTACHMENTS.get(animal);
 
         if (attachment == null || attachment.hostId != host.getId()) {
-            var model = PerchModel.capture(host, partialTick, null, attachmentPoint == null, false);
+            var model = PerchModel.capture(host, partialTick, null, attachmentPoint == null);
             var target = attachmentPoint == null ? host.getPassengerRidingPosition(animal).subtract(host.position()).toVector3f() : attachmentPoint;
             var bestScore = Float.NEGATIVE_INFINITY;
 
@@ -107,7 +107,7 @@ public final class MobPerch {
             ATTACHMENTS.put(animal, attachment);
         }
 
-        var model = PerchModel.capture(host, partialTick, attachment.cube, false, false);
+        var model = PerchModel.capture(host, partialTick, attachment.cube, false);
 
         for (var box : model.boxes) {
             if (!box.bone().equals(attachment.bone))

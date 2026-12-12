@@ -7,21 +7,24 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import org.joml.Vector3fc;
 
-public record PerchReport(int animalId, int hostId, int seed, Result result) implements CustomPacketPayload {
+public record PerchReport(int animalId, int hostId, int seed, Result result, Vector3fc offset, Vector3fc normal) implements CustomPacketPayload {
     public static final Type<PerchReport> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ReAnimal.MODID, "perch_report"));
     public static final StreamCodec<ByteBuf, PerchReport> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, PerchReport::animalId,
             ByteBufCodecs.VAR_INT, PerchReport::hostId,
             ByteBufCodecs.INT, PerchReport::seed,
             ByteBufCodecs.idMapper(Result::byId, Result::ordinal), PerchReport::result,
+            ByteBufCodecs.VECTOR3F, PerchReport::offset,
+            ByteBufCodecs.VECTOR3F, PerchReport::normal,
             PerchReport::new
     );
 
     public void handle(ServerPlayer player) {
         if (player.level().getEntity(this.animalId) instanceof PerchingAnimalEntity animal
                 && animal.getObservedHostId() == this.hostId && animal.getPerchSeed() == this.seed)
-            animal.receivePerchReport(player, this.result);
+            animal.receivePerchReport(player, this);
     }
 
     @Override

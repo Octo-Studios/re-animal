@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -240,12 +241,12 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
     @Override
     public boolean canPerchOn(LivingEntity host) {
-        return super.canPerchOn(host) && (!this.level().isRaining() || this.hasDryPath(this.position(), this.getPerchPosition(host)));
+        return super.canPerchOn(host) && (!this.level().isRaining() || !this.hasApprovedPerch(host) || this.hasDryPath(this.position(), this.getPerchPosition(host)));
     }
 
     @Override
-    public float getPerchFootSpan() {
-        return 3F / 16F;
+    public boolean canClingToPerch() {
+        return true;
     }
 
     @Override
@@ -462,6 +463,18 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             }
         } else
             super.travel(input);
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+        if (entity.getId() != this.getObservedHostId())
+            super.doPush(entity);
+    }
+
+    @Override
+    public void push(Entity entity) {
+        if (entity.getId() != this.getObservedHostId())
+            super.push(entity);
     }
 
     @Override
