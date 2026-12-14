@@ -2,18 +2,16 @@ package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.function.Predicate;
@@ -30,9 +28,11 @@ public class BallPlay {
     private long playUntil;
     private long playAgainAt;
     private long playStoppedAt;
+
     private long lastThrowAt;
     private long nextSearch;
     private long nextHit;
+
     private long circleUntil;
     private long returnAt;
     private long waitUntil;
@@ -61,6 +61,7 @@ public class BallPlay {
         this.lastThrowAt = ball.getLastThrownAt();
         this.playUntil = this.mob.level().getGameTime() + PLAY_DURATION.sample(this.mob.getRandom());
         this.nextHit = this.mob.level().getGameTime();
+
         this.circleUntil = 0;
         this.returnAt = 0;
         this.waitUntil = 0;
@@ -113,7 +114,8 @@ public class BallPlay {
 
     public void giveBall(Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
-        var ball = ReAnimalEntities.BALL.create(this.mob.level(), EntitySpawnReason.TRIGGERED);
+
+        var ball = ReAnimalEntities.BALL.create(this.mob.level());
 
         ball.setItem(stack);
         ball.setThrower(player);
@@ -217,13 +219,13 @@ public class BallPlay {
         this.nextHit = gameTime + 20;
     }
 
-    public void save(ValueOutput output) {
+    public void save(CompoundTag output) {
         output.putLong("BallPlayAgainAt", this.playAgainAt);
         output.putLong("BallPlayStoppedAt", this.playStoppedAt);
     }
 
-    public void load(ValueInput input) {
-        this.playAgainAt = input.getLongOr("BallPlayAgainAt", 0L);
-        this.playStoppedAt = input.getLongOr("BallPlayStoppedAt", 0L);
+    public void load(CompoundTag input) {
+        this.playAgainAt = input.getLong("BallPlayAgainAt");
+        this.playStoppedAt = input.getLong("BallPlayStoppedAt");
     }
 }

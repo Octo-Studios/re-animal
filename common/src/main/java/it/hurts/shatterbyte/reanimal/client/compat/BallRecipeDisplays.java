@@ -2,19 +2,15 @@ package it.hurts.shatterbyte.reanimal.client.compat;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
@@ -45,9 +41,7 @@ public final class BallRecipeDisplays {
         items.set(4, ItemStack.EMPTY);
 
         for (var panel = 0; panel < BallRecipe.DYE_SLOTS.size(); panel++) {
-            var dye = Identifier.withDefaultNamespace(colors.get(panel).getName() + "_dye");
-
-            items.set(BallRecipe.DYE_SLOTS.get(panel), new ItemStack(BuiltInRegistries.ITEM.getValue(dye)));
+            items.set(BallRecipe.DYE_SLOTS.get(panel), new ItemStack(DyeItem.byColor(colors.get(panel))));
         }
 
         return CraftingInput.of(3, 3, items);
@@ -55,12 +49,13 @@ public final class BallRecipeDisplays {
 
     private static RecipeHolder<ShapedRecipe> createRecipe(String name, List<DyeColor> colors) {
         var input = createInput(colors);
-        var ingredients = input.items().stream()
-                .map(stack -> stack.isEmpty() ? Optional.<Ingredient>empty() : Optional.of(Ingredient.of(stack.getItem())))
-                .toList();
-        var recipe = new ShapedRecipe(new Recipe.CommonInfo(false), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, "ball"),
-                new ShapedRecipePattern(3, 3, ingredients, Optional.empty()), ItemStackTemplate.fromNonEmptyStack(BallRecipe.createBall(colors)));
+        var ingredients = NonNullList.<Ingredient>create();
 
-        return new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ball/" + name)), recipe);
+        for (var stack : input.items())
+            ingredients.add(stack.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stack.getItem()));
+
+        var recipe = new ShapedRecipe("ball", CraftingBookCategory.MISC, new ShapedRecipePattern(3, 3, ingredients, Optional.empty()), BallRecipe.createBall(colors), false);
+
+        return new RecipeHolder<>(ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "ball/" + name), recipe);
     }
 }

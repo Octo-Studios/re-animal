@@ -1,56 +1,37 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.red_panda;
 
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.red_panda.RedPandaModel;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.red_panda.RedPandaEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity, EntityRenderState> {
-    private static final DataTicket<Quaternionf> SURFACE_ROTATION = DataTicket.create("reanimal_red_panda_surface_rotation", Quaternionf.class);
+public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity> {
 
     public RedPandaRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new RedPandaModel());
     }
 
     @Override
-    public void addRenderData(RedPandaEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        renderState.addGeckolibData(SURFACE_ROTATION, entity.getSurfaceRotation(partialTick));
-
-        HeadTracking.setMode(renderState, entity.isClimbing() || entity.isInLeaves(entity.position()) ? HeadTracking.RESET : HeadTracking.FOLLOW);
-    }
-
-    @Override
-    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
-        var state = (LivingEntityRenderState) renderPassInfo.renderState();
-        var rotation = new Quaternionf(state.getGeckolibData(SURFACE_ROTATION));
+    protected void applyRotations(RedPandaEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+        var rotation = new Quaternionf(entity.getSurfaceRotation(partialTick));
         var up = rotation.transform(new Vector3f(0F, 1F, 0F));
-        var halfHeight = state.boundingBoxHeight * 0.5F;
-        var centerHeight = halfHeight * Math.abs(up.y) + state.boundingBoxWidth * 0.5F * (1F - Math.abs(up.y));
 
-        renderPassInfo.poseStack().translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
-        renderPassInfo.poseStack().mulPose(rotation.rotateY(-(180F - state.bodyRot) * Mth.DEG_TO_RAD));
+        var halfHeight = entity.getBbHeight() * 0.5F;
+        var centerHeight = halfHeight * Math.abs(up.y) + entity.getBbWidth() * 0.5F * (1F - Math.abs(up.y));
 
-        super.adjustRenderPose(renderPassInfo);
+        poseStack.translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
+        poseStack.mulPose(rotation.rotateY(-(180F - bodyRot) * Mth.DEG_TO_RAD));
+
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
     }
 
     @Override
-    protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
+    protected float getShadowRadius(RedPandaEntity entity) {
+        return entity.isBaby() ? 0.25F : 0.5F;
     }
 
-    @Override
-    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
-        super.adjustModelBonesForRender(renderPassInfo, snapshots);
-
-        HeadTracking.apply(renderPassInfo, snapshots, false);
-    }
 }

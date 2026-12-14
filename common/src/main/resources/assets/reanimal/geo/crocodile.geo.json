@@ -103,8 +103,22 @@
 						{"origin": [-2, 1.1, 21], "size": [4, 4, 11], "inflate": 0.25, "uv": [0, 75]},
 						{"origin": [-2, 1.1, 21], "size": [4, 4, 11], "uv": [58, 36]}
 					]
-				}
-			]
+				},
+        {"name": "mouth_head", "pivot": [0, 0, 0]},
+        {"name": "mouth_lower_jaw", "pivot": [0, 0, 0]},
+        {"name": "mouth_upper_jaw", "pivot": [0, 0, 0]},
+        {"name": "pose_left_leg_1", "pivot": [0, 0, 0]},
+        {"name": "pose_left_leg_2", "pivot": [0, 0, 0]},
+        {"name": "pose_right_leg_1", "pivot": [0, 0, 0]},
+        {"name": "pose_right_leg_2", "pivot": [0, 0, 0]},
+        {"name": "spin_body", "pivot": [0, 0, 0]},
+        {"name": "spin_left_leg_1", "pivot": [0, 0, 0]},
+        {"name": "spin_left_leg_2", "pivot": [0, 0, 0]},
+        {"name": "spin_right_leg_1", "pivot": [0, 0, 0]},
+        {"name": "spin_right_leg_2", "pivot": [0, 0, 0]},
+        {"name": "spin_tail_1", "pivot": [0, 0, 0]},
+        {"name": "spin_tail_2", "pivot": [0, 0, 0]}
+      ]
 		}
 	]
 }

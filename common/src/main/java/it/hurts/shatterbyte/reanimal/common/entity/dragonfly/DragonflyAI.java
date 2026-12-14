@@ -9,51 +9,82 @@ import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.InsectPanic;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.RestOnSurface;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
+import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class DragonflyAI {
     private static final int PREY_PATH_CHECK_INTERVAL = 20;
 
     static final Brain.Provider<DragonflyEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET,
+                    MemoryModuleType.ATTACK_COOLING_DOWN
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.DRAGONFLY_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    BrainUtil.panicActivity(),
-                    initFightActivity(),
-                    ActivityData.create(Activity.HIDE, 0, ImmutableList.of(new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)))
             )
     );
 
-    private static ActivityData<DragonflyEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<DragonflyEntity> makeBrain(Brain<DragonflyEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        BrainUtil.panicActivity(brain);
+
+        initFightActivity(brain);
+
+        brain.addActivity(Activity.HIDE, 0, ImmutableList.of(new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)));
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<DragonflyEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<>(0.8F),
+                        new Swim(0.8F),
                         new InsectPanic(),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
@@ -63,13 +94,13 @@ public class DragonflyAI {
         );
     }
 
-    private static ActivityData<DragonflyEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<DragonflyEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ReAnimalEntities.DRAGONFLY, 1F, 1)),
-                        Pair.of(2, StartAttacking.create((level, entity) -> canHunt(entity), DragonflyAI::findNearestPrey)),
+                        Pair.of(2, StartAttacking.create(DragonflyAI::canHunt, DragonflyAI::findNearestPrey)),
                         Pair.of(
                                 3,
                                 new RunOne<>(
@@ -103,6 +134,7 @@ public class DragonflyAI {
     public static void updateActivity(DragonflyEntity entity) {
         var brain = entity.getBrain();
         var path = entity.getNavigation().getPath();
+
         var unreachableInRain = entity.level().isRaining() && brain.isActive(Activity.FIGHT)
                 && (brain.hasMemoryValue(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE) || path != null && !path.canReach());
 
@@ -115,7 +147,7 @@ public class DragonflyAI {
 
             entity.getNavigation().stop();
 
-            entity.getMoveControl().setWait();
+            entity.getMoveControl().operation = MoveControl.Operation.WAIT;
         }
 
         if (!entity.isExposedToPrecipitation())
@@ -124,16 +156,16 @@ public class DragonflyAI {
             brain.setActiveActivityIfPossible(Activity.HIDE);
     }
 
-    private static ActivityData<DragonflyEntity> initFightActivity() {
-        return ActivityData.create(
+    private static void initFightActivity(Brain<DragonflyEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(
-                        StopAttackingIfTargetInvalid.create((level, target) -> target.isInWater()
-                                || FlyingInsectEntity.hasPrecipitationAt(level, target.blockPosition())
-                                || !target.is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)),
+                        StopAttackingIfTargetInvalid.create(target -> target.isInWater()
+                                || FlyingInsectEntity.hasPrecipitationAt(target.level(), target.blockPosition())
+                                || !target.getType().is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)),
                         new ChasePrey(),
-                        MeleeAttack.create(DragonflyAI::canHunt, 20)
+                        BehaviorBuilder.triggerIf(DragonflyAI::canHunt, MeleeAttack.create(20))
                 ),
                 MemoryModuleType.ATTACK_TARGET
         );
@@ -145,16 +177,18 @@ public class DragonflyAI {
                 && !entity.getBrain().hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER);
     }
 
-    private static Optional<LivingEntity> findNearestPrey(ServerLevel level, DragonflyEntity entity) {
+    private static Optional<LivingEntity> findNearestPrey(DragonflyEntity entity) {
+        var level = entity.level();
         var raining = level.isRaining();
+
         var checkPath = raining && entity.getNavigation().isDone()
                 && (level.getGameTime() + entity.getId()) % PREY_PATH_CHECK_INTERVAL == 0;
 
         return entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .flatMap(visible -> visible.findClosest(target -> !target.isInWater()
-                        && !FlyingInsectEntity.hasPrecipitationAt(level, target.blockPosition())
-                        && target.is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)
-                        && Sensor.isEntityAttackable(level, entity, target)
+                        && !FlyingInsectEntity.hasPrecipitationAt(target.level(), target.blockPosition())
+                        && target.getType().is(ReAnimalTags.EntityTypes.DRAGONFLY_PREY)
+                        && BrainUtil.canAttackPrey(entity, target)
                         && (!raining || entity.canFlyDirectlyTo(preyPosition(entity, target))
                                 || checkPath && canPathToPrey(entity, target))));
     }
@@ -193,6 +227,7 @@ public class DragonflyAI {
         protected void tick(ServerLevel level, DragonflyEntity entity, long gameTime) {
             var brain = entity.getBrain();
             var target = brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElseThrow();
+
             var position = preyPosition(entity, target);
 
             brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
@@ -215,7 +250,7 @@ public class DragonflyAI {
 
             entity.getNavigation().stop();
 
-            entity.getMoveControl().setWait();
+            entity.getMoveControl().operation = MoveControl.Operation.WAIT;
         }
     }
 }

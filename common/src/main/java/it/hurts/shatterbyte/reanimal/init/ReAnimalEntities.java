@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.init;
 
+import dev.architectury.platform.Platform;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
@@ -31,9 +32,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEggEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -95,12 +94,14 @@ public class ReAnimalEntities {
         SEA_URCHIN = register("sea_urchin", EntityType.Builder.of(SeaUrchinEntity::new, MobCategory.WATER_CREATURE).sized(0.5F, 0.65F));
         STARFISH = register("starfish", EntityType.Builder.of(StarfishEntity::new, MobCategory.WATER_CREATURE).sized(0.75F, 0.35F));
         JELLYFISH = register("jellyfish", EntityType.Builder.<JellyfishEntity>of(JellyfishEntity::new, MobCategory.WATER_CREATURE).sized(1F, 1F).eyeHeight(0.5F));
+
         KIWI_EGG = register("kiwi_egg", EntityType.Builder.of(KiwiEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
         PIGEON_EGG = register("pigeon_egg", EntityType.Builder.of(PigeonEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
         TOUCAN_EGG = register("toucan_egg", EntityType.Builder.of(ToucanEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
         PIGEON_DROPPING = register("pigeon_dropping", EntityType.Builder.<PigeonDroppingEntity>of(PigeonDroppingEntity::new, MobCategory.MISC).sized(0.2F, 0.2F).clientTrackingRange(4).updateInterval(10));
         VULTURE_EGG = register("vulture_egg", EntityType.Builder.of(VultureEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
         PENGUIN_EGG = register("penguin_egg", EntityType.Builder.of(PenguinEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
+
         GLOW_STICK = register("glow_stick", EntityType.Builder.<GlowStickEntity>of(GlowStickEntity::new, MobCategory.MISC).sized(GlowStickEntity.SIZE, GlowStickEntity.SIZE).clientTrackingRange(ChunkMap.MAX_VIEW_DISTANCE).updateInterval(10));
         BALL = register("ball", EntityType.Builder.<BallEntity>of(BallEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2));
         QUILL_ARROW = register("quill_arrow", EntityType.Builder.<QuillArrowEntity>of(QuillArrowEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20));
@@ -129,8 +130,8 @@ public class ReAnimalEntities {
     }
 
     private static <T extends Entity> EntityType<T> register(String id, EntityType.Builder<T> builder) {
-        var key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id));
+        var key = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id);
 
-        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(Platform.isFabric() ? null : key.toString()));
     }
 }

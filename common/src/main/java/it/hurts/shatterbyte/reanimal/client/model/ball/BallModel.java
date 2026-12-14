@@ -1,27 +1,27 @@
 package it.hurts.shatterbyte.reanimal.client.model.ball;
 
-import com.geckolib.model.GeoModel;
-import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.GeoModel;
 
 public class BallModel extends GeoModel<BallEntity> {
-    private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ball");
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/white.png");
+    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/ball.geo.json");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/white.png");
+    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/ball.animation.json");
 
     @Override
-    public Identifier getModelResource(GeoRenderState renderState) {
+    public ResourceLocation getModelResource(BallEntity entity) {
         return MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(GeoRenderState renderState) {
+    public ResourceLocation getTextureResource(BallEntity entity) {
         return TEXTURE;
     }
 
     @Override
-    public Identifier getAnimationResource(BallEntity entity) {
-        return MODEL;
+    public ResourceLocation getAnimationResource(BallEntity entity) {
+        return ANIMATION;
     }
 }

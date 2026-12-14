@@ -4,14 +4,12 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
@@ -57,10 +55,10 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return FaceAttachedHorizontalDirectionalBlock.getConnectedDirection(state).getOpposite() == direction && !state.canSurvive(level, pos)
                 ? Blocks.AIR.defaultBlockState()
-                : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
+                : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     @Override
@@ -91,11 +89,12 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-        super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        super.entityInside(state, level, pos, entity);
 
         var shape = this.getPlatformShape(state).move(pos.getX(), pos.getY(), pos.getZ());
         var entityBox = entity.getBoundingBox();
+
         var intersects = false;
 
         for (var box : shape.toAabbs()) {
@@ -117,7 +116,7 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
 
             var motion = living.getDeltaMovement();
 
-            if (living.hurtServer(serverLevel, new QuillPlatformDamageSource(serverLevel), 1F))
+            if (living.hurt(new QuillPlatformDamageSource(serverLevel), 1F))
                 living.setDeltaMovement(motion);
         }
     }

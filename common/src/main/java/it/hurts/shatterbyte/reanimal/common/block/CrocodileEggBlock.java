@@ -9,14 +9,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -26,10 +26,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class CrocodileEggBlock extends Block {
     public static final int MIN_EGGS = 1;
@@ -56,7 +55,7 @@ public class CrocodileEggBlock extends Block {
     }
 
     @Override
-    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
         if (!(entity instanceof Zombie))
             this.destroyEgg(level, state, pos, entity, 3);
 
@@ -106,11 +105,11 @@ public class CrocodileEggBlock extends Block {
                 for (var eggIndex = 0; eggIndex < state.getValue(EGGS); eggIndex++) {
                     level.levelEvent(2001, pos, Block.getId(state));
 
-                    var crocodile = ReAnimalEntities.CROCODILE.create(level, EntitySpawnReason.BREEDING);
+                    var crocodile = ReAnimalEntities.CROCODILE.create(level);
 
                     if (crocodile != null) {
                         crocodile.setBaby(true);
-                        crocodile.snapTo(pos.getX() + 0.3 + eggIndex * 0.2, pos.getY(), pos.getZ() + 0.3, 0F, 0F);
+                        crocodile.moveTo(pos.getX() + 0.3 + eggIndex * 0.2, pos.getY(), pos.getZ() + 0.3, 0F, 0F);
 
                         level.addFreshEntity(crocodile);
                     }
@@ -126,7 +125,7 @@ public class CrocodileEggBlock extends Block {
     }
 
     private boolean shouldUpdateHatchLevel(Level level) {
-        var time = level.getOverworldClockTime() % 24000L;
+        var time = level.getDayTime() % 24000L;
 
         return time > 22300L && time < 23000L || level.getRandom().nextInt(500) == 0;
     }
@@ -171,6 +170,6 @@ public class CrocodileEggBlock extends Block {
         if (!(entity instanceof LivingEntity))
             return false;
 
-        return entity instanceof Player || level.getGameRules().get(GameRules.MOB_GRIEFING);
+        return entity instanceof Player || level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
     }
 }

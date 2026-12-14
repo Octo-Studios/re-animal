@@ -2,7 +2,7 @@ package it.hurts.shatterbyte.reanimal.mixin.sodium;
 
 import it.hurts.shatterbyte.reanimal.client.light.compat.SodiumGlow;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,7 +20,7 @@ public abstract class SodiumBlockRendererMixin {
     private SodiumGlow.Cell reanimal$cell;
 
     @Inject(method = "renderModel", at = @At("HEAD"))
-    private void reanimal$rememberOrigin(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo callback) {
+    private void reanimal$rememberOrigin(BakedModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo callback) {
         this.reanimal$cell = SodiumGlow.cellOf(pos, origin);
     }
 

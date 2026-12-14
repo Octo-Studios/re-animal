@@ -4,15 +4,17 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonDroppingEntity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.schedule.Activity;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import java.util.function.Predicate;
@@ -29,14 +31,19 @@ public class BrainUtil {
         return !(projectile instanceof PigeonDroppingEntity) && projectile.getDeltaMovement().lengthSqr() > 0D;
     }
 
-    public static boolean canPursueTarget(ServerLevel level, LivingEntity hunter, LivingEntity target) {
-        if (hunter.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, target))
-            return Sensor.isEntityAttackableIgnoringLineOfSight(level, hunter, target);
-
-        return Sensor.isEntityAttackable(level, hunter, target);
+    public static boolean canAttackPrey(LivingEntity hunter, LivingEntity prey) {
+        return hunter.distanceToSqr(prey) <= Mth.square(hunter.getAttributeValue(Attributes.FOLLOW_RANGE))
+                && Sensor.isEntityAttackable(hunter, prey);
     }
 
-    public static <E extends LivingEntity> ActivityData<E> panicActivity() {
-        return ActivityData.create(Activity.PANIC, ImmutableList.of(), Set.of(Pair.of(MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_PRESENT)));
+    public static boolean canPursueTarget(LivingEntity hunter, LivingEntity target) {
+        if (hunter.getBrain().isMemoryValue(MemoryModuleType.ATTACK_TARGET, target))
+            return Sensor.isEntityAttackableIgnoringLineOfSight(hunter, target);
+
+        return Sensor.isEntityAttackable(hunter, target);
+    }
+
+    public static <E extends LivingEntity> void panicActivity(Brain<E> brain) {
+        brain.addActivityWithConditions(Activity.PANIC, ImmutableList.of(), Set.of(Pair.of(MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_PRESENT)));
     }
 }

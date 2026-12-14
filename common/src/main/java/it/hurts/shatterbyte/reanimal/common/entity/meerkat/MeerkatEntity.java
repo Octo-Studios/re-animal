@@ -1,17 +1,11 @@
 package it.hurts.shatterbyte.reanimal.common.entity.meerkat;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -33,8 +26,15 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
 
@@ -88,19 +88,26 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         var level = this.level();
 
         ((Brain<MeerkatEntity>) this.getBrain()).tick(serverLevel, this);
 
         MeerkatAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
-    protected Brain<MeerkatEntity> makeBrain(Brain.Packed packed) {
-        return MeerkatAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<MeerkatEntity> brainProvider() {
+        return MeerkatAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<MeerkatEntity> makeBrain(Dynamic<?> dynamic) {
+        return MeerkatAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -143,7 +150,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.MEERKAT.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.MEERKAT.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -152,8 +159,11 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             if (this.getStandState() != StandState.ON_ALL_FOURS) {
@@ -183,13 +193,15 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<MeerkatEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<MeerkatEntity> state) {
+        var controller = state.getController();
+
         var idle = this.isBaby() ? BABY_IDLE : ADULT_IDLE;
         var walk = this.isBaby() ? BABY_WALK : ADULT_WALK;
+
         var ascend = this.isBaby() ? BABY_ASCEND : ADULT_ASCEND;
         var standing = this.isBaby() ? BABY_STANDING : ADULT_STANDING;
         var descend = this.isBaby() ? BABY_DESCEND : ADULT_DESCEND;
@@ -199,7 +211,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
             case STANDING -> controller.setAnimation(standing);
             case DESCENDING -> controller.setAnimation(descend);
             case ON_ALL_FOURS -> {
-                if (state.isMoving())
+                if (WalkAnimation.isMoving(this))
                     controller.setAnimation(walk);
                 else
                     controller.setAnimation(idle);
@@ -211,24 +223,23 @@ public class MeerkatEntity extends Animal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("StandState", this.entityData.get(STAND_STATE));
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setStandState(StandState.byId(tag.getIntOr("StandState", 0)));
+        this.setStandState(StandState.byId(tag.getInt("StandState")));
     }
 
     private boolean shouldStand() {

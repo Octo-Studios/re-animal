@@ -1,5 +1,7 @@
 package it.hurts.shatterbyte.reanimal.fabric;
 
+import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailRegistry;
+import it.hurts.shatterbyte.reanimal.client.model.BallItemModel;
 import it.hurts.shatterbyte.reanimal.client.particle.ImpactParticle;
 import it.hurts.shatterbyte.reanimal.client.particle.PigeonSplatParticle;
 import it.hurts.shatterbyte.reanimal.client.renderer.ReAnimalEntityRenderers;
@@ -11,20 +13,22 @@ import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalParticleTypes;
-import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailRegistry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 
 public class ReAnimalFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ReAnimalEntityRenderers.registerAll(EntityRenderers::register);
+        ModelLoadingPlugin.register(context -> BallItemModel.register(context::addModels, id -> Minecraft.getInstance().getModelManager().getModel(id)));
 
-        ParticleProviderRegistry.getInstance().register(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
-        ParticleProviderRegistry.getInstance().register(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);
+        ReAnimalEntityRenderers.registerAll(EntityRendererRegistry::register);
+
+        ParticleFactoryRegistry.getInstance().register(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
+        ParticleFactoryRegistry.getInstance().register(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);
 
         EntityTrailRegistry.registerProvider(ReAnimalEntities.GLOW_STICK, GlowStickEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(ReAnimalEntities.BALL, BallEntity.TrailProvider::new);

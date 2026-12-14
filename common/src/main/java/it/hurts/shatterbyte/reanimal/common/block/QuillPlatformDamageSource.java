@@ -27,8 +27,10 @@ public final class QuillPlatformDamageSource extends DamageSource {
 
         player.setPos(mob.position());
 
-        if (mob.getLastHurtByPlayerMemoryTime() == 0 || mob.getLastHurtByPlayer() == null)
-            mob.setLastHurtByPlayer(player, LivingEntity.PLAYER_HURT_EXPERIENCE_TIME);
+        if (mob.lastHurtByPlayerTime == 0 || mob.lastHurtByPlayer == null) {
+            mob.lastHurtByPlayer = player;
+            mob.lastHurtByPlayerTime = LivingEntity.PLAYER_HURT_EXPERIENCE_TIME;
+        }
 
         return new DamageSource(this.typeHolder(), player);
     }

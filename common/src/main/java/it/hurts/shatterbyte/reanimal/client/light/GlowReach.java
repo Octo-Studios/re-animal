@@ -30,7 +30,7 @@ public final class GlowReach {
 
             for (var direction : Direction.values()) {
                 var next = BlockPos.offset(current, direction);
-                var nextLevel = currentLevel - Math.max(1, level.getBlockState(cursor.set(next)).getLightDampening());
+                var nextLevel = currentLevel - Math.max(1, level.getBlockState(cursor.set(next)).getLightBlock(level, cursor));
 
                 if (nextLevel <= levels.get(next))
                     continue;

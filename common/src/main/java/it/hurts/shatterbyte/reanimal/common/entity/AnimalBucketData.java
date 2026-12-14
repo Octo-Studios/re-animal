@@ -6,9 +6,8 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 public class AnimalBucketData {
@@ -24,22 +23,19 @@ public class AnimalBucketData {
                 tag.putInt("variant", variant);
 
             tag.putInt("Age", animal.getAge());
-            tag.putBoolean("AgeLocked", animal.isAgeLocked());
         });
     }
 
-    public static void load(Animal animal, CompoundTag tag, Consumer<Boolean> setAgeLocked) {
-        load(animal, tag, setAgeLocked, null);
+    public static void load(Animal animal, CompoundTag tag) {
+        load(animal, tag, null);
     }
 
-    public static void load(Animal animal, CompoundTag tag, Consumer<Boolean> setAgeLocked, @Nullable IntConsumer setVariant) {
+    public static void load(Animal animal, CompoundTag tag, @Nullable IntConsumer setVariant) {
         Bucketable.loadDefaultDataFromBucketTag(animal, tag);
 
         if (setVariant != null)
-            setVariant.accept(tag.getIntOr("variant", 0));
+            setVariant.accept(tag.getInt("variant"));
 
-        animal.setAge(tag.getIntOr("Age", 0));
-        
-        setAgeLocked.accept(tag.getBooleanOr("AgeLocked", false));
+        animal.setAge(tag.getInt("Age"));
     }
 }

@@ -1,18 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.kiwi;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,7 +18,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -36,9 +30,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 
@@ -46,6 +47,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.kiwi.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.kiwi.walk");
     private static final RawAnimation KICK = RawAnimation.begin().then("animation.kiwi.kick", LoopType.PLAY_ONCE);
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.kiwi_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.kiwi_baby.walk");
 
@@ -91,14 +93,16 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((Brain<KiwiEntity>) this.getBrain()).tick(serverLevel, this);
 
         KiwiAI.updateActivity(this);
 
         this.tickKick(serverLevel);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     private void tickKick(ServerLevel level) {
@@ -108,7 +112,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
             var attacker = this.getLastHurtByMob();
 
-            this.kickTarget = level.getEntitiesOfClass(LivingEntity.class, this.getAttackBoundingBox(1D), target ->
+            this.kickTarget = level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(1D, 0D, 1D), target ->
                             (target instanceof Player player ? !player.isCreative() : target == attacker)
                                     && this.canAttack(target) && !this.isAlliedTo(target)
                                     && this.isWithinMeleeAttackRange(target) && this.hasLineOfSight(target))
@@ -142,7 +146,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
             this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.4F);
 
             if (this.canAttack(this.kickTarget) && this.isWithinMeleeAttackRange(this.kickTarget) && this.hasLineOfSight(this.kickTarget)
-                    && this.doHurtTarget(level, this.kickTarget))
+                    && this.doHurtTarget(this.kickTarget))
                 this.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 0.6F, 1.4F);
         }
 
@@ -174,8 +178,13 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected Brain<KiwiEntity> makeBrain(Brain.Packed packed) {
-        return KiwiAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<KiwiEntity> brainProvider() {
+        return KiwiAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<KiwiEntity> makeBrain(Dynamic<?> dynamic) {
+        return KiwiAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -207,7 +216,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.KIWI.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.KIWI.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -216,22 +225,25 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("eggTime", this.eggTime);
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
+        this.eggTime = tag.contains("eggTime") ? tag.getInt("eggTime") : this.random.nextInt(6000) + 6000;
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
@@ -249,19 +261,20 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
-        controllers.add(new AnimationController<>("kick", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
+
+        controllers.add(new AnimationController<>(this, "kick", 0, state -> PlayState.STOP)
                 .triggerableAnim("kick", KICK));
     }
 
-    private PlayState mainPredicate(AnimationTest<KiwiEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<KiwiEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
 
         if (entity.isKicking())
             return PlayState.STOP;
 
-        if (state.isMoving())
+        if (WalkAnimation.isMoving(entity))
             controller.setAnimation(entity.isBaby() ? BABY_WALK : WALK);
         else
             controller.setAnimation(entity.isBaby() ? BABY_IDLE : IDLE);
@@ -283,7 +296,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
 
-        this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.KIWI_EGG);
+        this.spawnAtLocation(ReAnimalItems.KIWI_EGG);
 
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
@@ -292,7 +305,6 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.ATTACK_DAMAGE, 3D)

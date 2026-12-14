@@ -6,8 +6,12 @@
     "I"
   ],
   "key": {
-    "I": "minecraft:iron_nugget",
-    "J": "reanimal:jellyfish_jelly"
+    "I": {
+      "item": "minecraft:iron_nugget"
+    },
+    "J": {
+      "item": "reanimal:jellyfish_jelly"
+    }
   },
   "result": {
     "id": "reanimal:glow_stick_light_blue",

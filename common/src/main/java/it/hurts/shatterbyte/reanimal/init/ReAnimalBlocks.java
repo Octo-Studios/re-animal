@@ -8,8 +8,8 @@ import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -21,6 +21,7 @@ import java.util.function.Function;
 public class ReAnimalBlocks {
     public static QuillPlatformBlock QUILL_PLATFORM;
     public static GlowLightBlock GLOW_LIGHT;
+
     public static CrocodileEggBlock CROCODILE_EGG;
     public static OstrichEggBlock OSTRICH_EGG;
 
@@ -29,7 +30,7 @@ public class ReAnimalBlocks {
                 props
                         .strength(0.3F)
                         .sound(SoundType.WOOD)
-                        .noCollision()
+                        .noCollission()
                         .noOcclusion()));
 
         GLOW_LIGHT = register("glow_light", props -> new GlowLightBlock(
@@ -37,7 +38,7 @@ public class ReAnimalBlocks {
                         .replaceable()
                         .strength(0F)
                         .lightLevel(state -> state.getValue(GlowLightBlock.LEVEL))
-                        .noCollision()
+                        .noCollission()
                         .noOcclusion()
                         .noLootTable()));
 
@@ -62,8 +63,8 @@ public class ReAnimalBlocks {
     }
 
     private static <T extends Block> T register(String id, Function<BlockBehaviour.Properties, T> factory) {
-        var key = ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id));
-        var block = factory.apply(BlockBehaviour.Properties.of().setId(key));
+        var key = ResourceKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id));
+        var block = factory.apply(BlockBehaviour.Properties.of());
 
         Registry.register(BuiltInRegistries.BLOCK, key, block);
 

@@ -3,18 +3,18 @@ package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EatBlockOnSurface;
 import it.hurts.shatterbyte.reanimal.common.entity.ReturnToWater;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
@@ -30,38 +30,67 @@ import net.minecraft.world.entity.ai.behavior.SetEntityLookTargetSometimes;
 import net.minecraft.world.entity.ai.behavior.SetWalkTargetFromAttackTargetIfTargetOutOfReach;
 import net.minecraft.world.entity.ai.behavior.StartAttacking;
 import net.minecraft.world.entity.ai.behavior.StopAttackingIfTargetInvalid;
+import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.minecraft.world.entity.ai.sensing.Sensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class StarfishAI {
     static final Brain.Provider<StarfishEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET,
+                    MemoryModuleType.ATTACK_COOLING_DOWN
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.STARFISH_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initFightActivity(),
-                    ActivityData.create(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater())),
-                    ActivityData.create(Activity.WORK, 0, ImmutableList.of())
             )
     );
 
-    private static ActivityData<StarfishEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<StarfishEntity> makeBrain(Brain<StarfishEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initFightActivity(brain);
+
+        brain.addActivity(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater()));
+        brain.addActivity(Activity.WORK, 0, ImmutableList.of());
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<StarfishEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        StartAttacking.create((level, entity) -> canHunt(entity), StarfishAI::findNearestPrey),
+                        StartAttacking.create(StarfishAI::canHunt, StarfishAI::findNearestPrey),
                         new EatBlockOnSurface<>(ReAnimalTags.Blocks.STARFISH_FOOD, MemoryModuleType.ATTACK_TARGET, StarfishAI::updateActivity),
                         new LookAtTargetSink(45, 90),
                         new SurfaceMoveToTargetSink(),
@@ -71,8 +100,8 @@ public class StarfishAI {
         );
     }
 
-    private static ActivityData<StarfishEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<StarfishEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -104,14 +133,14 @@ public class StarfishAI {
         );
     }
 
-    private static ActivityData<StarfishEntity> initFightActivity() {
-        return ActivityData.create(
+    private static void initFightActivity(Brain<StarfishEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(
                         StopAttackingIfTargetInvalid.create(),
                         SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.2F),
-                        MeleeAttack.create(StarfishAI::canHunt, 20)
+                        BehaviorBuilder.triggerIf(StarfishAI::canHunt, MeleeAttack.create(20))
                 ),
                 MemoryModuleType.ATTACK_TARGET
         );
@@ -128,7 +157,7 @@ public class StarfishAI {
 
             entity.getNavigation().stop();
 
-            entity.getMoveControl().setWait();
+            entity.getMoveControl().operation = MoveControl.Operation.WAIT;
         }
 
         if (!ReturnToWater.activateIfStranded(entity))
@@ -144,9 +173,9 @@ public class StarfishAI {
                 && !brain.hasMemoryValue(MemoryModuleType.BREED_TARGET);
     }
 
-    private static Optional<LivingEntity> findNearestPrey(ServerLevel level, StarfishEntity entity) {
+    private static Optional<LivingEntity> findNearestPrey(StarfishEntity entity) {
         return entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
                 .flatMap(visible -> visible.findClosest(target -> target instanceof SeaUrchinEntity
-                        && Sensor.isEntityAttackable(level, entity, target)));
+                        && BrainUtil.canAttackPrey(entity, target)));
     }
 }

@@ -1,17 +1,17 @@
 package it.hurts.shatterbyte.reanimal.client.particle;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import org.joml.Quaternionf;
 
-public class PigeonSplatParticle extends SingleQuadParticle {
+public class PigeonSplatParticle extends TextureSheetParticle {
     private static final float FADE_START = 0.75F;
 
     private final ClipContext supportCheck;
@@ -28,18 +28,22 @@ public class PigeonSplatParticle extends SingleQuadParticle {
     private BlockState supportState;
 
     public PigeonSplatParticle(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite) {
-        super(level, x, y, z, 0D, 0D, 0D, sprite);
+        super(level, x, y, z);
+
+        this.setSprite(sprite);
 
         var position = new Vec3(x, y, z);
-        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                new EntityCollisionContext(false, false, y, ItemStack.EMPTY, false, null) {});
+
+        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, new EntityCollisionContext(false, y, ItemStack.EMPTY, fluid -> false, null) {});
 
         this.lifetime = 2400 + this.random.nextInt(1200);
         this.gravity = 0F;
         this.hasPhysics = false;
+
         this.xd = 0D;
         this.yd = 0D;
         this.zd = 0D;
+
         this.quadSize = 0.1F + this.random.nextFloat() * 0.08F;
         this.roll = this.random.nextFloat() * Mth.TWO_PI;
         this.oRoll = this.roll;
@@ -65,7 +69,7 @@ public class PigeonSplatParticle extends SingleQuadParticle {
     }
 
     @Override
-    public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTickTime) {
+    public void render(VertexConsumer buffer, Camera camera, float partialTickTime) {
         var progress = (this.age + partialTickTime) / this.lifetime;
 
         this.alpha = 1F - Mth.clamp((progress - FADE_START) / (1F - FADE_START), 0F, 1F);
@@ -75,12 +79,12 @@ public class PigeonSplatParticle extends SingleQuadParticle {
         rotation.rotationX(-Mth.HALF_PI);
         rotation.rotateZ(this.roll);
 
-        this.extractRotatedQuad(particleTypeRenderState, camera, rotation, partialTickTime);
+        this.renderRotatedQuad(buffer, camera, rotation, partialTickTime);
     }
 
     @Override
-    protected SingleQuadParticle.Layer getLayer() {
-        return SingleQuadParticle.Layer.TRANSLUCENT;
+    public ParticleRenderType getRenderType() {
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -91,8 +95,8 @@ public class PigeonSplatParticle extends SingleQuadParticle {
         }
 
         @Override
-        public Particle createParticle(SimpleParticleType options, ClientLevel level, double x, double y, double z, double xAux, double yAux, double zAux, RandomSource random) {
-            return new PigeonSplatParticle(level, x, y, z, this.sprites.get(random));
+        public Particle createParticle(SimpleParticleType options, ClientLevel level, double x, double y, double z, double xAux, double yAux, double zAux) {
+            return new PigeonSplatParticle(level, x, y, z, this.sprites.get(level.random));
         }
     }
 }

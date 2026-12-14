@@ -3,10 +3,10 @@ package it.hurts.shatterbyte.reanimal.common.entity.ostrich;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -15,28 +15,53 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
 import java.util.List;
+import java.util.Set;
 
 public class OstrichAI {
     static final Brain.Provider<OstrichEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.BREED_TARGET
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.OSTRICH_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initPanicActivity()
             )
     );
 
-    private static ActivityData<OstrichEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<OstrichEntity> makeBrain(Brain<OstrichEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initPanicActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<OstrichEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<>(0.8F),
+                        new Swim(0.8F),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -45,8 +70,8 @@ public class OstrichAI {
         );
     }
 
-    private static ActivityData<OstrichEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<OstrichEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -76,8 +101,8 @@ public class OstrichAI {
         );
     }
 
-    private static ActivityData<OstrichEntity> initPanicActivity() {
-        return ActivityData.create(
+    private static void initPanicActivity(Brain<OstrichEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.PANIC,
                 10,
                 ImmutableList.of(

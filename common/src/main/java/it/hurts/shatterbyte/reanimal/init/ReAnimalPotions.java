@@ -4,7 +4,7 @@ import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
@@ -51,6 +51,6 @@ public class ReAnimalPotions {
     }
 
     private static Holder<Potion> register(String id, Potion potion) {
-        return Registry.registerForHolder(BuiltInRegistries.POTION, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), potion);
+        return Registry.registerForHolder(BuiltInRegistries.POTION, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id), potion);
     }
 }

@@ -1,14 +1,9 @@
 package it.hurts.shatterbyte.reanimal.common.entity.penguin;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -17,6 +12,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,8 +27,8 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -50,10 +46,16 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.penguin.idle");
@@ -62,6 +64,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation DIVE = RawAnimation.begin().thenLoop("animation.penguin.dive");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.penguin.swim");
     private static final RawAnimation SWIM_IDLE = RawAnimation.begin().thenLoop("animation.penguin.swim_idle");
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.penguin_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.penguin_baby.walk");
     private static final RawAnimation BABY_SLIDE = RawAnimation.begin().thenLoop("animation.penguin_baby.slide");
@@ -74,6 +77,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final EntityDimensions BABY_SLIDING_DIMENSIONS = EntityDimensions.scalable(0.25F, 0.35F);
 
     private static final double DIVE_SPEED = 0.35D;
+
     private static final int SLIDE_COOLDOWN_TICKS = 100;
     private static final double SLIDE_SPEED = 0.28D;
     private static final double SLIDE_DECELERATION = 0.02D;
@@ -106,6 +110,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
     private boolean clientDiving;
     private boolean swimmingDimensions;
+
     private float bodyPitch;
     private float previousBodyPitch;
 
@@ -200,7 +205,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
             this.swimmingDimensions = swimming;
 
             this.moveControl = this.swimmingDimensions ? this.swimMoveControl : this.landMoveControl;
-            this.moveControl.setWait();
+            this.moveControl.operation = MoveControl.Operation.WAIT;
 
             this.setYya(0F);
 
@@ -231,7 +236,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
             this.bodyPitch = this.isDiving() ? targetPitch : Mth.lerp(0.35F, this.bodyPitch, targetPitch);
         } else if (this.isDiving()) {
-            this.needsSync = true;
+            this.hurtMarked = true;
 
             if (this.isInWater() || this.onGround() || this.isPassenger())
                 this.getEntityData().set(DIVING, false);
@@ -265,6 +270,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
         var direction = movement.scale(1D / speed);
         var width = this.getBbWidth();
         var front = this.position().add(direction.scale(width * 0.8D));
+
         var pos = BlockPos.containing(front);
         var state = this.level().getBlockState(pos);
 
@@ -289,7 +295,9 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         this.shoreStroll.rememberWater(this);
 
         if (this.isInWater()) {
@@ -321,7 +329,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
                 this.tryStartSliding();
         }
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     private void tryJumpIntoWater() {
@@ -339,7 +347,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
         this.getNavigation().stop();
 
-        this.moveControl.setWait();
+        this.moveControl.operation = MoveControl.Operation.WAIT;
 
         this.getBrain().eraseMemory(MemoryModuleType.PATH);
 
@@ -388,7 +396,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
         this.getNavigation().stop();
 
-        this.moveControl.setWait();
+        this.moveControl.operation = MoveControl.Operation.WAIT;
 
         this.getBrain().eraseMemory(MemoryModuleType.PATH);
 
@@ -493,8 +501,13 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected Brain<PenguinEntity> makeBrain(Brain.Packed packed) {
-        return PenguinAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<PenguinEntity> brainProvider() {
+        return PenguinAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<PenguinEntity> makeBrain(Dynamic<?> dynamic) {
+        return PenguinAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -519,7 +532,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.PENGUIN.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.PENGUIN.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -528,26 +541,31 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("eggTime", this.eggTime);
+
         tag.putInt("landRestTicks", this.landRestTicks);
         tag.putInt("swimTicks", this.swimTicks);
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
-        this.landRestTicks = tag.getIntOr("landRestTicks", this.landRestTicks);
-        this.swimTicks = tag.getIntOr("swimTicks", this.swimTicks);
+        this.eggTime = tag.contains("eggTime") ? tag.getInt("eggTime") : this.random.nextInt(6000) + 6000;
+
+        this.landRestTicks = tag.contains("landRestTicks") ? tag.getInt("landRestTicks") : this.landRestTicks;
+        this.swimTicks = tag.contains("swimTicks") ? tag.getInt("swimTicks") : this.swimTicks;
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             if (this.isSliding())
@@ -570,11 +588,12 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<PenguinEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<PenguinEntity> state) {
+        var controller = state.getController();
+
         var baby = this.isBaby();
 
         if (!baby && this.isDiving())
@@ -583,7 +602,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
             controller.setAnimation(this.isGliding() ? SWIM_IDLE : SWIM);
         else if (this.isSliding())
             controller.setAnimation(baby ? BABY_SLIDE : SLIDE);
-        else if (state.isMoving())
+        else if (WalkAnimation.isMoving(this))
             controller.setAnimation(baby ? BABY_WALK : WALK);
         else
             controller.setAnimation(baby ? BABY_IDLE : IDLE);
@@ -610,20 +629,19 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
 
-        this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.PENGUIN_EGG);
+        this.spawnAtLocation(ReAnimalItems.PENGUIN_EGG);
 
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;
     }
 
-    public static boolean checkPenguinSpawnRules(EntityType<PenguinEntity> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+    public static boolean checkPenguinSpawnRules(EntityType<PenguinEntity> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.PENGUINS_SPAWNABLE_ON, level, reason, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 8D)
                 .add(Attributes.MOVEMENT_SPEED, 0.175D)
                 .add(Attributes.FOLLOW_RANGE, 16D)

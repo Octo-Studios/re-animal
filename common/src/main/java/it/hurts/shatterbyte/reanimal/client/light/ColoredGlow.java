@@ -5,17 +5,13 @@ import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.jellyfish.JellyfishEntity;
 import it.hurts.shatterbyte.reanimal.common.item.GlowStickItem;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,7 +48,7 @@ public final class ColoredGlow {
 
         if (camera == null) {
             for (var state : TRACKED.values())
-                markDirty(level, state.pos);
+                markDirty(state.pos);
 
             clear();
 
@@ -89,13 +85,13 @@ public final class ColoredGlow {
             active.add(follow(level, candidate));
         }
 
-        forget(level, alive, active);
+        forget(alive, active);
 
         sources = active.toArray(NONE);
 
         if (lightmapDirty && tick % REDIRTY_DELAY == 0) {
             for (var state : TRACKED.values())
-                markDirty(level, state.pos);
+                markDirty(state.pos);
 
             lightmapDirty = false;
         }
@@ -105,8 +101,8 @@ public final class ColoredGlow {
         lightmapDirty = true;
     }
 
-    public static void onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState) {
-        if (oldState.getLightDampening() == newState.getLightDampening())
+    public static void onBlockChanged(ClientLevel level, BlockPos pos, BlockState oldState, BlockState newState) {
+        if (oldState.getLightBlock(level, pos) == newState.getLightBlock(level, pos))
             return;
 
         for (var state : TRACKED.values())
@@ -133,7 +129,7 @@ public final class ColoredGlow {
 
     public static int tint(double x, double y, double z, int lightCoords, BlockPos anchor) {
         var snapshot = sources;
-        var local = LightCoordsUtil.smoothBlock(lightCoords) / SMOOTH_MAX;
+        var local = (lightCoords & 0xFF) / SMOOTH_MAX;
 
         if (snapshot.length == 0)
             return WHITE;
@@ -171,25 +167,11 @@ public final class ColoredGlow {
         return GlowLightmap.tint(lightCoords, red / peak, green / peak, blue / peak, amount);
     }
 
-    public static int tintOf(Object state, int lightCoords, PoseStack.Pose fallback) {
-        if (state instanceof EntityRenderState entity) {
-            if (entity.entityType == ReAnimalEntities.GLOW_STICK || entity.entityType == ReAnimalEntities.JELLYFISH)
-                return WHITE;
-
-            return tint(entity.x, entity.y + entity.boundingBoxHeight * 0.5D, entity.z, lightCoords);
-        }
-
-        if (state instanceof BlockEntityRenderState blockEntity)
-            return tint(blockEntity.blockPos.getX() + 0.5D, blockEntity.blockPos.getY() + 0.5D, blockEntity.blockPos.getZ() + 0.5D, lightCoords);
-
-        return tintAtPose(fallback, lightCoords);
-    }
-
     public static int tintAtPose(PoseStack.Pose pose, int lightCoords) {
         if (sources.length == 0)
             return WHITE;
 
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         var matrix = pose.pose();
 
         return tint(camera.x + matrix.m30(), camera.y + matrix.m31(), camera.z + matrix.m32(), lightCoords);
@@ -200,10 +182,6 @@ public final class ColoredGlow {
                 | ((abgr >> 16 & 0xFF) * (tint & 0xFF) / 255) << 16
                 | ((abgr >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255) << 8
                 | (abgr & 0xFF) * (tint >> 16 & 0xFF) / 255;
-    }
-
-    public static int apply(int color, int tint) {
-        return tint == WHITE || (color >>> 24) != 0xFF ? color : multiply(color, tint);
     }
 
     public static int multiply(int color, int tint) {
@@ -233,6 +211,7 @@ public final class ColoredGlow {
         var source = candidate.source();
         var block = BlockPos.containing(source.x(), source.y(), source.z());
         var rgb = source.rgb();
+
         var id = candidate.entity().getId();
         var state = TRACKED.get(id);
 
@@ -241,15 +220,15 @@ public final class ColoredGlow {
 
             TRACKED.put(id, state);
 
-            markDirty(level, block);
+            markDirty(block);
         } else if ((!state.pos.equals(block) || state.rgb != rgb || state.range != source.range())
                 && (candidate.entity() instanceof Player || tick - state.lastDirty >= REDIRTY_DELAY)) {
             var moved = !state.pos.equals(block);
 
             if (moved)
-                markDirty(level, state.pos);
+                markDirty(state.pos);
 
-            markDirty(level, block);
+            markDirty(block);
 
             if (moved || state.range != source.range()) {
                 state.reach = GlowReach.flood(level, block, source.range());
@@ -264,7 +243,7 @@ public final class ColoredGlow {
             var reach = GlowReach.flood(level, state.pos, state.range);
 
             if (!reach.equals(state.reach))
-                markDirty(level, state.pos);
+                markDirty(state.pos);
 
             state.reach = reach;
             state.lastFlood = tick;
@@ -276,7 +255,7 @@ public final class ColoredGlow {
         return state.last;
     }
 
-    private static void forget(ClientLevel level, IntOpenHashSet alive, ArrayList<GlowSource> active) {
+    private static void forget(IntOpenHashSet alive, ArrayList<GlowSource> active) {
         var iterator = TRACKED.int2ObjectEntrySet().fastIterator();
 
         while (iterator.hasNext()) {
@@ -293,7 +272,7 @@ public final class ColoredGlow {
                 continue;
             }
 
-            markDirty(level, state.pos);
+            markDirty(state.pos);
 
             iterator.remove();
         }
@@ -307,15 +286,21 @@ public final class ColoredGlow {
         lightmapDirty = false;
     }
 
-    private static void markDirty(ClientLevel level, BlockPos pos) {
-        level.setSectionRangeDirty(
-                SectionPos.blockToSectionCoord(pos.getX() - REACH),
-                SectionPos.blockToSectionCoord(pos.getY() - REACH),
-                SectionPos.blockToSectionCoord(pos.getZ() - REACH),
-                SectionPos.blockToSectionCoord(pos.getX() + REACH),
-                SectionPos.blockToSectionCoord(pos.getY() + REACH),
-                SectionPos.blockToSectionCoord(pos.getZ() + REACH)
-        );
+    private static void markDirty(BlockPos pos) {
+        var renderer = Minecraft.getInstance().levelRenderer;
+
+        var minX = SectionPos.blockToSectionCoord(pos.getX() - REACH);
+        var minY = SectionPos.blockToSectionCoord(pos.getY() - REACH);
+        var minZ = SectionPos.blockToSectionCoord(pos.getZ() - REACH);
+
+        var maxX = SectionPos.blockToSectionCoord(pos.getX() + REACH);
+        var maxY = SectionPos.blockToSectionCoord(pos.getY() + REACH);
+        var maxZ = SectionPos.blockToSectionCoord(pos.getZ() + REACH);
+
+        for (var z = minZ; z <= maxZ; z++)
+            for (var x = minX; x <= maxX; x++)
+                for (var y = minY; y <= maxY; y++)
+                    renderer.setSectionDirty(x, y, z);
     }
 
     private record Candidate(Entity entity, GlowSource source) {
@@ -338,6 +323,7 @@ public final class ColoredGlow {
             this.rgb = rgb;
             this.range = range;
             this.reach = reach;
+
             this.lastDirty = now;
             this.lastFlood = now;
             this.lastSeen = now;

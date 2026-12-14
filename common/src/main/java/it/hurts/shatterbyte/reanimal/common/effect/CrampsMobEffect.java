@@ -3,7 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.effect;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
@@ -13,7 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class CrampsMobEffect extends MobEffect {
-    private static final Identifier MOVE_SPEED_MODIFIER = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps_move_speed");
+    private static final ResourceLocation MOVE_SPEED_MODIFIER = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "cramps_move_speed");
 
     public CrampsMobEffect() {
         super(MobEffectCategory.HARMFUL, 0x991616);
@@ -22,10 +22,13 @@ public class CrampsMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (!(entity.level() instanceof ServerLevel level))
+            return true;
+
         var type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ReAnimalDamageTypes.CRAMPS);
 
-        entity.hurtServer(level, new DamageSource(type), 1 + amplifier);
+        entity.hurt(new DamageSource(type), 1 + amplifier);
 
         return true;
     }

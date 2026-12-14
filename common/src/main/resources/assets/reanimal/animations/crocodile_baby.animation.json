@@ -99,7 +99,7 @@
 		"animation.crocodile_baby.bite": {
 			"animation_length": 1,
 			"bones": {
-				"head": {
+				"mouth_head": {
 					"rotation": {
 						"0.0": [0, 0, 0],
 						"0.25": [-10, 0, 0],
@@ -107,7 +107,7 @@
 						"0.65": [0, 0, 0]
 					}
 				},
-				"lower_jaw": {
+				"mouth_lower_jaw": {
 					"rotation": {
 						"0.0": [0, 0, 0],
 						"0.25": [30, 0, 0],
@@ -115,7 +115,7 @@
 						"0.45": [0, 0, 0]
 					}
 				},
-				"upper_jaw": {
+				"mouth_upper_jaw": {
 					"rotation": {
 						"0.0": [0, 0, 0],
 						"0.25": [-12, 0, 0],

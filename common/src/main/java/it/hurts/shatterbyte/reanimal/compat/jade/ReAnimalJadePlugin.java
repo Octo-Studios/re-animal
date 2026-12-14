@@ -9,7 +9,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.toucan.ToucanEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Animal;
 import snownee.jade.addon.vanilla.NextEntityDropProvider;
 import snownee.jade.api.*;
@@ -18,7 +18,8 @@ import java.util.List;
 
 @WailaPlugin
 public class ReAnimalJadePlugin implements IWailaPlugin, IServerDataProvider<EntityAccessor> {
-    private static final Identifier NEXT_EGG = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "next_egg");
+    private static final ResourceLocation NEXT_EGG = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "next_egg");
+
     private static final List<Class<? extends Animal>> BIRDS = List.of(KiwiEntity.class, OstrichEntity.class, PenguinEntity.class, PigeonEntity.class, ToucanEntity.class, VultureEntity.class);
 
     @Override
@@ -30,11 +31,11 @@ public class ReAnimalJadePlugin implements IWailaPlugin, IServerDataProvider<Ent
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         for (var bird : BIRDS)
-            registration.registerEntityComponent(NextEntityDropProvider.Client.INSTANCE, bird);
+            registration.registerEntityComponent(NextEntityDropProvider.INSTANCE, bird);
     }
 
     @Override
-    public Identifier getUid() {
+    public ResourceLocation getUid() {
         return NEXT_EGG;
     }
 

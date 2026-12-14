@@ -3,7 +3,7 @@ package it.hurts.shatterbyte.reanimal.client.light;
 import it.hurts.shatterbyte.reanimal.common.entity.jellyfish.JellyfishEntity;
 import it.hurts.shatterbyte.reanimal.common.item.GlowStickItem;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -27,8 +27,7 @@ public final class GlowColors {
     }
 
     public static int of(JellyfishEntity entity, float partialTick) {
-        return ARGB.srgbLerp(entity.getGlowPulse(partialTick),
-                JELLYFISH_COLORS[entity.getVariant()], JELLYFISH_PULSE_COLORS[entity.getVariant()]) & 0xFFFFFF;
+        return FastColor.ARGB32.lerp(entity.getGlowPulse(partialTick), JELLYFISH_COLORS[entity.getVariant()], JELLYFISH_PULSE_COLORS[entity.getVariant()]) & 0xFFFFFF;
     }
 
     private static Map<GlowStickItem, Integer> build() {

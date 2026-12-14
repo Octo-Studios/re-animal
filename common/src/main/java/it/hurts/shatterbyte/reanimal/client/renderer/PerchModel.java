@@ -1,39 +1,42 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
-import com.geckolib.cache.model.GeoBone;
-import com.geckolib.cache.model.GeoVertex;
-import com.geckolib.cache.model.cuboid.CuboidGeoBone;
-import com.geckolib.cache.model.cuboid.GeoCube;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.RenderPassInfo;
-import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.hurts.shatterbyte.reanimal.client.model.PerchingModel;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
+import it.hurts.shatterbyte.reanimal.mixin.client.GeoEntityRendererAccessor;
+import it.hurts.shatterbyte.reanimal.mixin.client.LivingEntityRendererAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.Model;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.SubmitNodeCollection;
-import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoVertex;
+import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.model.data.EntityModelData;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.util.RenderUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-final class PerchModel {
+public final class PerchModel implements VertexConsumer {
+    private final boolean referencePose;
     private final Object selectedCube;
 
     final Set<String> supportBones;
@@ -41,7 +44,8 @@ final class PerchModel {
     boolean readable;
     private PerchTexture texture;
 
-    private PerchModel(Object selectedCube, Set<String> supportBones) {
+    private PerchModel(Object selectedCube, Set<String> supportBones, boolean referencePose) {
+        this.referencePose = referencePose;
         this.selectedCube = selectedCube;
         this.supportBones = supportBones;
     }
@@ -55,10 +59,10 @@ final class PerchModel {
     static PerchModel captureSeated(PerchingAnimalEntity animal) {
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(animal);
 
-        if (renderer instanceof GeoEntityRenderer<?, ?> geoRenderer && geoRenderer.getGeoModel() instanceof PerchingModel model)
+        if (renderer instanceof GeoEntityRenderer<?> geoRenderer && geoRenderer.getGeoModel() instanceof PerchingModel model)
             return capture(renderer, animal, 1F, null, false, true, model.getPerchSupportBones());
 
-        return new PerchModel(null, Set.of());
+        return new PerchModel(null, Set.of(), false);
     }
 
     static PerchModel captureSurfaces(LivingEntity host, float partialTick, Object selectedCube) {
@@ -67,73 +71,103 @@ final class PerchModel {
         return capture(renderer, host, partialTick, selectedCube, false, true, null);
     }
 
-    private static <T extends LivingEntity, R extends EntityRenderState> PerchModel capture(EntityRenderer<? super T, R> renderer, T entity, float partialTick, Object selectedCube, boolean referencePose, boolean readTexture, Set<String> supportBones) {
-        var model = new PerchModel(selectedCube, supportBones);
-        var renderState = renderer.createRenderState(entity, partialTick);
+    private static <T extends LivingEntity> PerchModel capture(EntityRenderer<? super T> renderer, T entity, float partialTick, Object selectedCube, boolean referencePose, boolean readTexture, Set<String> supportBones) {
+        var model = new PerchModel(selectedCube, supportBones, referencePose);
+
         var poseStack = new PoseStack();
-        var cameraState = new CameraRenderState();
-        var renderOffset = renderer.getRenderOffset(renderState);
+        var offset = renderer.getRenderOffset(entity, partialTick);
 
-        poseStack.translate(renderOffset.x, renderOffset.y, renderOffset.z);
+        poseStack.translate(offset.x, offset.y, offset.z);
 
-        if (renderer instanceof GeoEntityRenderer<?, R> geoRenderer) {
-            var renderPassInfo = RenderPassInfo.create(geoRenderer, renderState, poseStack, cameraState, false);
+        if (readTexture)
+            model.texture = PerchTexture.get(renderer.getTextureLocation(entity));
 
-            if (readTexture)
-                model.texture = PerchTexture.get(geoRenderer.getGeoModel().getTextureResource(renderState));
+        var scale = entity.getScale();
 
-            geoRenderer.scaleModelForRender(renderPassInfo, 1F, 1F);
+        var bodyRot = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        var yaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - bodyRot);
+        var pitch = entity.getViewXRot(partialTick);
 
+        var speed = entity.isPassenger() ? 0F : Math.min(1F, entity.walkAnimation.speed(partialTick));
+        var swing = entity.isPassenger() ? 0F : entity.walkAnimation.position(partialTick) * (entity.isBaby() ? 3F : 1F);
+
+        poseStack.scale(scale, scale, scale);
+
+        if (renderer instanceof GeoEntityRenderer<?> geo && entity instanceof GeoAnimatable animatable) {
             if (supportBones == null)
-                geoRenderer.adjustRenderPose(renderPassInfo);
+                ((GeoEntityRendererAccessor) geo).reanimal$applyRotations(entity, poseStack, entity.tickCount + partialTick, bodyRot, partialTick, scale);
 
-            renderPassInfo.captureModelRenderPose();
-            renderPassInfo.renderPosed(() -> {
-                var rootBones = renderPassInfo.model().topLevelBones();
+            model.captureGeo(geo, animatable, poseStack, partialTick, swing, speed, yaw, pitch);
+        } else if (renderer instanceof LivingEntityRenderer<?, ?> living) {
+            if (living instanceof PlayerRenderer playerRenderer && entity instanceof AbstractClientPlayer player)
+                playerRenderer.setModelProperties(player);
 
-                if (rootBones.length == 0)
-                    model.readable = true;
+            var access = (LivingEntityRendererAccessor) living;
+            var age = access.reanimal$getBob(entity, partialTick);
 
-                for (var bone : rootBones)
-                    model.visitBone(bone, poseStack, referencePose);
-            });
-        } else {
-            var collector = new SubmitNodeStorage() {
-                private final SubmitNodeCollection collection = new SubmitNodeCollection(this) {
-                    @Override
-                    public <S> void submitModel(Model<? super S> submittedModel, S modelState, PoseStack modelPoseStack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, TextureAtlasSprite sprite, int outlineColor, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
-                        if (readTexture)
-                            model.texture = PerchTexture.get(renderType, sprite);
+            var entityModel = (EntityModel<T>) living.getModel();
 
-                        submittedModel.setupAnim(modelState);
+            access.reanimal$setupRotations(entity, poseStack, age, bodyRot, partialTick, scale);
+            poseStack.scale(-1F, -1F, 1F);
+            access.reanimal$scale(entity, poseStack, partialTick);
+            poseStack.translate(0F, -1.501F, 0F);
 
-                        var root = submittedModel.root();
+            entityModel.attackTime = entity.getAttackAnim(partialTick);
+            entityModel.riding = entity.isPassenger();
+            entityModel.young = entity.isBaby();
 
-                        if (referencePose) {
-                            var parts = root.getAllParts();
-                            var savedPoses = parts.stream().map(ModelPart::storePose).toList();
+            entityModel.prepareMobModel(entity, swing, speed, partialTick);
+            entityModel.setupAnim(entity, swing, speed, age, yaw, pitch);
 
-                            parts.forEach(ModelPart::resetPose);
-
-                            model.visitPart(root, modelPoseStack);
-
-                            for (var partIndex = 0; partIndex < parts.size(); partIndex++)
-                                parts.get(partIndex).loadPose(savedPoses.get(partIndex));
-                        } else
-                            model.visitPart(root, modelPoseStack);
-                    }
-                };
-
-                @Override
-                public SubmitNodeCollection order(int order) {
-                    return this.collection;
-                }
-            };
-
-            renderer.submit(renderState, poseStack, collector, cameraState);
+            entityModel.renderToBuffer(poseStack, model, 0, 0);
         }
 
         return model;
+    }
+
+    private <T extends Entity & GeoAnimatable> void captureGeo(GeoEntityRenderer<T> renderer, GeoAnimatable animatable, PoseStack poseStack, float partialTick, float swing, float speed, float yaw, float pitch) {
+        var entity = (T) animatable;
+
+        var geoModel = renderer.getGeoModel();
+        var baked = geoModel.getBakedModel(geoModel.getModelResource(entity, renderer));
+
+        if (!this.referencePose) {
+            var moving = (Math.abs(entity.getDeltaMovement().x) + Math.abs(entity.getDeltaMovement().z)) * 0.5D >= renderer.getMotionAnimThreshold(entity) && speed != 0F;
+            var state = new AnimationState<>(entity, swing, speed, partialTick, moving);
+
+            var id = renderer.getInstanceId(entity);
+
+            state.setData(DataTickets.TICK, entity.getTick(entity));
+            state.setData(DataTickets.ENTITY, entity);
+            state.setData(DataTickets.ENTITY_MODEL_DATA, new EntityModelData(entity.isPassenger(), ((LivingEntity) entity).isBaby(), -yaw, -pitch));
+
+            geoModel.addAdditionalStateData(entity, id, state::setData);
+
+            geoModel.handleAnimations(entity, id, state, partialTick);
+        }
+
+        this.readable = true;
+
+        for (var bone : baked.topLevelBones())
+            this.visitBone(bone, poseStack, this.referencePose);
+    }
+
+    public void capturePart(ModelPart root, PoseStack poseStack) {
+        if (!this.referencePose) {
+            this.visitPart(root, poseStack);
+
+            return;
+        }
+
+        var parts = root.getAllParts().toList();
+        var poses = parts.stream().map(ModelPart::storePose).toList();
+
+        parts.forEach(ModelPart::resetPose);
+
+        this.visitPart(root, poseStack);
+
+        for (var index = 0; index < parts.size(); index++)
+            parts.get(index).loadPose(poses.get(index));
     }
 
     private void visitPart(ModelPart root, PoseStack poseStack) {
@@ -167,14 +201,14 @@ final class PerchModel {
 
             for (var faceIndex = 0; faceIndex < cube.polygons.length; faceIndex++) {
                 var polygon = cube.polygons[faceIndex];
-                var vertices = polygon.vertices();
+                var vertices = polygon.vertices;
 
-                var face = Face.fromVertices(faceIndex, vertex(vertices[0]), vertex(vertices[1]), vertex(vertices[3]), new Vector3f(polygon.normal()));
+                var face = Face.fromVertices(faceIndex, vertex(vertices[0]), vertex(vertices[1]), vertex(vertices[3]), new Vector3f(polygon.normal));
 
                 faces.add(face);
 
                 if (texture != null)
-                    texture.addVisible(visible, face, vertices[0].u(), vertices[0].v(), vertices[1].u(), vertices[1].v(), vertices[3].u(), vertices[3].v());
+                    texture.addVisible(visible, face, vertices[0].u, vertices[0].v, vertices[1].u, vertices[1].v, vertices[3].u, vertices[3].v);
             }
 
             this.addBox(path, cube, pose, faces, visible);
@@ -182,39 +216,36 @@ final class PerchModel {
     }
 
     private static Vector3f vertex(ModelPart.Vertex vertex) {
-        return new Vector3f(vertex.worldX(), vertex.worldY(), vertex.worldZ());
+        return new Vector3f(vertex.pos).div(16F);
     }
 
     private void visitBone(GeoBone bone, PoseStack poseStack, boolean referencePose) {
-        if (bone instanceof CuboidGeoBone)
-            this.readable = true;
-
-        var snapshot = bone.frameSnapshot;
-
-        if (snapshot != null && (snapshot.getScaleX() == 0F || snapshot.getScaleY() == 0F || snapshot.getScaleZ() == 0F))
+        if (!referencePose && (bone.getScaleX() == 0F || bone.getScaleY() == 0F || bone.getScaleZ() == 0F))
             return;
 
         poseStack.pushPose();
 
-        if (referencePose)
-            bone.frameSnapshot = null;
+        if (referencePose) {
+            var initial = bone.getInitialSnapshot();
 
-        RenderUtil.prepMatrixForBone(poseStack, bone);
+            RenderUtil.translateToPivotPoint(poseStack, bone);
+            RenderUtil.optionalRotateZYX(poseStack, initial.getRotZ(), initial.getRotY(), initial.getRotX());
+            RenderUtil.translateAwayFromPivotPoint(poseStack, bone);
+        } else
+            RenderUtil.prepMatrixForBone(poseStack, bone);
 
-        bone.frameSnapshot = snapshot;
+        if (!bone.isHidden()) {
+            var texture = this.textureFor(bone.getName());
 
-        if (bone instanceof CuboidGeoBone cuboid && (snapshot == null || !snapshot.isHidden())) {
-            var texture = this.textureFor(bone.name());
-
-            for (var cube : cuboid.cubes) {
+            for (var cube : bone.getCubes()) {
                 if (cube.quads() == null || this.selectedCube != null && this.selectedCube != cube)
                     continue;
 
                 poseStack.pushPose();
 
-                cube.translateToPivotPoint(poseStack);
-                cube.rotate(poseStack);
-                cube.translateAwayFromPivotPoint(poseStack);
+                RenderUtil.translateToPivotPoint(poseStack, cube);
+                RenderUtil.rotateMatrixAroundCube(poseStack, cube);
+                RenderUtil.translateAwayFromPivotPoint(poseStack, cube);
 
                 var faces = new ArrayList<Face>();
                 var visible = texture == null ? faces : new ArrayList<Face>();
@@ -227,7 +258,7 @@ final class PerchModel {
 
                     var vertices = quad.vertices();
 
-                    var face = Face.fromVertices(faceIndex, vertex(vertices[0]), vertex(vertices[1]), vertex(vertices[3]), quad.normalVec());
+                    var face = Face.fromVertices(faceIndex, vertex(vertices[0]), vertex(vertices[1]), vertex(vertices[3]), quad.normal());
 
                     faces.add(face);
 
@@ -235,14 +266,14 @@ final class PerchModel {
                         texture.addVisible(visible, face, vertices[0].texU(), vertices[0].texV(), vertices[1].texU(), vertices[1].texV(), vertices[3].texU(), vertices[3].texV());
                 }
 
-                this.addBox(bone.name(), cube, poseStack.last(), faces, visible);
+                this.addBox(bone.getName(), cube, poseStack.last(), faces, visible);
 
                 poseStack.popPose();
             }
         }
 
-        if (snapshot == null || !snapshot.areChildrenHidden()) {
-            for (var child : bone.children())
+        if (!bone.isHidingChildren()) {
+            for (var child : bone.getChildBones())
                 this.visitBone(child, poseStack, referencePose);
         }
 
@@ -250,7 +281,7 @@ final class PerchModel {
     }
 
     private static Vector3f vertex(GeoVertex vertex) {
-        return new Vector3f(vertex.posX(), vertex.posY(), vertex.posZ());
+        return vertex.position();
     }
 
     private PerchTexture textureFor(String bone) {
@@ -363,5 +394,35 @@ final class PerchModel {
                     .setTranslation(this.pose.transformPosition(anchor, new Vector3f()))
                     .rotateY(yaw);
         }
+    }
+
+    @Override
+    public VertexConsumer addVertex(float x, float y, float z) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv(float u, float v) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv1(int u, int v) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv2(int u, int v) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setNormal(float x, float y, float z) {
+        return this;
     }
 }

@@ -1,12 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.dragonfly;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
@@ -15,6 +9,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,7 +18,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
@@ -36,9 +30,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.dragonfly.idle");
@@ -73,7 +73,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    public boolean causeFallDamage(double distance, float damageMultiplier, DamageSource damageSource) {
+    public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource damageSource) {
         return false;
     }
 
@@ -83,7 +83,9 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         if (this.updateShelterNavigation(serverLevel))
             DragonflyAI.updateActivity(this);
 
@@ -96,7 +98,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
             DragonflyAI.updateActivity(this);
         }
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
@@ -107,22 +109,27 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("variant", this.getVariant());
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setVariant(tag.getIntOr("variant", this.getVariant()));
+        this.setVariant(tag.contains("variant") ? tag.getInt("variant") : this.getVariant());
     }
 
     @Override
-    protected Brain<DragonflyEntity> makeBrain(Brain.Packed packed) {
-        return DragonflyAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<DragonflyEntity> brainProvider() {
+        return DragonflyAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<DragonflyEntity> makeBrain(Dynamic<?> dynamic) {
+        return DragonflyAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -153,7 +160,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        return ReAnimalEntities.DRAGONFLY.create(level, EntitySpawnReason.BREEDING);
+        return ReAnimalEntities.DRAGONFLY.create(level);
     }
 
     @Override
@@ -163,7 +170,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
     private void tickScared(ServerLevel level) {
@@ -210,12 +217,12 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
             return false;
     }
 
-    private PlayState mainPredicate(AnimationTest<DragonflyEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<DragonflyEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
 
         if (entity.isResting() || entity.isExposedToPrecipitation())
-            controller.setAnimation((entity.isResting() || entity.onGround()) && state.isMoving() ? WALK : IDLE);
+            controller.setAnimation(entity.isCrawling() ? WALK : IDLE);
         else if (!entity.isPerched() && (state.isMoving() || !entity.onGround()))
             controller.setAnimation(FLY);
         else
@@ -226,7 +233,6 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 2D)
                 .add(Attributes.ATTACK_DAMAGE, 2D)
                 .add(Attributes.MOVEMENT_SPEED, 0.16D)

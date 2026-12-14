@@ -1,34 +1,39 @@
 package it.hurts.shatterbyte.reanimal.client.model.hippopotamus;
 
-import com.geckolib.model.GeoModel;
-import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.hippopotamus.HippopotamusEntity;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
 
 public class HippopotamusModel extends GeoModel<HippopotamusEntity> {
-    private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hippopotamus");
-    private static final Identifier MODEL_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hippopotamus_baby");
+    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/hippopotamus.geo.json");
+    private static final ResourceLocation MODEL_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/hippopotamus_baby.geo.json");
 
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/hippopotamus.png");
-    private static final Identifier TEXTURE_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/hippopotamus_baby.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/hippopotamus.png");
+    private static final ResourceLocation TEXTURE_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/hippopotamus_baby.png");
 
-    private static final Identifier ANIMATION = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hippopotamus");
-    private static final Identifier ANIMATION_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hippopotamus_baby");
+    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/hippopotamus.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/hippopotamus_baby.animation.json");
 
     @Override
-    public Identifier getModelResource(GeoRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? MODEL_BABY : MODEL;
+    public ResourceLocation getModelResource(HippopotamusEntity entity) {
+        return entity.isBaby() ? MODEL_BABY : MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(GeoRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? TEXTURE_BABY : TEXTURE;
+    public ResourceLocation getTextureResource(HippopotamusEntity entity) {
+        return entity.isBaby() ? TEXTURE_BABY : TEXTURE;
     }
 
     @Override
-    public Identifier getAnimationResource(HippopotamusEntity entity) {
+    public ResourceLocation getAnimationResource(HippopotamusEntity entity) {
         return entity.isBaby() ? ANIMATION_BABY : ANIMATION;
+    }
+
+    @Override
+    public void setCustomAnimations(HippopotamusEntity entity, long instanceId, AnimationState<HippopotamusEntity> state) {
+        HeadTracking.apply(this, state, true);
     }
 }

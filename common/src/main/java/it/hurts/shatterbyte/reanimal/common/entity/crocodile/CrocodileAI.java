@@ -4,8 +4,10 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -17,7 +19,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -31,39 +32,69 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class CrocodileAI {
     static final Brain.Provider<CrocodileEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET,
+                    MemoryModuleType.ATTACK_COOLING_DOWN,
+                    MemoryModuleType.NEAREST_VISIBLE_PLAYER
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.CROCODILE_TEMPTATIONS,
                     SensorType.NEAREST_ADULT,
                     SensorType.NEAREST_PLAYERS
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    BrainUtil.panicActivity(),
-                    initFightActivity()
             )
     );
 
+    static Brain<CrocodileEntity> makeBrain(Brain<CrocodileEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        BrainUtil.panicActivity(brain);
+
+        initFightActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
     public static final int BITE_ANIMATION_TICKS = 20;
     public static final int SPIN_ANIMATION_TICKS = 32;
+
     private static final int ATTACK_COOLDOWN_TICKS = 20;
 
-    private static ActivityData<CrocodileEntity> initCoreActivity() {
-        return ActivityData.create(
+    private static void initCoreActivity(Brain<CrocodileEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new AnimalPanic<CrocodileEntity>(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES,
-                                mob -> mob.isInWater() ? BehaviorUtils.getRandomSwimmablePos(mob, 5, 4) : LandRandomPos.getPos(mob, 5, 4)),
+                        new FleeToPosition<CrocodileEntity>(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES, mob -> mob.isInWater() ? BehaviorUtils.getRandomSwimmablePos(mob, 5, 4) : LandRandomPos.getPos(mob, 5, 4)),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -72,11 +103,11 @@ public class CrocodileAI {
         );
     }
 
-    private static ActivityData<CrocodileEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<CrocodileEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, StartAttacking.create(CrocodileAI::findNearestAttackableEntity)),
+                        Pair.of(0, StartAttacking.<CrocodileEntity>create(entity -> findNearestAttackableEntity((ServerLevel) entity.level(), entity))),
                         Pair.of(1, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(2, new AnimalMakeLove(ReAnimalEntities.CROCODILE, 1F, 1)),
                         Pair.of(
@@ -102,8 +133,7 @@ public class CrocodileAI {
                                         ImmutableList.of(
                                                 Pair.of(new CrocodileAmbush(), 2),
                                                 Pair.of(new CrocodileBask(), 1),
-                                                Pair.of(BehaviorBuilder.triggerIf(crocodile -> !crocodile.hasEnvironmentTarget(),
-                                                        (OneShot<? super CrocodileEntity>) RandomStroll.swim(1.2F)), 1),
+                                                Pair.of(BehaviorBuilder.triggerIf((CrocodileEntity crocodile) -> !crocodile.hasEnvironmentTarget(), (OneShot<? super CrocodileEntity>) RandomStroll.swim(1.2F)), 1),
                                                 Pair.of(new CrocodileLandStroll(1F, 50, 100, 100, 200), 1))
                                 )
                         )
@@ -111,8 +141,8 @@ public class CrocodileAI {
         );
     }
 
-    private static ActivityData<CrocodileEntity> initFightActivity() {
-        return ActivityData.create(
+    private static void initFightActivity(Brain<CrocodileEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(
@@ -156,9 +186,9 @@ public class CrocodileAI {
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
         return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
-                && (!self.isLeashed() || self.isWithinHome(target.blockPosition()) || self.isWithinBiteRange(target) || self.getGrabbedPrey() == target)
+                && (!self.isLeashed() || self.isWithinRestriction(target.blockPosition()) || self.isWithinBiteRange(target) || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)
-                && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
+                && self.level() instanceof ServerLevel && BrainUtil.canPursueTarget(self, target) && !CrocodileAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
@@ -189,7 +219,7 @@ public class CrocodileAI {
     @Nullable
     private static BlockPos findDeepWater(ServerLevel level, CrocodileEntity crocodile) {
         for (var pos : BlockPos.withinManhattan(crocodile.blockPosition(), 8, 4, 8)) {
-            if (crocodile.isLeashed() && !crocodile.isWithinHome(pos)
+            if (crocodile.isLeashed() && !crocodile.isWithinRestriction(pos)
                     || !level.getFluidState(pos).is(FluidTags.WATER) || !level.getFluidState(pos.above()).is(FluidTags.WATER)
                     || !level.noCollision(crocodile, crocodile.getBoundingBox().move(Vec3.atBottomCenterOf(pos).subtract(crocodile.position()))))
                 continue;
@@ -339,7 +369,7 @@ public class CrocodileAI {
 
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, CrocodileEntity crocodile) {
-            if (crocodile.isBaby() || crocodile.hasEgg() || crocodile.hasEnvironmentTarget() || !level.isBrightOutside()
+            if (crocodile.isBaby() || crocodile.hasEgg() || crocodile.hasEnvironmentTarget() || !level.isDay()
                     || level.isRaining() || level.getGameTime() < this.nextStartTick || crocodile.isLeashed())
                 return false;
 
@@ -356,7 +386,7 @@ public class CrocodileAI {
 
         @Override
         protected boolean canStillUse(ServerLevel level, CrocodileEntity crocodile, long gameTime) {
-            return this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget() && level.isBrightOutside()
+            return this.hasRequiredMemories(crocodile) && !crocodile.hasEnvironmentTarget() && level.isDay()
                     && !level.isRaining() && !crocodile.isLeashed() && level.getFluidState(this.shore.land()).isEmpty()
                     && level.getBlockState(this.shore.land().below()).entityCanStandOn(level, this.shore.land().below(), crocodile);
         }
@@ -419,7 +449,7 @@ public class CrocodileAI {
                 } else {
                     var water = crocodile.getDragTarget();
 
-                    if (water == null || !level.getFluidState(water).is(FluidTags.WATER) || crocodile.isLeashed() && !crocodile.isWithinHome(water)) {
+                    if (water == null || !level.getFluidState(water).is(FluidTags.WATER) || crocodile.isLeashed() && !crocodile.isWithinRestriction(water)) {
                         water = findDeepWater(level, crocodile);
 
                         crocodile.setDragTarget(water);
@@ -533,8 +563,10 @@ public class CrocodileAI {
 
     public static class CrocodileLandStroll extends Behavior<CrocodileEntity> {
         private final float speed;
+
         private final int minRunTime;
         private final int maxRunTime;
+
         private final int minIdleTime;
         private final int maxIdleTime;
 
@@ -545,8 +577,10 @@ public class CrocodileAI {
             super(ImmutableMap.<MemoryModuleType<?>, MemoryStatus>of());
 
             this.speed = speed;
+
             this.minRunTime = minRunTime;
             this.maxRunTime = maxRunTime;
+
             this.minIdleTime = minIdleTime;
             this.maxIdleTime = maxIdleTime;
         }
@@ -661,7 +695,7 @@ public class CrocodileAI {
                 grabbed = water != null && entity.grabPrey(target, water);
             }
 
-            if (grabbed || entity.doHurtTarget(level, target))
+            if (grabbed || entity.doHurtTarget(target))
                 entity.playSound(ReAnimalSoundEvents.CROCODILE_BITE, 1F, 1F);
         }
 

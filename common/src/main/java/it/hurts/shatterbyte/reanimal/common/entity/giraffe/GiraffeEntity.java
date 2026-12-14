@@ -1,16 +1,11 @@
 package it.hurts.shatterbyte.reanimal.common.entity.giraffe;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,8 +16,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -30,13 +25,21 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
 
@@ -47,6 +50,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     private static final RawAnimation GRAZING = RawAnimation.begin().then("animation.giraffe.grazing", LoopType.PLAY_ONCE);
     private static final RawAnimation IDLE_GRAZE = RawAnimation.begin().thenLoop("animation.giraffe.idle_graze");
     private static final RawAnimation GETTING_UP = RawAnimation.begin().then("animation.giraffe.getting_up", LoopType.PLAY_ONCE);
+
     private static final RawAnimation KICK_FRONT_LEFT = RawAnimation.begin().then("animation.giraffe.kick_front_left", LoopType.PLAY_ONCE);
     private static final RawAnimation KICK_FRONT_RIGHT = RawAnimation.begin().then("animation.giraffe.kick_front_right", LoopType.PLAY_ONCE);
     private static final RawAnimation KICK_REAR_LEFT = RawAnimation.begin().then("animation.giraffe.kick_rear_left", LoopType.PLAY_ONCE);
@@ -122,14 +126,16 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((Brain<GiraffeEntity>) this.getBrain()).tick(serverLevel, this);
 
         GiraffeAI.updateActivity(this);
 
         this.tickKick(serverLevel);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     private void tickKick(ServerLevel level) {
@@ -163,7 +169,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
         this.getNavigation().stop();
 
-        this.getMoveControl().setWait();
+        this.getMoveControl().operation = MoveControl.Operation.WAIT;
 
         this.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         this.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
@@ -177,7 +183,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
             if ((direction < 0D) == this.rearKick && this.canAttack(this.kickTarget)
                     && this.isWithinMeleeAttackRange(this.kickTarget) && this.hasLineOfSight(this.kickTarget)
-                    && this.doHurtTarget(level, this.kickTarget))
+                    && this.doHurtTarget(this.kickTarget))
                 this.kickTarget.knockback(1.5D, this.getX() - this.kickTarget.getX(), this.getZ() - this.kickTarget.getZ());
         }
 
@@ -204,8 +210,13 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected Brain<GiraffeEntity> makeBrain(Brain.Packed packed) {
-        return GiraffeAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<GiraffeEntity> brainProvider() {
+        return GiraffeAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<GiraffeEntity> makeBrain(Dynamic<?> dynamic) {
+        return GiraffeAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -230,7 +241,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.GIRAFFE.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.GIRAFFE.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -266,7 +277,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("GrazeState", this.entityData.get(GRAZE_STATE));
@@ -275,19 +286,22 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setGrazeState(GrazeState.byId(tag.getIntOr("GrazeState", 0)));
+        this.setGrazeState(GrazeState.byId(tag.getInt("GrazeState")));
 
-        this.grazeTime = tag.getIntOr("GrazeTime", 0);
+        this.grazeTime = tag.getInt("GrazeTime");
 
-        this.grazeCooldown = tag.getIntOr("GrazeCooldown", 0);
+        this.grazeCooldown = tag.getInt("GrazeCooldown");
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
@@ -318,16 +332,18 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 8, this::mainPredicate));
-        controllers.add(new AnimationController<>("kick", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>(this, "main", 8, this::mainPredicate));
+
+        controllers.add(new AnimationController<>(this, "kick", 0, state -> PlayState.STOP)
                 .triggerableAnim("front_left", KICK_FRONT_LEFT)
                 .triggerableAnim("front_right", KICK_FRONT_RIGHT)
                 .triggerableAnim("rear_left", KICK_REAR_LEFT)
                 .triggerableAnim("rear_right", KICK_REAR_RIGHT));
     }
 
-    private PlayState mainPredicate(AnimationTest<GiraffeEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<GiraffeEntity> state) {
+        var controller = state.getController();
+
         var baby = this.isBaby();
 
         if (this.isKicking())
@@ -338,7 +354,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
             case GRAZING -> controller.setAnimation(baby ? BABY_IDLE_GRAZE : IDLE_GRAZE);
             case GETTING_UP -> controller.setAnimation(baby ? BABY_GETTING_UP : GETTING_UP);
             case STANDING -> {
-                if (state.isMoving())
+                if (WalkAnimation.isMoving(this))
                     controller.setAnimation(baby ? BABY_WALK : WALK);
                 else
                     controller.setAnimation(baby ? BABY_IDLE : IDLE);
@@ -350,7 +366,6 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 100D)
                 .add(Attributes.ATTACK_DAMAGE, 12D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
@@ -365,8 +380,8 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         if (this.isGrazing() && this.getGrazeState() != GrazeState.GETTING_UP)
             this.startGettingUp();

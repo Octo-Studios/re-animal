@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -20,8 +20,10 @@ public class PigeonDroppingEntity extends ThrowableItemProjectile {
 
     private static final int MIN_SPLATS = 3;
     private static final int MAX_SPLATS = 5;
+
     private static final double SPLAT_MIN_DISTANCE = 0.12D;
     private static final double SPLAT_MAX_DISTANCE = 0.5D;
+
     private static final double SPLAT_SURFACE_OFFSET = 0.01D;
     private static final double SPLAT_LAYER_STEP = 0.004D;
     private static final double SPLAT_HEIGHT_TOLERANCE = 0.25D;
@@ -69,6 +71,7 @@ public class PigeonDroppingEntity extends ThrowableItemProjectile {
         for (var i = 0; i < count; i++) {
             var angle = this.random.nextDouble() * Math.PI * 2D;
             var distance = i == 0 ? 0D : SPLAT_MIN_DISTANCE + this.random.nextDouble() * (SPLAT_MAX_DISTANCE - SPLAT_MIN_DISTANCE);
+
             var x = location.x + Math.cos(angle) * distance;
             var z = location.z + Math.sin(angle) * distance;
             var y = this.findSurface(level, x, location.y, z);

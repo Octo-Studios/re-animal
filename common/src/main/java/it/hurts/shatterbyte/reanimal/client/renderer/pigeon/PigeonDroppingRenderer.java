@@ -4,20 +4,17 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonDroppingEntity;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 
-public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity, EntityRenderState> {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_dropping.png");
-    private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(TEXTURE);
+public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity> {
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_dropping.png");
+    private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(TEXTURE);
 
     private static final float HALF_WIDTH = 0.03F;
     private static final float HALF_HEIGHT = 0.06F;
@@ -27,26 +24,29 @@ public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity,
     }
 
     @Override
-    public EntityRenderState createRenderState() {
-        return new EntityRenderState();
+    public ResourceLocation getTextureLocation(PigeonDroppingEntity entity) {
+        return TEXTURE;
     }
 
     @Override
-    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+    public void render(PigeonDroppingEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int light) {
+        var orientation = this.entityRenderDispatcher.cameraOrientation();
+
         poseStack.pushPose();
         poseStack.translate(0F, 0.1F, 0F);
-        poseStack.mulPose(new Quaternionf(0F, camera.orientation.y, 0F, camera.orientation.w).normalize());
+        poseStack.mulPose(new Quaternionf(0F, orientation.y, 0F, orientation.w).normalize());
 
-        submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, buffer) -> {
-            vertex(buffer, pose, -HALF_WIDTH, -HALF_HEIGHT, 0F, 1F, state.lightCoords);
-            vertex(buffer, pose, HALF_WIDTH, -HALF_HEIGHT, 1F, 1F, state.lightCoords);
-            vertex(buffer, pose, HALF_WIDTH, HALF_HEIGHT, 1F, 0F, state.lightCoords);
-            vertex(buffer, pose, -HALF_WIDTH, HALF_HEIGHT, 0F, 0F, state.lightCoords);
-        });
+        var pose = poseStack.last();
+        var buffer = bufferSource.getBuffer(RENDER_TYPE);
+
+        vertex(buffer, pose, -HALF_WIDTH, -HALF_HEIGHT, 0F, 1F, light);
+        vertex(buffer, pose, HALF_WIDTH, -HALF_HEIGHT, 1F, 1F, light);
+        vertex(buffer, pose, HALF_WIDTH, HALF_HEIGHT, 1F, 0F, light);
+        vertex(buffer, pose, -HALF_WIDTH, HALF_HEIGHT, 0F, 0F, light);
 
         poseStack.popPose();
 
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        super.render(entity, yaw, partialTick, poseStack, bufferSource, light);
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v, int lightCoords) {

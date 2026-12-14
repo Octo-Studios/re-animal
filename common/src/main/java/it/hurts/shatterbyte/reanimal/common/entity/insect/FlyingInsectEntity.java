@@ -2,8 +2,10 @@ package it.hurts.shatterbyte.reanimal.common.entity.insect;
 
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,11 +25,10 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.jspecify.annotations.Nullable;
 
 public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements SurfaceClimber {
     private static final EntityDataAccessor<Integer> RESTING_FACE = SynchedEntityData.defineId(FlyingInsectEntity.class, EntityDataSerializers.INT);
@@ -44,12 +45,14 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
     private boolean seekingShelter;
     private int shelterSearchTicks;
+
     private int nextLandingTick;
     private Vec3 takeoffTarget;
 
     private Direction renderRestingFace = Direction.UP;
     private float previousRestProgress;
     private float restProgress;
+
     private float previousRestYaw;
     private float restYaw;
     private float restTargetYaw;
@@ -149,7 +152,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     public static boolean hasPrecipitationAt(Level level, BlockPos pos) {
-        return level.precipitationAt(pos) != Biome.Precipitation.NONE;
+        return level.isRaining() && level.canSeeSky(pos) && level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY()
+                && level.getBiome(pos).value().getPrecipitationAt(pos) != Biome.Precipitation.NONE;
     }
 
     boolean isSeekingShelter() {
@@ -195,7 +199,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         this.getNavigation().stop();
 
-        this.getMoveControl().setWait();
+        this.getMoveControl().operation = MoveControl.Operation.WAIT;
 
         var brain = this.getBrain();
 
@@ -266,9 +270,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
         return new Quaternionf(this.previousRestRotation).slerp(this.restRotation, partialTick);
     }
 
-    @Override
-    public void calculateEntityAnimation(boolean useY) {
-        super.calculateEntityAnimation(useY || this.isResting());
+    protected boolean isCrawling() {
+        return (this.isResting() || this.onGround()) && this.walkAnimation.speed() >= WalkAnimation.MOVEMENT_THRESHOLD;
     }
 
     @Override
@@ -354,7 +357,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
         var halfHeight = this.getBbHeight() * 0.5D;
         var extent = face == Direction.DOWN ? halfHeight : this.getBbWidth() * 0.5D;
 
-        return center.add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5D + extent)).subtract(0D, halfHeight, 0D);
+        return center.add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5D + extent)).subtract(0D, halfHeight, 0D);
     }
 
     void delayLanding() {
@@ -368,6 +371,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
         this.setDeltaMovement(Vec3.ZERO);
         this.setNoGravity(true);
         this.setOnGround(face == Direction.UP);
+
         this.setSpeed(0F);
         this.setYya(0F);
         this.setZza(0F);
@@ -375,7 +379,7 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
 
         this.getNavigation().stop();
 
-        this.getMoveControl().setWait();
+        this.getMoveControl().operation = MoveControl.Operation.WAIT;
     }
 
     public void stopResting() {
@@ -392,15 +396,15 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
             if (this.seekingShelter)
                 this.setNoGravity(false);
             else
-                this.takeoffTarget = this.position().add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(this.getBbWidth()));
+                this.takeoffTarget = this.position().add(Vec3.atLowerCornerOf(face.getNormal()).scale(this.getBbWidth()));
         }
 
         this.delayLanding();
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         this.surfaceNavigation.onElasticLeashPull();
 
@@ -409,8 +413,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel level) {
-        super.customServerAiStep(level);
+    protected void customServerAiStep() {
+        super.customServerAiStep();
 
         if (this.surfaceNavigation.isPulledByLeash())
             return;
@@ -461,6 +465,8 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
                 this.setOnGround(this.getClimbingSide() == Direction.DOWN);
                 this.resetFallDistance();
             }
+
+            this.calculateEntityAnimation(true);
         } else
             super.travel(input);
     }
@@ -483,8 +489,11 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var hurt = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var hurt = super.hurt(source, amount);
 
         if (hurt)
             this.stopResting();
@@ -493,16 +502,16 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput output) {
+    public void addAdditionalSaveData(CompoundTag output) {
         super.addAdditionalSaveData(output);
 
         output.putInt("RestingFace", this.getEntityData().get(RESTING_FACE));
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput input) {
+    public void readAdditionalSaveData(CompoundTag input) {
         super.readAdditionalSaveData(input);
 
-        this.getEntityData().set(RESTING_FACE, input.getIntOr("RestingFace", -1));
+        this.getEntityData().set(RESTING_FACE, input.contains("RestingFace") ? input.getInt("RestingFace") : -1);
     }
 }

@@ -4,11 +4,9 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -46,13 +44,13 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
         var hatchlingType = this.getHatchlingType();
 
         for (var i = 0; i < hatchlingCount; i++) {
-            var hatchling = hatchlingType.create(level, EntitySpawnReason.BREEDING);
+            var hatchling = hatchlingType.create(level);
 
             if (hatchling == null)
                 continue;
 
             hatchling.setBaby(true);
-            hatchling.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0F);
+            hatchling.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0F);
 
             level.addFreshEntity(hatchling);
         }
@@ -61,7 +59,7 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
     @Override
     public void handleEntityEvent(byte eventId) {
         if (eventId == 3) {
-            var particle = new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(this.getItem()));
+            var particle = new ItemParticleOption(ParticleTypes.ITEM, this.getItem());
 
             for (var i = 0; i < 8; i++)
                 this.level().addParticle(particle, this.getX(), this.getY(), this.getZ(), (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D, (this.random.nextDouble() - 0.5D) * 0.08D);
@@ -73,8 +71,8 @@ public abstract class ThrowableEggEntity extends ThrowableItemProjectile {
     public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
 
-        if (this.level() instanceof ServerLevel level)
-            result.getEntity().hurtServer(level, this.damageSources().thrown(this, this.getOwner()), 0F);
+        if (this.level() instanceof ServerLevel)
+            result.getEntity().hurt(this.damageSources().thrown(this, this.getOwner()), 0F);
     }
 
     protected abstract Item getEggItem();

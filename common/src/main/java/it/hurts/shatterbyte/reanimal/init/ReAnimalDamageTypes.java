@@ -2,8 +2,8 @@ package it.hurts.shatterbyte.reanimal.init;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -11,32 +11,36 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 
 public class ReAnimalDamageTypes {
     public static final ResourceKey<DamageType> CRAMPS = ResourceKey.create(
             Registries.DAMAGE_TYPE,
-            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps")
+            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "cramps")
     );
+
     public static final ResourceKey<DamageType> HEDGEHOG_SPIKES = ResourceKey.create(
             Registries.DAMAGE_TYPE,
-            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_spikes")
+            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_spikes")
     );
     public static final ResourceKey<DamageType> SEA_URCHIN_SPIKES = ResourceKey.create(
             Registries.DAMAGE_TYPE,
-            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "sea_urchin_spikes")
+            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "sea_urchin_spikes")
     );
     public static final ResourceKey<DamageType> STARFISH_SPIKES = ResourceKey.create(
             Registries.DAMAGE_TYPE,
-            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "starfish_spikes")
+            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "starfish_spikes")
     );
+
     public static final ResourceKey<DamageType> JELLYFISH_STING = ResourceKey.create(
             Registries.DAMAGE_TYPE,
-            Identifier.fromNamespaceAndPath(ReAnimal.MODID, "jellyfish_sting")
+            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "jellyfish_sting")
     );
+
     public static final ResourceKey<DamageType> STARFISH_ATTACK = ResourceKey.create(
         Registries.DAMAGE_TYPE,
-        Identifier.fromNamespaceAndPath(ReAnimal.MODID, "starfish_attack")
+        ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "starfish_attack")
     );
 
     public static DamageSource source(Entity entity, ResourceKey<DamageType> key) {
@@ -56,7 +60,7 @@ public class ReAnimalDamageTypes {
             return null;
 
         var inRange = attacker instanceof Mob mob ? mob.isWithinMeleeAttackRange(target)
-                : attacker.getAttackRangeWith(attacker.getMainHandItem()).isInRange(attacker, target.getBoundingBox(), 0D);
+                : attacker instanceof Player player && player.canInteractWithEntity(target, 0D);
 
         return inRange ? attacker : null;
     }

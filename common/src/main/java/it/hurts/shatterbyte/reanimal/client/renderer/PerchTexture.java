@@ -2,13 +2,12 @@ package it.hurts.shatterbyte.reanimal.client.renderer;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import net.minecraft.client.renderer.texture.HttpTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
-import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,8 +18,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntPredicate;
 
-final class PerchTexture {
-    private static final Map<Object, PerchTexture> CACHE = new WeakHashMap<>();
+public final class PerchTexture {
+    private static final Map<AbstractTexture, PerchTexture> CACHE = new WeakHashMap<>();
+
     private static final PerchTexture SOLID = new PerchTexture(1, 1, pixel -> true);
 
     private final int width;
@@ -38,24 +38,19 @@ final class PerchTexture {
                 this.visible.set(pixel);
     }
 
-    static PerchTexture get(RenderType renderType, @Nullable TextureAtlasSprite sprite) {
-        if (sprite != null) {
-            var contents = sprite.contents();
-
-            return CACHE.computeIfAbsent(contents, key -> new PerchTexture(contents.width(), contents.height(),
-                    pixel -> !contents.isTransparent(0, pixel % contents.width(), pixel / contents.width())));
-        }
-
-        var binding = renderType.state.textures.get("Sampler0");
-
-        return binding == null ? SOLID : get(binding.location());
+    public static void cacheSkin(HttpTexture texture, NativeImage image) {
+        CACHE.put(texture, fromImage(image));
     }
 
-    static PerchTexture get(Identifier location) {
+    public static void clearResourceTextures() {
+        CACHE.keySet().removeIf(texture -> !(texture instanceof HttpTexture));
+    }
+
+    static PerchTexture get(ResourceLocation location) {
         var minecraft = Minecraft.getInstance();
         var texture = minecraft.getTextureManager().getTexture(location);
 
-        return CACHE.computeIfAbsent(texture.getTexture(), key -> {
+        return CACHE.computeIfAbsent(texture, key -> {
             if (texture instanceof DynamicTexture dynamic && dynamic.getPixels() != null)
                 return fromImage(dynamic.getPixels());
 
@@ -79,12 +74,13 @@ final class PerchTexture {
 
         var width = image.getWidth();
 
-        return new PerchTexture(width, image.getHeight(), pixel -> ARGB.alpha(image.getPixel(pixel % width, pixel / width)) != 0);
+        return new PerchTexture(width, image.getHeight(), pixel -> FastColor.ABGR32.alpha(image.getPixelRGBA(pixel % width, pixel / width)) != 0);
     }
 
     void addVisible(List<PerchModel.Face> faces, PerchModel.Face face, float u, float v, float edgeU, float edgeV, float otherU, float otherV) {
         var oppositeU = edgeU + otherU - u;
         var oppositeV = edgeV + otherV - v;
+
         var left = Math.min(u, oppositeU) * this.width;
         var right = Math.max(u, oppositeU) * this.width;
         var top = Math.min(v, oppositeV) * this.height;
@@ -105,6 +101,7 @@ final class PerchTexture {
             var maxU = Math.min(right, region.right) / this.width;
             var minV = Math.max(top, region.top) / this.height;
             var maxV = Math.min(bottom, region.bottom) / this.height;
+
             var alongU = edgeU != u;
             var start = alongU ? (minU - u) / (edgeU - u) : (minV - v) / (edgeV - v);
             var end = alongU ? (maxU - u) / (edgeU - u) : (maxV - v) / (edgeV - v);
@@ -133,6 +130,7 @@ final class PerchTexture {
         for (var first = remaining.nextSetBit(0); first >= 0; first = remaining.nextSetBit(first)) {
             var x = first % width;
             var y = first / width;
+
             var span = Math.min(width - x, remaining.nextClearBit(first) - first);
             var row = y;
 

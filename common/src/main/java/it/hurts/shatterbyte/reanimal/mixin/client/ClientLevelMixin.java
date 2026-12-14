@@ -29,6 +29,6 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "sendBlockUpdated", at = @At("HEAD"))
     private void reanimal$refloodGlow(BlockPos pos, BlockState oldState, BlockState newState, int flags, CallbackInfo callback) {
-        ColoredGlow.onBlockChanged(pos, oldState, newState);
+        ColoredGlow.onBlockChanged((ClientLevel) (Object) this, pos, oldState, newState);
     }
 }

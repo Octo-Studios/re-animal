@@ -1,56 +1,40 @@
 package it.hurts.shatterbyte.reanimal.common.recipe;
 
+import com.mojang.serialization.MapCodec;
+import it.hurts.shatterbyte.reanimal.common.item.BallItem;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.NormalCraftingRecipe;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
-public final class BallRecipe extends NormalCraftingRecipe {
-    public static final RecipeSerializer<BallRecipe> SERIALIZER = new RecipeSerializer<>(
-            ShapedRecipePattern.MAP_CODEC.xmap(BallRecipe::new, recipe -> recipe.pattern),
-            ShapedRecipePattern.STREAM_CODEC.map(BallRecipe::new, recipe -> recipe.pattern));
+public final class BallRecipe extends ShapedRecipe {
+    public static final RecipeSerializer<BallRecipe> SERIALIZER = new Serializer();
 
     public static final List<Integer> DYE_SLOTS = List.of(0, 2, 8, 6);
 
     private final ShapedRecipePattern pattern;
 
     private BallRecipe(ShapedRecipePattern pattern) {
-        super(new CommonInfo(true), new CraftingBookInfo(CraftingBookCategory.MISC, ""));
+        super("", CraftingBookCategory.MISC, pattern, new ItemStack(ReAnimalItems.BALL));
 
         this.pattern = pattern;
     }
 
-    public List<Optional<Ingredient>> getIngredients() {
-        return this.pattern.ingredients();
-    }
-
-    @Override
-    protected PlacementInfo createPlacementInfo() {
-        return PlacementInfo.createFromOptionals(this.pattern.ingredients());
-    }
-
-    @Override
-    public List<RecipeDisplay> display() {
-        var ingredients = this.pattern.ingredients().stream().map(Ingredient::optionalIngredientToDisplay).toList();
-
-        return List.of(new ShapedCraftingRecipeDisplay(this.pattern.width(), this.pattern.height(), ingredients,
-                new SlotDisplay.ItemSlotDisplay(ReAnimalItems.BALL), new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
+    public static DyeColor getDye(ItemStack stack) {
+        return stack.getItem() instanceof DyeItem dye ? dye.getDyeColor() : null;
     }
 
     @Override
@@ -63,14 +47,14 @@ public final class BallRecipe extends NormalCraftingRecipe {
             var stack = input.getItem(slot);
 
             if (DYE_SLOTS.contains(slot)) {
-                var color = stack.get(DataComponents.DYE);
+                var color = getDye(stack);
 
                 if (color == null || ingredient.isEmpty())
                     return false;
 
-                if (!ingredient.get().test(stack) && ingredient.get().items().noneMatch(item -> item.components().get(DataComponents.DYE) == color))
+                if (!ingredient.test(stack) && Arrays.stream(ingredient.getItems()).noneMatch(item -> getDye(item) == color))
                     return false;
-            } else if (!Ingredient.testOptionalIngredient(ingredient, stack))
+            } else if (!ingredient.test(stack))
                 return false;
         }
 
@@ -78,14 +62,14 @@ public final class BallRecipe extends NormalCraftingRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input) {
-        return createBall(DYE_SLOTS.stream().map(slot -> input.getItem(slot).get(DataComponents.DYE)).toList());
+    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+        return createBall(DYE_SLOTS.stream().map(slot -> getDye(input.getItem(slot))).toList());
     }
 
     public static ItemStack createBall(List<DyeColor> colors) {
         var ball = new ItemStack(ReAnimalItems.BALL);
 
-        ball.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), colors.stream().map(DyeColor::getName).toList(), List.of()));
+        ball.set(DataComponents.CUSTOM_MODEL_DATA, BallItem.modelData(colors));
 
         return ball;
     }
@@ -93,5 +77,20 @@ public final class BallRecipe extends NormalCraftingRecipe {
     @Override
     public RecipeSerializer<BallRecipe> getSerializer() {
         return SERIALIZER;
+    }
+
+    private static class Serializer implements RecipeSerializer<BallRecipe> {
+        private static final MapCodec<BallRecipe> CODEC = ShapedRecipePattern.MAP_CODEC.xmap(BallRecipe::new, recipe -> recipe.pattern);
+        private static final StreamCodec<RegistryFriendlyByteBuf, BallRecipe> STREAM_CODEC = ShapedRecipePattern.STREAM_CODEC.map(BallRecipe::new, recipe -> recipe.pattern);
+
+        @Override
+        public MapCodec<BallRecipe> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, BallRecipe> streamCodec() {
+            return STREAM_CODEC;
+        }
     }
 }

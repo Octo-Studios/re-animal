@@ -1,16 +1,12 @@
 package it.hurts.shatterbyte.reanimal.common.entity.hippopotamus;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
+import net.minecraft.Util;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,13 +15,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Unit;
-import net.minecraft.util.Util;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -35,12 +29,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
 
@@ -50,11 +51,13 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     private static final RawAnimation LAYING = RawAnimation.begin().then("animation.hippopotamus.laying", LoopType.PLAY_ONCE);
     private static final RawAnimation IDLE_LAY = RawAnimation.begin().thenLoop("animation.hippopotamus.idle_lay");
     private static final RawAnimation GETTING_UP = RawAnimation.begin().then("animation.hippopotamus.getting_up", LoopType.PLAY_ONCE);
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.hippopotamus_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.hippopotamus_baby.walk");
     private static final RawAnimation BABY_LAYING = RawAnimation.begin().then("animation.hippopotamus_baby.laying", LoopType.PLAY_ONCE);
     private static final RawAnimation BABY_IDLE_LAY = RawAnimation.begin().thenLoop("animation.hippopotamus_baby.idle_lay");
     private static final RawAnimation BABY_GETTING_UP = RawAnimation.begin().then("animation.hippopotamus_baby.getting_up", LoopType.PLAY_ONCE);
+
     private static final RawAnimation ATTACK_1 = RawAnimation.begin().then("animation.hippopotamus.attack_1", LoopType.PLAY_ONCE);
     private static final RawAnimation ATTACK_2 = RawAnimation.begin().then("animation.hippopotamus.attack_2", LoopType.PLAY_ONCE);
 
@@ -97,8 +100,8 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY) {
-        super.travelInWater(this.onGround() ? input : Vec3.ZERO, baseGravity, isFalling, oldY);
+    public void travel(Vec3 input) {
+        super.travel(this.isInWater() && !this.onGround() ? Vec3.ZERO : input);
     }
 
     @Override
@@ -140,7 +143,9 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         var brain = this.getBrain();
         var lastAttacker = this.getLastHurtByMob();
 
@@ -158,7 +163,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
         HippopotamusAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
@@ -185,8 +190,13 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected Brain<HippopotamusEntity> makeBrain(Brain.Packed packed) {
-        return HippopotamusAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<HippopotamusEntity> brainProvider() {
+        return HippopotamusAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<HippopotamusEntity> makeBrain(Dynamic<?> dynamic) {
+        return HippopotamusAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -216,13 +226,13 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
+    public boolean isInvulnerableTo(DamageSource source) {
         var directEntity = source.getDirectEntity();
 
         if (directEntity instanceof AbstractArrow && source.is(DamageTypeTags.IS_PROJECTILE))
             return true;
 
-        return super.isInvulnerableTo(level, source);
+        return super.isInvulnerableTo(source);
     }
 
     @Override
@@ -235,7 +245,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.HIPPOPOTAMUS.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.HIPPOPOTAMUS.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -260,8 +270,8 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public boolean doHurtTarget(ServerLevel level, Entity target) {
-        return !this.isBaby() && super.doHurtTarget(level, target);
+    public boolean doHurtTarget(Entity target) {
+        return !this.isBaby() && super.doHurtTarget(target);
     }
 
     @Override
@@ -271,12 +281,13 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
-        controllers.add(new AnimationController<>("attack", 5, this::attackPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "attack", 5, this::attackPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<HippopotamusEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<HippopotamusEntity> state) {
+        var controller = state.getController();
+
         var baby = this.isBaby();
 
         switch (this.getLayState()) {
@@ -284,7 +295,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
             case LAYING -> controller.setAnimation(baby ? BABY_IDLE_LAY : IDLE_LAY);
             case GETTING_UP -> controller.setAnimation(baby ? BABY_GETTING_UP : GETTING_UP);
             case STANDING -> {
-                if (state.isMoving())
+                if (WalkAnimation.isMoving(this))
                     controller.setAnimation(baby ? BABY_WALK : WALK);
                 else
                     controller.setAnimation(baby ? BABY_IDLE : IDLE);
@@ -294,16 +305,16 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
         return PlayState.CONTINUE;
     }
 
-    private PlayState attackPredicate(AnimationTest<HippopotamusEntity> state) {
+    private PlayState attackPredicate(AnimationState<HippopotamusEntity> state) {
         if (this.isBaby())
             return PlayState.STOP;
 
-        var controller = state.controller();
+        var controller = state.getController();
 
         if (this.isAttacking()) {
             this.setAttacking(false);
 
-            controller.reset();
+            controller.forceAnimationReset();
             controller.setAnimation(Util.getRandom(ATTACKS, this.getRandom()));
         }
 
@@ -312,7 +323,6 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 60D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
@@ -322,7 +332,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("LayState", this.entityData.get(LAY_STATE));
@@ -331,14 +341,14 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setLayState(LayState.byId(tag.getIntOr("LayState", 0)));
+        this.setLayState(LayState.byId(tag.getInt("LayState")));
 
-        this.layTime = tag.getIntOr("LayTime", 0);
+        this.layTime = tag.getInt("LayTime");
 
-        this.layCooldown = tag.getIntOr("LayCooldown", 0);
+        this.layCooldown = tag.getInt("LayCooldown");
     }
 
     @Override
@@ -355,8 +365,8 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
             this.startGettingUp();

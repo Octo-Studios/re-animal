@@ -5,13 +5,13 @@ plugins {
 
 dependencies {
     compileOnly("net.caffeinemc:sodium-neoforge-mod:${sodium_version}") { transitive = false }
-    runtimeOnly "net.caffeinemc:sodium-neoforge:${sodium_version}"
 
-    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-    interfaceInjectionData "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-    implementation "it.hurts.shatterbyte.shatterlib:shatterlib-neoforge:${shatterlib_version}"
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    implementation "it.hurts.octostudios.octolib:octolib-neoforge:${octolib_version}"
 
     compileOnly "maven.modrinth:jade:${jade_version}+neoforge"
+    compileOnly "dev.emi:emi-neoforge:${emi_version}+${minecraft_version}:api"
+    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${rei_version}") { transitive = false }
     compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}") { transitive = false }
 }
 
@@ -51,7 +51,7 @@ neoForge {
             gameDirectory = this.mkdir(this.file('runs/server'))
         }
         data {
-            serverData()
+            data()
             loadedMods = [neoForge.mods.dataGenerator]
             gameDirectory = layout.buildDirectory.dir('datagen-run')
             programArguments.addAll '--mod', mod_id, '--all', '--output', generatedDataDirectory.get().asFile.absolutePath

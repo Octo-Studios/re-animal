@@ -1,14 +1,11 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
+import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
 import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
-import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,32 +17,33 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import org.jspecify.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.UUID;
 
 public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.ITEM_STACK);
-    private static final EntityDataAccessor<Vector3fc> IMPACT = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.VECTOR3);
+
+    private static final EntityDataAccessor<Vector3f> IMPACT = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> IMPACT_ID = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.INT);
 
     private static final double GRAVITY = 0.04D;
@@ -55,7 +53,15 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     private static final double FOOT_KICK_SPEED = 0.28D;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private final InterpolationHandler interpolation = new InterpolationHandler(this);
+
+    private int lerpSteps;
+
+    private double lerpX;
+    private double lerpY;
+    private double lerpZ;
+
+    private float lerpYRot;
+    private float lerpXRot;
 
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
@@ -65,9 +71,10 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     private int footKickCooldown;
 
     @Nullable
-    private EntityReference<Player> thrower;
+    private UUID thrower;
     @Nullable
     private Mob playingAnimal;
+
     private int returnTicks;
     private long lastThrownAt;
     public int playHits;
@@ -101,7 +108,9 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         super.tick();
 
         if (this.level().isClientSide()) {
-            this.interpolation.interpolate();
+            if (this.lerpSteps > 0)
+                this.lerpPositionAndRotationStep(this.lerpSteps--, this.lerpX, this.lerpY, this.lerpZ, this.lerpYRot, this.lerpXRot);
+
             this.previousRotation.set(this.rotation);
 
             var movement = this.position().subtract(this.previousPosition);
@@ -144,6 +153,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
             var hitX = this.horizontalCollision && collided.x == 0D;
             var hitZ = this.horizontalCollision && collided.z == 0D;
             var bounceY = this.verticalCollision && Math.abs(movement.y) > GRAVITY * 2D;
+
             var friction = this.onGround() && !bounceY ? 0.94D : AIR_DRAG;
 
             this.setDeltaMovement(
@@ -170,6 +180,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         var distanceSqr = traveled.lengthSqr();
         var velocity = this.onGround() && traveled.y == 0D ? movement.multiply(1D, 0D, 1D) : movement;
         var center = start.add(0D, this.getBbHeight() * 0.5D, 0D);
+
         Entity hitEntity = null;
         Vec3 hitNormal = null;
         var hitTime = 1D;
@@ -213,7 +224,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                         continue;
 
                     time = hit.getLocation().subtract(center).dot(traveled) / distanceSqr;
-                    normal = hit.getDirection().getUnitVec3();
+                    normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
                 }
             }
 
@@ -316,7 +327,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
         if (vehicle instanceof Wolf wolf && this.level() instanceof ServerLevel level && !this.isRemoved()) {
             var origin = wolf.position();
-            var bounds = this.makeBoundingBox(origin);
+            var bounds = this.getDimensions(this.getPose()).makeBoundingBox(origin);
 
             if (!level.noBlockCollision(this, bounds)) {
                 var center = bounds.getCenter();
@@ -326,7 +337,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
             }
 
             var toMouth = this.getCarriedPosition(wolf, 1F).subtract(origin);
-            var movement = Entity.collideBoundingBox(this, toMouth, this.makeBoundingBox(origin), level, List.of());
+            var movement = Entity.collideBoundingBox(this, toMouth, this.getDimensions(this.getPose()).makeBoundingBox(origin), level, List.of());
 
             this.setPos(origin.add(movement));
         }
@@ -343,7 +354,8 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     public void setThrower(Player player) {
-        this.thrower = EntityReference.of(player);
+        this.thrower = player.getUUID();
+
         this.playHits = 0;
         this.returnTicks = 0;
         this.lastThrownAt = this.level().getGameTime();
@@ -359,7 +371,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     @Nullable
     public Player getThrower() {
-        return EntityReference.getPlayer(this.thrower, this.level());
+        return this.thrower == null ? null : this.level().getPlayerByUUID(this.thrower);
     }
 
     public long getLastThrownAt() {
@@ -431,7 +443,10 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
         if (source.getEntity() instanceof Player player) {
             this.setThrower(player);
 
@@ -444,7 +459,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+    public InteractionResult interact(Player player, InteractionHand hand) {
         if (!this.level().isClientSide() && player.getInventory().add(this.getItem().copy()))
             this.discard();
 
@@ -466,13 +481,46 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    public InterpolationHandler getInterpolation() {
-        return this.interpolation;
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        this.lerpX = x;
+        this.lerpY = y;
+        this.lerpZ = z;
+
+        this.lerpYRot = yRot;
+        this.lerpXRot = xRot;
+
+        this.lerpSteps = steps;
+    }
+
+    @Override
+    public double lerpTargetX() {
+        return this.lerpSteps > 0 ? this.lerpX : this.getX();
+    }
+
+    @Override
+    public double lerpTargetY() {
+        return this.lerpSteps > 0 ? this.lerpY : this.getY();
+    }
+
+    @Override
+    public double lerpTargetZ() {
+        return this.lerpSteps > 0 ? this.lerpZ : this.getZ();
+    }
+
+    @Override
+    public float lerpTargetYRot() {
+        return this.lerpSteps > 0 ? this.lerpYRot : this.getYRot();
+    }
+
+    @Override
+    public float lerpTargetXRot() {
+        return this.lerpSteps > 0 ? this.lerpXRot : this.getXRot();
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(ITEM, new ItemStack(ReAnimalItems.BALL));
+
         builder.define(IMPACT, new Vector3f());
         builder.define(IMPACT_ID, 0);
     }
@@ -487,18 +535,23 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput tag) {
-        this.setItem(tag.read("Item", ItemStack.CODEC).orElseGet(() -> new ItemStack(ReAnimalItems.BALL)));
-        this.thrower = EntityReference.read(tag, "Thrower");
-        this.playHits = tag.getIntOr("PlayHits", 0);
-        this.returnTicks = tag.getIntOr("ReturnTicks", 0);
-        this.lastThrownAt = tag.getLongOr("LastThrownAt", 0L);
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        this.setItem(ItemStack.parse(this.registryAccess(), tag.getCompound("Item")).orElseGet(() -> new ItemStack(ReAnimalItems.BALL)));
+
+        this.thrower = tag.hasUUID("Thrower") ? tag.getUUID("Thrower") : null;
+
+        this.playHits = tag.getInt("PlayHits");
+        this.returnTicks = tag.getInt("ReturnTicks");
+        this.lastThrownAt = tag.getLong("LastThrownAt");
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput tag) {
-        tag.store("Item", ItemStack.CODEC, this.getItem());
-        EntityReference.store(this.thrower, tag, "Thrower");
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.put("Item", this.getItem().save(this.registryAccess()));
+
+        if (this.thrower != null)
+            tag.putUUID("Thrower", this.thrower);
+
         tag.putInt("PlayHits", this.playHits);
         tag.putInt("ReturnTicks", this.returnTicks);
         tag.putLong("LastThrownAt", this.lastThrownAt);

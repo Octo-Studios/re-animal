@@ -1,45 +1,33 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.model.GeoModel;
 
 public final class HeadTracking {
-    public static final int FOLLOW = 0;
-    public static final int KEEP_ANIMATION = 1;
-    public static final int RESET = 2;
-
-    private static final DataTicket<Integer> MODE = DataTicket.create("reanimal_head_mode", Integer.class);
-
     private HeadTracking() {
+
     }
 
-    public static void setMode(EntityRenderState renderState, int mode) {
-        renderState.addGeckolibData(MODE, mode);
+    public static void apply(GeoModel<?> model, AnimationState<?> state, boolean withPitch) {
+        var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
+
+        setRotation(model, data.netHeadYaw(), data.headPitch(), withPitch);
     }
 
-    public static void apply(RenderPassInfo<?> info, BoneSnapshots snapshots, boolean withPitch) {
-        var renderState = info.renderState();
+    public static void reset(GeoModel<?> model, boolean withPitch) {
+        setRotation(model, 0F, 0F, withPitch);
+    }
 
-        if (!(renderState instanceof LivingEntityRenderState livingState))
-            return;
-
-        var mode = renderState.getOrDefaultGeckolibData(MODE, FOLLOW);
-
-        if (mode == KEEP_ANIMATION)
-            return;
-
-        var yaw = mode == RESET ? 0F : -livingState.yRot * Mth.DEG_TO_RAD;
-        var pitch = mode == RESET ? 0F : -livingState.xRot * Mth.DEG_TO_RAD;
-
-        snapshots.ifPresent("head", snapshot -> {
-            snapshot.setRotY(yaw);
+    private static void setRotation(GeoModel<?> model, float yaw, float pitch, boolean withPitch) {
+        model.getBone("head").ifPresent(head -> {
+            head.setRotY(yaw * Mth.DEG_TO_RAD);
 
             if (withPitch)
-                snapshot.setRotX(pitch);
+                head.setRotX(pitch * Mth.DEG_TO_RAD);
+
+            head.resetStateChanges();
         });
     }
 }

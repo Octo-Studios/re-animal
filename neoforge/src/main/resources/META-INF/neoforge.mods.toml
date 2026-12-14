@@ -40,8 +40,15 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "shatterlib"
+modId = "octolib"
 type = "required"
-versionRange = "[${shatterlib_version},)"
+versionRange = "[${octolib_version},)"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "sodium"
+type = "optional"
+versionRange = "[${sodium_min_version},)"
+ordering = "NONE"
+side = "CLIENT"

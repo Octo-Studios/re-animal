@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class ShoreStroll {
     public static final int RADIUS = 16;
@@ -28,7 +28,7 @@ public class ShoreStroll {
     public @Nullable Vec3 getLandTarget(ServerLevel level, PathfinderMob mob) {
         var origin = mob.blockPosition();
 
-        if (this.water != null && (origin.distChessboard(this.water) > RADIUS || !level.getFluidState(this.water).is(FluidTags.WATER)))
+        if (this.water != null && (distance(origin, this.water) > RADIUS || !level.getFluidState(this.water).is(FluidTags.WATER)))
             this.water = null;
 
         if (this.water == null && (this.lastSearchOrigin == null || !origin.closerThan(this.lastSearchOrigin, RADIUS))) {
@@ -36,7 +36,7 @@ public class ShoreStroll {
             this.water = findNearbyWater(level, mob);
         }
 
-        return LandRandomPos.getPos(mob, 10, 7, pos -> this.water == null || pos.distChessboard(this.water) <= RADIUS
+        return LandRandomPos.getPos(mob, 10, 7, pos -> this.water == null || distance(pos, this.water) <= RADIUS
                 ? mob.getWalkTargetValue(pos) : Double.NEGATIVE_INFINITY);
     }
 
@@ -68,5 +68,9 @@ public class ShoreStroll {
         }
 
         return null;
+    }
+
+    private static int distance(BlockPos pos, BlockPos water) {
+        return Math.max(Math.abs(pos.getX() - water.getX()), Math.max(Math.abs(pos.getY() - water.getY()), Math.abs(pos.getZ() - water.getZ())));
     }
 }

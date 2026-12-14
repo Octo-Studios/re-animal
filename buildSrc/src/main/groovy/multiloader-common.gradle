@@ -51,6 +51,7 @@ repositories {
             includeGroup 'net.caffeinemc'
         }
     }
+    maven { url = 'https://maven.architectury.dev/' }
     maven {
         name = 'Shatterbyte'
         url = 'https://maven.shatterbyte.com/releases'
@@ -62,6 +63,17 @@ repositories {
     maven {
         name = 'JEI'
         url = 'https://maven.blamejared.com'
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'TerraformersMC'
+                url = 'https://maven.terraformersmc.com/releases'
+            }
+        }
+        filter {
+            includeGroup 'dev.emi'
+        }
     }
     maven {
         name = 'Shedaniel'
@@ -101,7 +113,8 @@ processResources {
             'java_version'                 : java_version,
             'mod_tracker'                  : mod_tracker,
             'geckolib_version'             : geckolib_version,
-            'shatterlib_version'           : shatterlib_version
+            'octolib_version'              : octolib_version.split('[+]')[0],
+            'sodium_min_version'           : sodium_min_version
     ]
 
     var jsonExpandProps = expandProps.collectEntries {

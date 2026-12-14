@@ -4,12 +4,13 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -21,30 +22,57 @@ import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Set;
 
 public class PigeonAI {
     static final Brain.Provider<PigeonEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.PIGEON_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    BrainUtil.panicActivity(),
-                    ActivityData.create(Activity.AVOID, 0, ImmutableList.of())
             )
     );
 
-    private static ActivityData<PigeonEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<PigeonEntity> makeBrain(Brain<PigeonEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        BrainUtil.panicActivity(brain);
+
+        brain.addActivity(Activity.AVOID, 0, ImmutableList.of());
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<PigeonEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<>(0.8F),
-                        new AnimalPanic<PigeonEntity>(2.5F, mob -> DamageTypeTags.PANIC_CAUSES, PigeonAI::getPanicPosition),
+                        new Swim(0.8F),
+                        new FleeToPosition<PigeonEntity>(2.5F, mob -> DamageTypeTags.PANIC_CAUSES, PigeonAI::getPanicPosition),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -53,8 +81,8 @@ public class PigeonAI {
         );
     }
 
-    private static ActivityData<PigeonEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<PigeonEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),

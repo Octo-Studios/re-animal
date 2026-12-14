@@ -5,8 +5,12 @@
     "S"
   ],
   "key": {
-    "Q": "reanimal:quill",
-    "S": "minecraft:stick"
+    "Q": {
+      "item": "reanimal:quill"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
   },
   "result": {
     "id": "reanimal:quill_arrow",

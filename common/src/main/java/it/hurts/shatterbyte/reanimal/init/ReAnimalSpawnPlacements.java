@@ -7,9 +7,9 @@ import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -71,19 +71,19 @@ public class ReAnimalSpawnPlacements {
         return (type, level, reason, pos, random) -> canSpawnOn(surface, level, reason, pos);
     }
 
-    public static boolean canSpawnOn(TagKey<Block> surface, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos) {
+    public static boolean canSpawnOn(TagKey<Block> surface, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos) {
         return level.getBlockState(pos.below()).is(surface) && hasSpawnLight(level, reason, pos);
     }
 
-    public static boolean checkSavannaSpawnRules(EntityType<? extends Animal> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+    public static boolean checkSavannaSpawnRules(EntityType<? extends Animal> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         var ground = level.getBlockState(pos.below());
 
         return ground.is(ReAnimalTags.Blocks.SAVANNA_ANIMALS_SPAWNABLE_ON) && hasSpawnLight(level, reason, pos)
                 && (!ground.is(Blocks.STONE) || level.getBiome(pos).is(Biomes.WINDSWEPT_SAVANNA) && level.canSeeSky(pos));
     }
 
-    private static boolean hasSpawnLight(ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos) {
-        return EntitySpawnReason.ignoresLightRequirements(reason) || level.getRawBrightness(pos, 0) > 8;
+    private static boolean hasSpawnLight(ServerLevelAccessor level, MobSpawnType reason, BlockPos pos) {
+        return MobSpawnType.ignoresLightRequirements(reason) || level.getRawBrightness(pos, 0) > 8;
     }
 
     @FunctionalInterface

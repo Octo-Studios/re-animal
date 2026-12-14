@@ -7,13 +7,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -27,7 +25,7 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
     }
 
     private T createEgg(Level level, Position position, ItemStack stack) {
-        var egg = this.projectileType.create(level, EntitySpawnReason.TRIGGERED);
+        var egg = this.projectileType.create(level);
 
         egg.setItem(stack);
         egg.setPos(position.x(), position.y(), position.z());
@@ -49,18 +47,23 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 
-        if (level instanceof ServerLevel serverLevel)
-            Projectile.spawnProjectileFromRotation(this::createThrownEgg, serverLevel, stack, player, 0F, PROJECTILE_SHOOT_POWER, 1F);
+        if (level instanceof ServerLevel serverLevel) {
+            var egg = this.createThrownEgg(serverLevel, player, stack);
+
+            egg.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1.5F, 1F);
+
+            serverLevel.addFreshEntity(egg);
+        }
 
         player.awardStat(Stats.ITEM_USED.get(this));
 
         stack.consume(1, player);
 
-        return InteractionResult.SUCCESS;
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 }

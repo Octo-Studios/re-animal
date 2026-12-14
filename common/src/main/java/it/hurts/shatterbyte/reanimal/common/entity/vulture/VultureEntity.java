@@ -1,20 +1,15 @@
 package it.hurts.shatterbyte.reanimal.common.entity.vulture;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSpawnPlacements;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,8 +21,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -43,9 +38,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.vulture.idle");
@@ -133,7 +134,9 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         if (this.wasInWater != this.isInWater()) {
             this.wasInWater = this.isInWater();
             this.updateMoveControl();
@@ -143,21 +146,21 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
         VultureAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("eggTime", this.eggTime);
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.eggTime = tag.getIntOr("eggTime", this.eggTime);
+        this.eggTime = tag.contains("eggTime") ? tag.getInt("eggTime") : this.eggTime;
 
         this.updateMoveControl();
     }
@@ -173,7 +176,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    public boolean causeFallDamage(double distance, float damageMultiplier, DamageSource damageSource) {
+    public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource damageSource) {
         return false;
     }
 
@@ -183,8 +186,13 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected Brain<VultureEntity> makeBrain(Brain.Packed packed) {
-        return VultureAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<VultureEntity> brainProvider() {
+        return VultureAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<VultureEntity> makeBrain(Dynamic<?> dynamic) {
+        return VultureAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -209,7 +217,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.VULTURE.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.VULTURE.create(level);
 
         if (baby != null) {
             baby.setBaby(true);
@@ -226,7 +234,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
     public void updateMoveControl() {
@@ -262,37 +270,36 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
 
-        this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.VULTURE_EGG);
+        this.spawnAtLocation(ReAnimalItems.VULTURE_EGG);
 
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 
         this.eggTime = this.random.nextInt(6000) + 6000;
     }
 
-    private PlayState mainPredicate(AnimationTest<VultureEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<VultureEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
 
         if (entity.isBaby()) {
             if (!entity.onGround())
                 controller.setAnimation(BABY_FLUTTER);
             else
-                controller.setAnimation(state.isMoving() ? BABY_WALK : BABY_IDLE);
+                controller.setAnimation(WalkAnimation.isMoving(entity) ? BABY_WALK : BABY_IDLE);
         } else if (!entity.onGround())
             controller.setAnimation(entity.isGliding() ? GLIDE : FLY);
         else
-            controller.setAnimation(state.isMoving() ? WALK : IDLE);
+            controller.setAnimation(WalkAnimation.isMoving(entity) ? WALK : IDLE);
 
         return PlayState.CONTINUE;
     }
 
-    public static boolean checkVultureSpawnRules(EntityType<VultureEntity> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+    public static boolean checkVultureSpawnRules(EntityType<VultureEntity> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.VULTURES_SPAWNABLE_ON, level, reason, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.17D)
                 .add(Attributes.FLYING_SPEED, 0.35D)

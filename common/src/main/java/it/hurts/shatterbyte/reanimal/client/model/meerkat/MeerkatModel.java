@@ -1,34 +1,39 @@
 package it.hurts.shatterbyte.reanimal.client.model.meerkat;
 
-import com.geckolib.model.GeoModel;
-import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.meerkat.MeerkatEntity;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
 
 public class MeerkatModel extends GeoModel<MeerkatEntity> {
-    private static final Identifier MODEL_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "meerkat_baby");
-    private static final Identifier MODEL_ADULT = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "meerkat_adult");
+    private static final ResourceLocation MODEL_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/meerkat_baby.geo.json");
+    private static final ResourceLocation MODEL_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/meerkat_adult.geo.json");
 
-    private static final Identifier TEXTURE_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/meerkat_baby.png");
-    private static final Identifier TEXTURE_ADULT = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/meerkat_adult.png");
+    private static final ResourceLocation TEXTURE_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/meerkat_baby.png");
+    private static final ResourceLocation TEXTURE_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/meerkat_adult.png");
 
-    private static final Identifier ANIMATION_BABY = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "meerkat_baby");
-    private static final Identifier ANIMATION_ADULT = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "meerkat_adult");
+    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/meerkat_baby.animation.json");
+    private static final ResourceLocation ANIMATION_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/meerkat_adult.animation.json");
 
     @Override
-    public Identifier getModelResource(GeoRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? MODEL_BABY : MODEL_ADULT;
+    public ResourceLocation getModelResource(MeerkatEntity entity) {
+        return entity.isBaby() ? MODEL_BABY : MODEL_ADULT;
     }
 
     @Override
-    public Identifier getTextureResource(GeoRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? TEXTURE_BABY : TEXTURE_ADULT;
+    public ResourceLocation getTextureResource(MeerkatEntity entity) {
+        return entity.isBaby() ? TEXTURE_BABY : TEXTURE_ADULT;
     }
 
     @Override
-    public Identifier getAnimationResource(MeerkatEntity entity) {
+    public ResourceLocation getAnimationResource(MeerkatEntity entity) {
         return entity.isBaby() ? ANIMATION_BABY : ANIMATION_ADULT;
+    }
+
+    @Override
+    public void setCustomAnimations(MeerkatEntity entity, long instanceId, AnimationState<MeerkatEntity> state) {
+        HeadTracking.apply(this, state, false);
     }
 }

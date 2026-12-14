@@ -5,12 +5,13 @@ import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import org.joml.Vector3fc;
+import org.joml.Vector3f;
 
-public record PerchReport(int animalId, int hostId, int seed, Result result, Vector3fc offset, Vector3fc normal) implements CustomPacketPayload {
-    public static final Type<PerchReport> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ReAnimal.MODID, "perch_report"));
+public record PerchReport(int animalId, int hostId, int seed, Result result, Vector3f offset, Vector3f normal) implements CustomPacketPayload {
+    public static final Type<PerchReport> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "perch_report"));
+
     public static final StreamCodec<ByteBuf, PerchReport> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, PerchReport::animalId,
             ByteBufCodecs.VAR_INT, PerchReport::hostId,

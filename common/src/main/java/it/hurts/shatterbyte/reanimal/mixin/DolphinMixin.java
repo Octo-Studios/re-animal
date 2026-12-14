@@ -3,15 +3,14 @@ package it.hurts.shatterbyte.reanimal.mixin;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallPlay;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.DolphinPlayWithBallGoal;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.AgeableWaterCreature;
-import net.minecraft.world.entity.animal.dolphin.Dolphin;
+import net.minecraft.world.entity.animal.Dolphin;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,11 +19,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Dolphin.class)
-public abstract class DolphinMixin extends AgeableWaterCreature {
+public abstract class DolphinMixin extends WaterAnimal {
     @Unique
     private BallPlay reanimal$ballPlay;
 
-    protected DolphinMixin(EntityType<? extends AgeableWaterCreature> entityType, Level level) {
+    protected DolphinMixin(EntityType<? extends WaterAnimal> entityType, Level level) {
         super(entityType, level);
     }
 
@@ -49,13 +48,13 @@ public abstract class DolphinMixin extends AgeableWaterCreature {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$saveBallPlay(ValueOutput output, CallbackInfo callback) {
+    private void reanimal$saveBallPlay(CompoundTag output, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.save(output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$loadBallPlay(ValueInput input, CallbackInfo callback) {
+    private void reanimal$loadBallPlay(CompoundTag input, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.load(input);
     }

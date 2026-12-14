@@ -1,36 +1,27 @@
 package it.hurts.shatterbyte.reanimal.client.model.glow_stick;
 
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.model.GeoModel;
-import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.GeoModel;
 
 public class GlowStickModel extends GeoModel<GlowStickEntity> {
-    public static final DataTicket<String> ITEM_NAME = DataTicket.create("reanimal_glow_item", String.class);
-
-    private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "glow_stick");
-    private static final Identifier ANIMATION = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "glow_stick");
+    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/glow_stick.geo.json");
+    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/glow_stick.animation.json");
 
     @Override
-    public void addAdditionalStateData(GlowStickEntity entity, Object extraData, GeoRenderState renderState) {
-        renderState.addGeckolibData(ITEM_NAME, BuiltInRegistries.ITEM.getKey(entity.getItem().getItem()).getPath());
-    }
-
-    @Override
-    public Identifier getModelResource(GeoRenderState renderState) {
+    public ResourceLocation getModelResource(GlowStickEntity entity) {
         return MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(GeoRenderState renderState) {
-        return Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/glow_stick/" + renderState.getOrDefaultGeckolibData(ITEM_NAME, "glow_stick") + ".png");
+    public ResourceLocation getTextureResource(GlowStickEntity entity) {
+        return ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/glow_stick/" + BuiltInRegistries.ITEM.getKey(entity.getItem().getItem()).getPath() + ".png");
     }
 
     @Override
-    public Identifier getAnimationResource(GlowStickEntity entity) {
+    public ResourceLocation getAnimationResource(GlowStickEntity entity) {
         return ANIMATION;
     }
 }

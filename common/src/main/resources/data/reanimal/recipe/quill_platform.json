@@ -5,8 +5,12 @@
     "PPP"
   ],
   "key": {
-    "Q": "reanimal:quill",
-    "P": "#minecraft:planks"
+    "Q": {
+      "item": "reanimal:quill"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
   },
   "result": {
     "id": "reanimal:quill_platform",

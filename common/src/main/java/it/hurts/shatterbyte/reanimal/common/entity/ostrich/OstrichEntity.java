@@ -1,19 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ostrich;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -36,9 +30,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 import java.util.function.IntFunction;
@@ -227,7 +228,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
                 stack.consume(1, player);
 
-                level.playSound(null, this, SoundEvents.HORSE_SADDLE.value(), this.getSoundSource(), 1F, 1F);
+                level.playSound(null, this, SoundEvents.HORSE_SADDLE, this.getSoundSource(), 1F, 1F);
 
                 this.gameEvent(GameEvent.EQUIP);
             }
@@ -295,7 +296,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         this.previousNeckRunWeight = this.neckRunWeight;
 
-        if (movement > 0F || this.isLocalInstanceAuthoritative() || this.getInterpolation().hasActiveInterpolation())
+        if (movement > 0F || this.isControlledByLocalInstance() || this.lerpSteps > 0)
             this.neckRunWeight = Math.min(movement * 4F, 1F);
     }
 
@@ -349,7 +350,9 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((Brain<OstrichEntity>) this.getBrain()).tick(serverLevel, this);
 
         OstrichAI.updateActivity(this);
@@ -358,7 +361,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         this.tickKick(serverLevel);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     private void tickKick(ServerLevel level) {
@@ -369,7 +372,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
             var attacker = this.getLastHurtByMob();
 
-            this.kickTarget = level.getEntitiesOfClass(LivingEntity.class, this.getAttackBoundingBox(1D), target ->
+            this.kickTarget = level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(1D, 0D, 1D), target ->
                             (target instanceof Player player ? !player.isCreative() : target == attacker)
                                     && this.canAttack(target) && !this.isAlliedTo(target)
                                     && this.isWithinMeleeAttackRange(target) && this.hasLineOfSight(target))
@@ -396,7 +399,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1F, 0.8F);
 
             if (this.canAttack(this.kickTarget) && this.isWithinMeleeAttackRange(this.kickTarget) && this.hasLineOfSight(this.kickTarget)
-                    && this.doHurtTarget(level, this.kickTarget))
+                    && this.doHurtTarget(this.kickTarget))
                 this.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1F, 0.7F);
         }
 
@@ -408,8 +411,11 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result && !this.isOrderedToSit()) {
             this.getBrain().getMemory(MemoryModuleType.BREED_TARGET).ifPresent(partner -> {
@@ -442,7 +448,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         this.setDeltaMovement(motion.x + look.x * forwardBoost, jumpY, motion.z + look.z * forwardBoost);
 
-        this.needsSync = true;
+        this.hurtMarked = true;
     }
 
     @Override
@@ -480,26 +486,28 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         super.dropCustomDeathLoot(level, source, recentlyHit);
 
         if (this.isSaddled())
-            this.spawnAtLocation(level, Items.SADDLE);
+            this.spawnAtLocation(Items.SADDLE);
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putBoolean("saddled", this.isSaddled());
+
         tag.putBoolean("hasEgg", this.hasEgg);
         tag.putInt("eggTime", this.eggTime);
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
         this.setSitState(this.isOrderedToSit() ? SitState.SITTING : SitState.STANDING);
-        this.setSaddled(tag.getBooleanOr("saddled", false));
-        this.hasEgg = tag.getBooleanOr("hasEgg", false);
-        this.eggTime = tag.getIntOr("eggTime", 0);
+        this.setSaddled(tag.getBoolean("saddled"));
+
+        this.hasEgg = tag.getBoolean("hasEgg");
+        this.eggTime = tag.getInt("eggTime");
     }
 
     @Override
@@ -508,8 +516,13 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    protected Brain<OstrichEntity> makeBrain(Brain.Packed packed) {
-        return OstrichAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<OstrichEntity> brainProvider() {
+        return OstrichAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<OstrichEntity> makeBrain(Dynamic<?> dynamic) {
+        return OstrichAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -544,7 +557,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.OSTRICH.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.OSTRICH.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -585,19 +598,21 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
-        controllers.add(new AnimationController<>("kick", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
+
+        controllers.add(new AnimationController<>(this, "kick", 0, state -> PlayState.STOP)
                 .triggerableAnim("left", KICK_LEFT)
                 .triggerableAnim("right", KICK_RIGHT));
     }
 
-    private PlayState mainPredicate(AnimationTest<OstrichEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<OstrichEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
+
         var baby = entity.isBaby();
         var sitDown = baby ? BABY_SIT_DOWN : SIT_DOWN;
 
-        controller.setTransitionTicks(this.getSitState() == SitState.STANDING ? STAND_TRANSITION_TICKS : 0);
+        controller.transitionLength(this.getSitState() == SitState.STANDING ? STAND_TRANSITION_TICKS : 0);
 
         if (entity.isKicking())
             return PlayState.STOP;
@@ -609,7 +624,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             case STANDING -> {
                 if (entity.isCourting())
                     controller.setAnimation(COURTSHIP);
-                else if (state.isMoving()) {
+                else if (WalkAnimation.isMoving(entity)) {
                     if (entity.isSprinting() || entity.isVehicle())
                         controller.setAnimation(baby ? BABY_RUN : RUN);
                     else
@@ -660,7 +675,6 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.ATTACK_DAMAGE, 8D)

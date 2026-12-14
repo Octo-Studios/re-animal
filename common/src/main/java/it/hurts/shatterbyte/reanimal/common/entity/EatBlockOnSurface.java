@@ -12,13 +12,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.Behavior;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
@@ -137,7 +138,7 @@ public class EatBlockOnSurface<E extends Animal & SurfaceGrazer> extends Behavio
         navigation.stop();
         navigation.stopAtSurfaceTarget();
 
-        entity.getMoveControl().setWait();
+        entity.getMoveControl().operation = MoveControl.Operation.WAIT;
 
         if (this.eatTime % 4 == 0) {
             var state = level.getBlockState(this.target);
@@ -150,10 +151,10 @@ public class EatBlockOnSurface<E extends Animal & SurfaceGrazer> extends Behavio
         }
 
         if (++this.eatTime == this.eatDuration) {
-            if (level.getGameRules().get(GameRules.MOB_GRIEFING))
+            if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))
                 level.destroyBlock(this.target, false, entity);
 
-            entity.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+            entity.playSound(SoundEvents.GENERIC_EAT, 1F, 1F);
 
             entity.gameEvent(GameEvent.EAT);
 

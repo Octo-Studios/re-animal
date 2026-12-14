@@ -1,11 +1,11 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
+import net.minecraft.world.entity.animal.Animal;
+
 public interface EggLayingBird {
     int getEggTime();
 
-    boolean isBaby();
-
     default boolean isEggTimerActive() {
-        return !this.isBaby();
+        return !((Animal) this).isBaby();
     }
 }

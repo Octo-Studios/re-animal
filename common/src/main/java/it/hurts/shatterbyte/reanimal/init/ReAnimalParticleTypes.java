@@ -9,7 +9,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class ReAnimalParticleTypes {
     public static SimpleParticleType PIGEON_SPLAT;
@@ -32,6 +32,6 @@ public class ReAnimalParticleTypes {
     }
 
     private static <T extends ParticleType<?>> T register(String id, T type) {
-        return Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), type);
+        return Registry.register(BuiltInRegistries.PARTICLE_TYPE, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id), type);
     }
 }

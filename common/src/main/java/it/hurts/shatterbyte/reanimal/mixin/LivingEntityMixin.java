@@ -21,12 +21,13 @@ public abstract class LivingEntityMixin {
         original.call(target, level, source);
     }
 
-    @WrapOperation(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"))
-    private void reanimal$reflectQuillDamage(LivingEntity target, ServerLevel level, DamageSource source, float damage, Operation<Void> original) {
+    @WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+    private void reanimal$reflectQuillDamage(LivingEntity target, DamageSource source, float damage, Operation<Void> original) {
         var health = target.getHealth();
 
-        original.call(target, level, source, damage);
+        original.call(target, source, damage);
 
-        QuillMobEffect.onLivingHurt(level, target, source, health - target.getHealth());
+        if (target.level() instanceof ServerLevel level)
+            QuillMobEffect.onLivingHurt(level, target, source, health - target.getHealth());
     }
 }

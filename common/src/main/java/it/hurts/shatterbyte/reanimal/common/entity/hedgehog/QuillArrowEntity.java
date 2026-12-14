@@ -7,7 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -40,7 +40,7 @@ public class QuillArrowEntity extends AbstractArrow {
 
             var hit = result.getLocation();
 
-            level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ReAnimalItems.QUILL_ARROW), hit.x, hit.y, hit.z, 8, 0, 0, 0, 0.04);
+            level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ReAnimalItems.QUILL_ARROW)), hit.x, hit.y, hit.z, 8, 0, 0, 0, 0.04);
 
             this.discard();
         }
@@ -48,7 +48,7 @@ public class QuillArrowEntity extends AbstractArrow {
 
     @Override
     public void tick() {
-        if (!this.isInGround() && !this.isNoGravity()) {
+        if (!this.inGround && !this.isNoGravity()) {
             var motion = this.getDeltaMovement()
                     .scale(0.92D)
                     .add(0D, -0.03D, 0D);

@@ -1,43 +1,35 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.capybara;
 
-import com.geckolib.cache.model.GeoBone;
-import com.geckolib.renderer.base.GeoRenderer;
-import com.geckolib.renderer.layer.builtin.ItemInHandGeoLayer;
-import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.shatterbyte.reanimal.client.renderer.BoneItemLayer;
 import it.hurts.shatterbyte.reanimal.common.entity.capybara.CapybaraEntity;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoRenderer;
 
-import java.util.List;
-
-public class CapybaraBallLayer<R extends EntityRenderState> extends ItemInHandGeoLayer<CapybaraEntity, Void, R> {
-    public CapybaraBallLayer(EntityRendererProvider.Context context, GeoRenderer<CapybaraEntity, Void, R> renderer) {
-        super(context, renderer, "nose_ball", null);
+public class CapybaraBallLayer extends BoneItemLayer<CapybaraEntity> {
+    public CapybaraBallLayer(GeoRenderer<CapybaraEntity> renderer) {
+        super(renderer);
     }
 
     @Override
-    protected List<RenderData> getRelevantBones(CapybaraEntity entity, Void relatedObject, R renderState, float partialTick) {
-        if (entity.isDeadOrDying() || entity.getMainHandItem().isEmpty())
-            return List.of();
-
-        return List.of(RenderData.item("nose_ball", ItemDisplayContext.NONE,
-                RenderUtil.createRenderStateForItem(entity.getMainHandItem(), this.itemModelResolver, ItemDisplayContext.NONE, entity)));
+    protected ItemStack getStackForBone(GeoBone bone, CapybaraEntity entity) {
+        return bone.getName().equals("nose_ball") && !entity.isDeadOrDying() && !entity.getMainHandItem().isEmpty() ? entity.getMainHandItem() : null;
     }
 
     @Override
-    protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState stackState, ItemDisplayContext displayContext, R renderState, SubmitNodeCollector renderTasks, int packedLight) {
-        var scale = renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.15F : 0.35F;
+    protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, CapybaraEntity entity) {
+        return ItemDisplayContext.NONE;
+    }
 
-        poseStack.pushPose();
+    @Override
+    protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack, CapybaraEntity entity, MultiBufferSource bufferSource, float partialTick, int packedLight, int packedOverlay) {
+        var scale = entity.isBaby() ? 0.15F : 0.35F;
+
         poseStack.scale(scale, scale, scale);
 
-        super.submitItemStackRender(poseStack, bone, stackState, displayContext, renderState, renderTasks, packedLight);
-
-        poseStack.popPose();
+        super.renderStackForBone(poseStack, bone, stack, entity, bufferSource, partialTick, packedLight, packedOverlay);
     }
 }

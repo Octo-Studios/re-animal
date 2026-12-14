@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -11,11 +12,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
-import net.minecraft.world.entity.ai.behavior.Swim;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -28,29 +28,54 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 public class VultureAI {
     private static final double MAX_PREY_DISTANCE_SQR = 64D * 64D;
 
     static final Brain.Provider<VultureEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.VULTURE_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity()
             )
     );
 
-    private static ActivityData<VultureEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<VultureEntity> makeBrain(Brain<VultureEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<VultureEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<>(0.8F),
+                        new Swim(0.8F),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -59,8 +84,8 @@ public class VultureAI {
         );
     }
 
-    private static ActivityData<VultureEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<VultureEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 8F, UniformInt.of(30, 60))),
@@ -111,13 +136,17 @@ public class VultureAI {
     static class VultureCircleTask extends Behavior<VultureEntity> {
         private Vec3 center;
         private Vec3 landingTarget;
+
         private double radius;
         private double height;
+
         private double descentHeight;
         private double descentRadius;
+
         private int direction;
         private int circlingTicks;
         private boolean descending;
+
         private long nextStartTime;
 
         VultureCircleTask() {
@@ -159,7 +188,7 @@ public class VultureAI {
 
             height += 12D + entity.getRandom().nextInt(7);
 
-            return height < level.getMaxY();
+            return height < (level.getMaxBuildHeight() - 1);
         }
 
         @Override
@@ -169,7 +198,7 @@ public class VultureAI {
 
             entity.getNavigation().stop();
 
-            entity.getMoveControl().setWait();
+            entity.getMoveControl().operation = MoveControl.Operation.WAIT;
 
             entity.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
 
@@ -211,7 +240,7 @@ public class VultureAI {
             if (!descending && entity.getY() >= height - 2D) {
                 entity.setGliding(true);
 
-                height = Math.min(level.getMaxY() - entity.getBbHeight(), height + 0.005D);
+                height = Math.min((level.getMaxBuildHeight() - 1) - entity.getBbHeight(), height + 0.005D);
 
                 if (--circlingTicks <= 0)
                     beginDescent(entity, landingTarget);
@@ -224,11 +253,13 @@ public class VultureAI {
 
             var angle = Math.atan2(entity.getZ() - center.z, entity.getX() - center.x) + direction * 0.25D;
             var target = new Vec3(center.x + Math.cos(angle) * radius, height, center.z + Math.sin(angle) * radius);
+
             var offset = target.subtract(entity.position());
             var speed = Math.min(entity.getAttributeValue(Attributes.FLYING_SPEED), offset.length());
             var motion = entity.getDeltaMovement().lerp(offset.normalize().scale(speed), 0.1D);
 
             entity.setDeltaMovement(motion);
+
             entity.setYRot((float) (Mth.atan2(motion.z, motion.x) * Mth.RAD_TO_DEG) - 90F);
             entity.yBodyRot = entity.getYRot();
         }
@@ -237,6 +268,7 @@ public class VultureAI {
             descending = true;
             center = target;
             height = entity.getY();
+
             descentHeight = height;
             descentRadius = Math.hypot(entity.getX() - center.x, entity.getZ() - center.z);
 
@@ -365,7 +397,7 @@ public class VultureAI {
             entity.getNavigation().moveTo(target, 1.4D);
 
             if (entity.distanceToSqr(target) <= 4D && gameTime % 20L == 0L && entity.hasLineOfSight(target))
-                entity.doHurtTarget(level, target);
+                entity.doHurtTarget(target);
         }
 
         @Override

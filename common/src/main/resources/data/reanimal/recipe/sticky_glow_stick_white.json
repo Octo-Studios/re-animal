@@ -6,8 +6,12 @@
     "SSS"
   ],
   "key": {
-    "S": "reanimal:glow_stick_white",
-    "J": "minecraft:slime_ball"
+    "S": {
+      "item": "reanimal:glow_stick_white"
+    },
+    "J": {
+      "item": "minecraft:slime_ball"
+    }
   },
   "result": {
     "id": "reanimal:sticky_glow_stick_white",

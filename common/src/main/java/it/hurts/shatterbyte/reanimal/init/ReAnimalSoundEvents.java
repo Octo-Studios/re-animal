@@ -3,7 +3,7 @@ package it.hurts.shatterbyte.reanimal.init;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 
 public class ReAnimalSoundEvents {
@@ -216,7 +216,7 @@ public class ReAnimalSoundEvents {
     }
 
     private static SoundEvent register(String name) {
-        var soundId = Identifier.fromNamespaceAndPath(ReAnimal.MODID, name);
+        var soundId = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, name);
         var sound = SoundEvent.createVariableRangeEvent(soundId);
 
         Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, sound);

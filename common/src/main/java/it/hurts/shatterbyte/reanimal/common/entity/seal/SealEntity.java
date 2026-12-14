@@ -1,17 +1,8 @@
 package it.hurts.shatterbyte.reanimal.common.entity.seal;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.keyframehandler.AutoPlayingSoundKeyframeHandler;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallPlay;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -20,6 +11,7 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,7 +26,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -44,21 +35,29 @@ import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.polarbear.PolarBear;
+import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.keyframe.event.builtin.AutoPlayingSoundKeyframeHandler;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
 
 public class SealEntity extends TamableAnimal implements GeoEntity {
-    public static final DataTicket<Boolean> SLAP_PARTICLE = DataTicket.create("reanimal_seal_slap_particle", Boolean.class);
+    private boolean slapParticle;
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.seal.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.seal.walk");
@@ -68,6 +67,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     private static final RawAnimation LAY = RawAnimation.begin().thenLoop("animation.seal.lay");
     private static final RawAnimation LAY_SLAP = RawAnimation.begin().thenLoop("animation.seal.lay_slap");
     private static final RawAnimation GETTING_UP = RawAnimation.begin().then("animation.seal.getting_up", LoopType.PLAY_ONCE);
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.seal_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.seal_baby.walk");
     private static final RawAnimation BABY_SWIM = RawAnimation.begin().thenLoop("animation.seal_baby.swim");
@@ -105,8 +105,10 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     private float swimPitch;
     private float previousSwimPitch;
+
     private float swimRoll;
     private float previousSwimRoll;
+
     private int swimRollType;
     private int swimRollTime;
     private int swimRollCooldown;
@@ -175,7 +177,9 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         this.ballPlay.tick();
 
         this.shoreStroll.rememberWater(this);
@@ -191,7 +195,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
         this.getBrain().tick(serverLevel, this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     public BallPlay getBallPlay() {
@@ -296,8 +300,13 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected Brain<SealEntity> makeBrain(Brain.Packed packed) {
-        return SealAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<SealEntity> brainProvider() {
+        return SealAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<SealEntity> makeBrain(Dynamic<?> dynamic) {
+        return SealAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -438,7 +447,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.SEAL.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.SEAL.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -447,8 +456,11 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
@@ -509,24 +521,21 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate)
+        controllers.add(new AnimationController<>(this, "main", this::mainPredicate)
                 .setSoundKeyframeHandler(new AutoPlayingSoundKeyframeHandler<>())
-                .setParticleKeyframeHandler(event -> event.renderState().addGeckolibData(SLAP_PARTICLE, true)));
+                .setParticleKeyframeHandler(event -> this.slapParticle = true));
     }
 
-    private PlayState mainPredicate(AnimationTest<SealEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<SealEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
+
         var baby = entity.isBaby();
         var idle = baby ? BABY_IDLE : IDLE;
 
-        if (this.isRidingAdult()) {
+        if (this.isRidingAdult())
             controller.setAnimation(idle);
-
-            return PlayState.CONTINUE;
-        }
-
-        switch (this.getLayState()) {
+        else switch (this.getLayState()) {
             case LAYING_DOWN -> controller.setAnimation(baby ? BABY_LAYING : LAYING);
             case LAYING -> {
                 if (entity.level().getNearestPlayer(this, 3) != null)
@@ -536,17 +545,21 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
             }
             case GETTING_UP -> controller.setAnimation(baby ? BABY_GETTING_UP : GETTING_UP);
             case STANDING -> {
+                var moving = WalkAnimation.isMoving(entity);
+
                 if (this.isInWater())
-                    controller.setAnimation(state.isMoving() ? (baby ? BABY_SWIM : SWIM) : (baby ? BABY_SWIM_IDLE : SWIM_IDLE));
+                    controller.setAnimation(moving ? (baby ? BABY_SWIM : SWIM) : (baby ? BABY_SWIM_IDLE : SWIM_IDLE));
                 else
-                    controller.setAnimation(state.isMoving() ? (baby ? BABY_WALK : WALK) : idle);
+                    controller.setAnimation(moving ? (baby ? BABY_WALK : WALK) : idle);
             }
         }
+
+        controller.transitionLength(controller.getAnimationState() == AnimationController.State.TRANSITIONING ? 5 : 0);
 
         return PlayState.CONTINUE;
     }
 
-    public static boolean checkSealSpawnRules(EntityType<SealEntity> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+    public static boolean checkSealSpawnRules(EntityType<SealEntity> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         var below = pos.below();
 
         return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP) && level.getFluidState(pos).isEmpty();
@@ -554,7 +567,6 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
@@ -571,7 +583,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("LayState", this.entityData.get(LAY_STATE));
@@ -582,14 +594,14 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setLayState(LayState.byId(tag.getIntOr("LayState", 0)));
+        this.setLayState(LayState.byId(tag.getInt("LayState")));
 
-        this.layTime = tag.getIntOr("LayTime", 0);
+        this.layTime = tag.getInt("LayTime");
 
-        this.layCooldown = tag.getIntOr("LayCooldown", 0);
+        this.layCooldown = tag.getInt("LayCooldown");
 
         this.ballPlay.load(tag);
     }
@@ -627,8 +639,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
             this.startGettingUp();
@@ -686,5 +698,13 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         public static LayState byId(int id) {
             return BY_ID.apply(id);
         }
+    }
+
+    public boolean consumeSlapParticle() {
+        var slap = this.slapParticle;
+
+        this.slapParticle = false;
+
+        return slap;
     }
 }

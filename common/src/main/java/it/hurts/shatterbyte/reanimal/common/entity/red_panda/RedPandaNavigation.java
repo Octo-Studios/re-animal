@@ -9,8 +9,12 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Set;
 
 public class RedPandaNavigation extends SurfaceNavigation<RedPandaEntity> {
     private static final int TREE_PATH_RANGE = 16;
@@ -23,8 +27,16 @@ public class RedPandaNavigation extends SurfaceNavigation<RedPandaEntity> {
     public RedPandaNavigation(RedPandaEntity panda, Level level) {
         super(panda, level, (state, side) -> side == Direction.DOWN
                 || side != Direction.UP && !state.is(BlockTags.LEAVES) && state.is(ReAnimalTags.Blocks.RED_PANDA_CLIMBABLE), 0.4D);
+    }
 
-        this.setRequiredPathLength(TREE_PATH_RANGE);
+    @Override
+    protected PathFinder createPathFinder(int maxVisitedNodes) {
+        return super.createPathFinder(Math.max(maxVisitedNodes, TREE_PATH_RANGE * 16));
+    }
+
+    @Override
+    protected Path createPath(Set<BlockPos> targets, int radiusOffset, boolean above, int reachRange, float maxPathLength) {
+        return super.createPath(targets, radiusOffset, above, reachRange, Math.max(TREE_PATH_RANGE, maxPathLength));
     }
 
     @Override

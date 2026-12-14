@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -30,15 +29,17 @@ public final class ObservedPerch {
 
     private final float animalWidth;
 
-    private EntityRenderer<?, ?> bodyRenderer;
+    private EntityRenderer<?> bodyRenderer;
     private int bodyVariant;
     private List<PerchVolume> bodyVolumes;
     private PerchFootprint footprint;
 
     private Site site;
     private PerchReport.Result lastReport;
+
     private Vector3f position;
     private Vector3f normal;
+
     private Vector3f reportedPosition;
     private Vector3f reportedNormal;
 
@@ -54,10 +55,10 @@ public final class ObservedPerch {
     }
 
     private void updateBody(PerchingAnimalEntity animal, int variant) {
-        var seatedAnimal = (PerchingAnimalEntity) animal.getType().create(animal.level(), EntitySpawnReason.LOAD);
+        var seatedAnimal = (PerchingAnimalEntity) animal.getType().create(animal.level());
 
         seatedAnimal.setId(-1);
-        seatedAnimal.snapTo(animal.position(), 0F, 0F);
+        seatedAnimal.moveTo(animal.position(), 0F, 0F);
         seatedAnimal.setOnGround(true);
 
         if (seatedAnimal instanceof VariantAnimal variantAnimal)
@@ -229,6 +230,7 @@ public final class ObservedPerch {
         var random = RandomSource.create(this.seed);
         var bestRank = Long.MIN_VALUE;
         var bestDistance = Double.POSITIVE_INFINITY;
+
         var rotation = host.yBodyRot * Mth.DEG_TO_RAD;
         var contact = animal.getPerchContact(host).subtract(host.position()).toVector3f().rotateY(rotation);
         var approach = animal.getBoundingBox().getCenter().subtract(host.position()).toVector3f();

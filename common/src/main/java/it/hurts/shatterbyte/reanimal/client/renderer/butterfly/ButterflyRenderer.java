@@ -3,12 +3,10 @@ package it.hurts.shatterbyte.reanimal.client.renderer.butterfly;
 import it.hurts.shatterbyte.reanimal.client.model.butterfly.ButterflyModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.InsectRenderer;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class ButterflyRenderer extends InsectRenderer<ButterflyEntity> {
     public ButterflyRenderer(EntityRendererProvider.Context renderManager) {
@@ -16,12 +14,12 @@ public class ButterflyRenderer extends InsectRenderer<ButterflyEntity> {
     }
 
     @Override
-    protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.125F : 0.25F;
+    protected float getShadowRadius(ButterflyEntity entity) {
+        return entity.isBaby() ? 0.125F : 0.25F;
     }
 
     @Override
-    public RenderType getRenderType(EntityRenderState renderState, Identifier texture) {
-        return RenderTypes.entityCutout(texture);
+    public RenderType getRenderType(ButterflyEntity entity, ResourceLocation texture, MultiBufferSource bufferSource, float partialTick) {
+        return RenderType.entityCutoutNoCull(texture);
     }
 }

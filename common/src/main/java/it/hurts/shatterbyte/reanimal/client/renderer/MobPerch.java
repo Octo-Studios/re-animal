@@ -1,9 +1,7 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
-import com.geckolib.constant.dataticket.DataTicket;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,18 +12,17 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class MobPerch {
-    public static final DataTicket<Matrix4f> TRANSFORM = DataTicket.create("reanimal_mob_perch", Matrix4f.class);
 
     private static final Map<Entity, Attachment> ATTACHMENTS = new WeakHashMap<>();
 
     private MobPerch() {
     }
 
-    public static Matrix4f extract(LivingEntity animal, EntityRenderState animalState, float partialTick) {
+    public static Matrix4f extract(LivingEntity animal, float partialTick) {
         if (animal instanceof PerchingAnimalEntity perched) {
             var host = perched.getPerchHost();
 
-            return host == null ? null : relativeToAnimal(ObservedPerch.render(perched, host, partialTick), host, animalState, partialTick);
+            return host == null ? null : relativeToAnimal(ObservedPerch.render(perched, host, partialTick), host, animal, partialTick);
         }
 
         if (!(animal.getVehicle() instanceof LivingEntity host)) {
@@ -34,10 +31,10 @@ public final class MobPerch {
             return null;
         }
 
-        return extractAttachment(animal, host, animalState, partialTick, null);
+        return extractAttachment(animal, host, partialTick, null);
     }
 
-    public static Matrix4f extract(GlowStickEntity stick, EntityRenderState stickState, float partialTick) {
+    public static Matrix4f extract(GlowStickEntity stick, float partialTick) {
         var host = stick.getAttachedEntity();
 
         if (host == null) {
@@ -48,10 +45,10 @@ public final class MobPerch {
 
         var attachmentPoint = stick.getPosition(partialTick).subtract(host.getPosition(partialTick));
 
-        return extractAttachment(stick, host, stickState, partialTick, attachmentPoint.toVector3f());
+        return extractAttachment(stick, host, partialTick, attachmentPoint.toVector3f());
     }
 
-    private static Matrix4f extractAttachment(Entity animal, LivingEntity host, EntityRenderState animalState, float partialTick, Vector3f attachmentPoint) {
+    private static Matrix4f extractAttachment(Entity animal, LivingEntity host, float partialTick, Vector3f attachmentPoint) {
         var attachment = ATTACHMENTS.get(animal);
 
         if (attachment == null || attachment.hostId != host.getId()) {
@@ -75,6 +72,7 @@ public final class MobPerch {
                     var anchor = new Vector3f(face.center());
                     var center = box.pose().transformPosition(anchor, new Vector3f());
                     var offsetFromCenter = new Vector3f(target).sub(center);
+
                     float score;
 
                     if (attachmentPoint == null) {
@@ -116,7 +114,7 @@ public final class MobPerch {
             var face = attachmentPoint == null ? box.top() : box.face(attachment.face);
 
             if (face != null)
-                return relativeToAnimal(box.placement(face, attachmentPoint == null ? face.center() : attachment.anchor, 0F), host, animalState, partialTick);
+                return relativeToAnimal(box.placement(face, attachmentPoint == null ? face.center() : attachment.anchor, 0F), host, animal, partialTick);
         }
 
         ATTACHMENTS.remove(animal);
@@ -124,14 +122,14 @@ public final class MobPerch {
         return null;
     }
 
-    private static Matrix4f relativeToAnimal(Matrix4f pose, LivingEntity host, EntityRenderState animalState, float partialTick) {
+    private static Matrix4f relativeToAnimal(Matrix4f pose, LivingEntity host, Entity animalState, float partialTick) {
         if (pose == null)
             return null;
 
         return new Matrix4f().translation(
-                (float) (Mth.lerp(partialTick, host.xOld, host.getX()) - animalState.x),
-                (float) (Mth.lerp(partialTick, host.yOld, host.getY()) - animalState.y),
-                (float) (Mth.lerp(partialTick, host.zOld, host.getZ()) - animalState.z)).mul(pose);
+                (float) (Mth.lerp(partialTick, host.xOld, host.getX()) - Mth.lerp(partialTick, animalState.xOld, animalState.getX())),
+                (float) (Mth.lerp(partialTick, host.yOld, host.getY()) - Mth.lerp(partialTick, animalState.yOld, animalState.getY())),
+                (float) (Mth.lerp(partialTick, host.zOld, host.getZ()) - Mth.lerp(partialTick, animalState.zOld, animalState.getZ()))).mul(pose);
     }
 
     private record Attachment(int hostId, String bone, Object cube, int face, Vector3f anchor) {

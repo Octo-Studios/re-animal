@@ -1,27 +1,26 @@
 package it.hurts.shatterbyte.reanimal.client.model.ostrich;
 
-import com.geckolib.model.GeoModel;
-import com.geckolib.renderer.base.GeoRenderState;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.ostrich.OstrichEntity;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.GeoModel;
 
 public class OstrichSaddleModel extends GeoModel<OstrichEntity> {
-    private static final Identifier MODEL = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ostrich_saddle");
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/ostrich_saddle.png");
+    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/ostrich_saddle.geo.json");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/ostrich_saddle.png");
 
     @Override
-    public Identifier getModelResource(GeoRenderState renderState) {
+    public ResourceLocation getModelResource(OstrichEntity entity) {
         return MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(GeoRenderState renderState) {
+    public ResourceLocation getTextureResource(OstrichEntity entity) {
         return TEXTURE;
     }
 
     @Override
-    public Identifier getAnimationResource(OstrichEntity animatable) {
+    public ResourceLocation getAnimationResource(OstrichEntity animatable) {
         return null;
     }
 }

@@ -12,23 +12,17 @@ import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategor
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
 
 public class BallCraftingExtension implements ICraftingCategoryExtension<BallRecipe> {
-    @Override
-    public List<SlotDisplay> getIngredients(RecipeHolder<BallRecipe> recipe) {
-        return recipe.value().getIngredients().stream().map(Ingredient::optionalIngredientToDisplay).toList();
-    }
-
     @Override
     public int getWidth(RecipeHolder<BallRecipe> recipe) {
         return 3;
@@ -42,16 +36,14 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
     @Override
     public void setRecipe(RecipeHolder<BallRecipe> recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
         var inputs = recipe.value().getIngredients().stream()
-                .map(slot -> slot.stream().flatMap(Ingredient::items).map(ItemStack::new).toList())
+                .map(slot -> Arrays.asList(slot.getItems()))
                 .toList();
 
         var focusedColors = focuses.getItemStackFocuses(RecipeIngredientRole.OUTPUT)
                 .map(focus -> focus.getTypedValue().getIngredient())
                 .filter(stack -> stack.is(ReAnimalItems.BALL))
-                .map(stack -> stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings())
-                .filter(names -> !names.equals(BallItem.DEFAULT_MODEL_DATA.strings()))
-                .map(names -> names.stream().map(name -> DyeColor.byName(name, null)).toList())
-                .filter(colors -> colors.size() == 4 && colors.stream().allMatch(Objects::nonNull))
+                .filter(stack -> !stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA).equals(BallItem.DEFAULT_MODEL_DATA))
+                .map(stack -> IntStream.range(0, 4).mapToObj(panel -> BallItem.getColor(stack, panel)).toList())
                 .findFirst();
 
         craftingGridHelper.createAndSetInputs(builder, focusedColors.map(colors -> inputsForColors(inputs, colors)).orElse(inputs), 3, 3);
@@ -64,7 +56,8 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
         for (var panel = 0; panel < colors.size(); panel++) {
             var slot = BallRecipe.DYE_SLOTS.get(panel);
             var color = colors.get(panel);
-            var dyes = inputs.get(slot).stream().filter(stack -> stack.get(DataComponents.DYE) == color).toList();
+
+            var dyes = inputs.get(slot).stream().filter(stack -> BallRecipe.getDye(stack) == color).toList();
 
             if (dyes.isEmpty())
                 return inputs;
@@ -79,28 +72,30 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
     public void onDisplayedIngredientsUpdate(RecipeHolder<BallRecipe> recipe, List<IRecipeSlotDrawable> slots, IFocusGroup focuses) {
         var random = ThreadLocalRandom.current();
         var monochrome = random.nextBoolean();
+
         var preferredColor = focuses.getItemStackFocuses(RecipeIngredientRole.INPUT)
-                .map(focus -> focus.getTypedValue().getIngredient().get(DataComponents.DYE))
+                .map(focus -> BallRecipe.getDye(focus.getTypedValue().getIngredient()))
                 .filter(Objects::nonNull)
                 .findFirst();
 
         var colors = new ArrayList<DyeColor>();
 
         for (var slot : BallRecipe.DYE_SLOTS) {
-            var dyes = slots.get(slot).getItemStacks().filter(stack -> stack.has(DataComponents.DYE)).toList();
+            var dyes = slots.get(slot).getItemStacks().filter(stack -> BallRecipe.getDye(stack) != null).toList();
 
             if (dyes.isEmpty())
                 return;
 
-            var dye = preferredColor.flatMap(color -> dyes.stream().filter(stack -> stack.get(DataComponents.DYE) == color).findFirst())
+            var dye = preferredColor.flatMap(color -> dyes.stream().filter(stack -> BallRecipe.getDye(stack) == color).findFirst())
                     .orElseGet(() -> dyes.get(random.nextInt(dyes.size())));
 
-            colors.add(dye.get(DataComponents.DYE));
+            colors.add(BallRecipe.getDye(dye));
+
             preferredColor = monochrome ? Optional.of(colors.getFirst()) : Optional.empty();
 
-            slots.get(slot).createDisplayOverrides().add(dye);
+            slots.get(slot).createDisplayOverrides().addItemStack(dye);
         }
 
-        slots.getLast().createDisplayOverrides().add(BallRecipe.createBall(colors));
+        slots.getLast().createDisplayOverrides().addItemStack(BallRecipe.createBall(colors));
     }
 }

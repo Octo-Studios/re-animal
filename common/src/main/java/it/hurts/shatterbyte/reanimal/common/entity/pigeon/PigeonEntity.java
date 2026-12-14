@@ -1,22 +1,17 @@
 package it.hurts.shatterbyte.reanimal.common.entity.pigeon;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -50,14 +44,21 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, VariantAnimal, EggLayingBird {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.pigeon.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.pigeon.walk");
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.pigeon.fly");
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.pigeon_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.pigeon_baby.walk");
     private static final RawAnimation BABY_PECK = RawAnimation.begin().thenLoop("animation.pigeon_baby.peck");
@@ -161,7 +162,9 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         if (this.wasInWater != this.isInWater()) {
             this.wasInWater = this.isInWater();
             this.updateMoveControl();
@@ -175,7 +178,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
             this.getBrain().tick(serverLevel, this);
         }
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
@@ -197,7 +200,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
         if (!this.level().isClientSide() && !this.onGround() && !this.isPerched() && !this.isInWater() && --this.droppingTicks <= 0) {
             this.droppingTicks = DROPPING_INTERVAL_MIN + this.random.nextInt(DROPPING_INTERVAL_MAX - DROPPING_INTERVAL_MIN);
 
-            var dropping = ReAnimalEntities.PIGEON_DROPPING.create(this.level(), EntitySpawnReason.TRIGGERED);
+            var dropping = ReAnimalEntities.PIGEON_DROPPING.create(this.level());
 
             if (dropping == null)
                 return;
@@ -238,7 +241,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("eggTime", this.eggTime);
@@ -246,12 +249,12 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.eggTime = tag.getIntOr("eggTime", this.random.nextInt(6000) + 6000);
+        this.eggTime = tag.contains("eggTime") ? tag.getInt("eggTime") : this.random.nextInt(6000) + 6000;
 
-        this.setVariant(tag.getIntOr("variant", this.getVariant()));
+        this.setVariant(tag.contains("variant") ? tag.getInt("variant") : this.getVariant());
 
         this.updateMoveControl();
     }
@@ -342,7 +345,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    public boolean causeFallDamage(double distance, float damageMultiplier, DamageSource damageSource) {
+    public boolean causeFallDamage(float distance, float damageMultiplier, DamageSource damageSource) {
         return false;
     }
 
@@ -352,8 +355,13 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    protected Brain<PigeonEntity> makeBrain(Brain.Packed packed) {
-        return PigeonAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<PigeonEntity> brainProvider() {
+        return PigeonAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<PigeonEntity> makeBrain(Dynamic<?> dynamic) {
+        return PigeonAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -387,7 +395,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.PIGEON.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.PIGEON.create(level);
 
         if (baby != null) {
             baby.setBaby(true);
@@ -404,7 +412,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
     public boolean isScaredBy(LivingEntity entity) {
@@ -420,16 +428,17 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
             return false;
     }
 
-    private PlayState mainPredicate(AnimationTest<PigeonEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<PigeonEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
+
         var baby = entity.isBaby();
 
         if (entity.isPerched())
             controller.setAnimation(baby ? BABY_IDLE : IDLE);
         else if (!entity.onGround() && !baby)
             controller.setAnimation(FLY);
-        else if (entity.onGround() && state.isMoving())
+        else if (entity.onGround() && WalkAnimation.isMoving(entity))
             controller.setAnimation(baby ? BABY_WALK : WALK);
         else if (entity.isPecking())
             controller.setAnimation(baby ? BABY_PECK : PECK);
@@ -441,7 +450,6 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FLYING_SPEED, 0.5D)
@@ -465,7 +473,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
         this.playSound(SoundEvents.CHICKEN_EGG, 1F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1F);
 
-        this.spawnAtLocation((ServerLevel) this.level(), ReAnimalItems.PIGEON_EGG);
+        this.spawnAtLocation(ReAnimalItems.PIGEON_EGG);
 
         this.gameEvent(GameEvent.ENTITY_PLACE, this);
 

@@ -1,61 +1,62 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.ostrich;
 
-import com.geckolib.cache.model.GeoBone;
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.base.GeoRenderer;
-import com.geckolib.renderer.base.PerBoneRender;
-import com.geckolib.renderer.base.RenderPassInfo;
-import com.geckolib.renderer.layer.GeoRenderLayer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.hurts.shatterbyte.reanimal.client.model.ostrich.OstrichSaddleModel;
 import it.hurts.shatterbyte.reanimal.common.entity.ostrich.OstrichEntity;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.util.RenderUtil;
 
-import java.util.function.BiConsumer;
-
-public class OstrichSaddleLayer<R extends EntityRenderState> extends GeoRenderLayer<OstrichEntity, Void, R> {
-    private static final DataTicket<Boolean> SADDLED = DataTicket.create("reanimal_ostrich_saddled", Boolean.class);
-
+public class OstrichSaddleLayer extends GeoRenderLayer<OstrichEntity> {
     private final OstrichSaddleModel saddleModel = new OstrichSaddleModel();
 
-    public OstrichSaddleLayer(GeoRenderer<OstrichEntity, Void, R> renderer) {
+    private Matrix4f saddlePose;
+
+    public OstrichSaddleLayer(GeoRenderer<OstrichEntity> renderer) {
         super(renderer);
     }
 
     @Override
-    public void addRenderData(OstrichEntity animatable, Void relatedObject, R renderState, float partialTick) {
-        renderState.addGeckolibData(SADDLED, animatable.isSaddled());
+    public void renderForBone(PoseStack poseStack, OstrichEntity entity, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+        if (!entity.isSaddled() || !bone.getName().equals("saddle"))
+            return;
+
+        poseStack.pushPose();
+
+        RenderUtil.translateToPivotPoint(poseStack, bone);
+        poseStack.translate(0F, -0.5F, 0F);
+
+        this.saddlePose = new Matrix4f(poseStack.last().pose());
+
+        poseStack.popPose();
     }
 
     @Override
-    public void addPerBoneRender(RenderPassInfo<R> renderPassInfo, BiConsumer<GeoBone, PerBoneRender<R>> consumer) {
-        if (!renderPassInfo.getOrDefaultGeckolibData(SADDLED, false))
+    public void render(PoseStack poseStack, OstrichEntity entity, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+        if (this.saddlePose == null)
             return;
 
-        renderPassInfo.model().getBone("saddle").ifPresent(bone -> consumer.accept(bone, this::submitSaddle));
-    }
-
-    private void submitSaddle(RenderPassInfo<R> renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
-        var renderState = renderPassInfo.renderState();
-        var bakedModel = this.saddleModel.getBakedModel(this.saddleModel.getModelResource(renderState));
-        var renderType = RenderTypes.entityCutout(this.saddleModel.getTextureResource(renderState));
-        var poseStack = renderPassInfo.poseStack();
-        var packedLight = renderPassInfo.packedLight();
-        var packedOverlay = renderPassInfo.packedOverlay();
-        var renderColor = renderPassInfo.renderColor();
-
         poseStack.pushPose();
-        poseStack.translate(0F, -0.5F, 0F);
 
-        renderTasks.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
-            poseStack.pushPose();
-            poseStack.last().set(pose);
+        poseStack.setIdentity();
+        poseStack.mulPose(this.saddlePose);
 
-            bakedModel.render(renderPassInfo, vertexConsumer, packedLight, packedOverlay, renderColor);
+        this.saddlePose = null;
 
-            poseStack.popPose();
-        });
+        var model = this.saddleModel.getBakedModel(this.saddleModel.getModelResource(entity, this.renderer));
+
+        var type = RenderType.entityCutoutNoCull(this.saddleModel.getTextureResource(entity, this.renderer));
+        var vertices = bufferSource.getBuffer(type);
+        var color = this.renderer.getRenderColor(entity, partialTick, packedLight).getColor();
+
+        for (var root : model.topLevelBones())
+            this.renderer.renderRecursively(poseStack, entity, root, type, bufferSource, vertices, true, partialTick, packedLight, packedOverlay, color);
 
         poseStack.popPose();
     }

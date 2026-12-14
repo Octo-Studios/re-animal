@@ -1,22 +1,16 @@
 package it.hurts.shatterbyte.reanimal.common.entity.glow_stick;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
 import it.hurts.shatterbyte.reanimal.common.block.GlowLightBlock;
 import it.hurts.shatterbyte.reanimal.common.blockentity.GlowLightBlockEntity;
 import it.hurts.shatterbyte.reanimal.common.item.GlowStickItem;
 import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
-import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,20 +20,26 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import org.jspecify.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.UUID;
 
 public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.glow_stick.idle");
@@ -57,10 +57,12 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     private static final EntityDataAccessor<Float> RENDER_YAW = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> RENDER_TUMBLE = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.FLOAT);
+
     private static final EntityDataAccessor<Boolean> SETTLED = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> STUCK_FACE = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.INT);
+
     private static final EntityDataAccessor<Integer> ATTACHED_ENTITY = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Vector3fc> ATTACHED_OFFSET = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> ATTACHED_OFFSET = SynchedEntityData.defineId(GlowStickEntity.class, EntityDataSerializers.VECTOR3);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -70,13 +72,14 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private float renderTumbleO;
     private float renderHeight = 0.07F;
     private float renderHeightO = 0.07F;
+
     private float tumbleSpeed;
     private int restTicks;
 
     private int lifetimeTicks;
     private boolean stuckRendered;
 
-    private EntityReference<LivingEntity> attachedTo;
+    private UUID attachedTo;
     private int attachedTicks;
     private int attachmentCooldown;
 
@@ -90,8 +93,10 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         builder.define(RENDER_YAW, 0F);
         builder.define(RENDER_TUMBLE, 90F);
+
         builder.define(SETTLED, false);
         builder.define(STUCK_FACE, -1);
+
         builder.define(ATTACHED_ENTITY, -1);
         builder.define(ATTACHED_OFFSET, new Vector3f());
     }
@@ -112,8 +117,8 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             return;
         }
 
-        if (this.level() instanceof ServerLevel level)
-            result.getEntity().hurtServer(level, this.damageSources().thrown(this, this.getOwner()), 0F);
+        if (this.level() instanceof ServerLevel)
+            result.getEntity().hurt(this.damageSources().thrown(this, this.getOwner()), 0F);
     }
 
     @Override
@@ -131,7 +136,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         var motion = this.getDeltaMovement();
         var hitPos = result.getLocation();
-        var normal = Vec3.atLowerCornerOf(result.getDirection().getUnitVec3i());
+        var normal = Vec3.atLowerCornerOf(result.getDirection().getNormal());
 
         this.spawnImpactParticle(hitPos, normal, motion);
 
@@ -153,7 +158,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             if (hitLocation.distanceToSqr(pos) < 1.0E-10D)
                 break;
 
-            var hitNormal = hit.getDirection().getUnitVec3();
+            var hitNormal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
 
             this.spawnImpactParticle(hitLocation, hitNormal, bounce);
 
@@ -201,7 +206,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     public LivingEntity getAttachedEntity() {
         if (!this.level().isClientSide())
-            return EntityReference.getLivingEntity(this.attachedTo, this.level());
+            return ((ServerLevel) this.level()).getEntity(this.attachedTo) instanceof LivingEntity living ? living : null;
 
         return this.level().getEntity(this.getEntityData().get(ATTACHED_ENTITY)) instanceof LivingEntity host ? host : null;
     }
@@ -213,7 +218,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     private void stickTo(LivingEntity host, Vec3 hitPosition) {
         var offset = hitPosition.subtract(host.position()).yRot(host.yBodyRot * Mth.DEG_TO_RAD);
 
-        this.attachedTo = EntityReference.of(host);
+        this.attachedTo = host.getUUID();
         this.attachedTicks = ATTACH_DURATION.sample(this.random);
 
         this.getEntityData().set(ATTACHED_ENTITY, host.getId());
@@ -268,7 +273,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     private void stickTo(BlockHitResult result) {
         var face = result.getDirection();
-        var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
+        var normal = Vec3.atLowerCornerOf(face.getNormal());
         var hitPos = result.getLocation();
         var y = face == Direction.DOWN ? hitPos.y - this.getBbHeight() - 0.01D : hitPos.y + normal.y * 0.01D;
 
@@ -289,7 +294,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
         if (face == null)
             return super.getLightProbePosition(partialTickTime);
 
-        var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
+        var normal = Vec3.atLowerCornerOf(face.getNormal());
         var base = face == Direction.DOWN ? this.position().add(0D, this.getBbHeight(), 0D) : this.position();
 
         return base.add(normal.scale(STUCK_RENDER_HEIGHT));
@@ -297,7 +302,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     private boolean isSupported(Direction face) {
         var pos = face == Direction.DOWN ? this.position().add(0D, this.getBbHeight(), 0D) : this.position();
-        var normal = Vec3.atLowerCornerOf(face.getUnitVec3i());
+        var normal = Vec3.atLowerCornerOf(face.getNormal());
         var box = new AABB(pos.x - 0.03D, pos.y - 0.03D, pos.z - 0.03D, pos.x + 0.03D, pos.y + 0.03D, pos.z + 0.03D).expandTowards(-normal.x * 0.05D, -normal.y * 0.05D, -normal.z * 0.05D);
 
         return !this.level().noBlockCollision(this, box);
@@ -458,29 +463,34 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putFloat("renderYaw", this.renderYaw);
         tag.putFloat("renderTumble", this.renderTumble);
+
         tag.putInt("lifetimeTicks", this.lifetimeTicks);
         tag.putBoolean("settled", this.getEntityData().get(SETTLED));
         tag.putInt("stuckFace", this.getEntityData().get(STUCK_FACE));
-        EntityReference.store(this.attachedTo, tag, "attachedTo");
+
+        if (this.attachedTo != null)
+            tag.putUUID("attachedTo", this.attachedTo);
+
         tag.putInt("attachedTicks", this.attachedTicks);
 
         var offset = this.getEntityData().get(ATTACHED_OFFSET);
 
-        tag.store("attachedOffset", Vec3.CODEC, new Vec3(offset.x(), offset.y(), offset.z()));
+        tag.put("attachedOffset", Vec3.CODEC.encodeStart(NbtOps.INSTANCE, new Vec3(offset.x(), offset.y(), offset.z())).getOrThrow());
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.renderYaw = tag.getFloatOr("renderYaw", 0F);
-        this.renderTumble = tag.getFloatOr("renderTumble", 90F);
-        this.lifetimeTicks = tag.getIntOr("lifetimeTicks", 0);
+        this.renderYaw = tag.getFloat("renderYaw");
+        this.renderTumble = tag.contains("renderTumble") ? tag.getFloat("renderTumble") : 90F;
+
+        this.lifetimeTicks = tag.getInt("lifetimeTicks");
 
         this.renderYawO = this.renderYaw;
         this.renderTumbleO = this.renderTumble;
@@ -489,13 +499,14 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         this.getEntityData().set(RENDER_YAW, this.renderYaw);
         this.getEntityData().set(RENDER_TUMBLE, flat);
-        this.getEntityData().set(SETTLED, tag.getBooleanOr("settled", false));
-        this.getEntityData().set(STUCK_FACE, tag.getIntOr("stuckFace", -1));
 
-        this.attachedTo = EntityReference.read(tag, "attachedTo");
-        this.attachedTicks = tag.getIntOr("attachedTicks", 0);
-        tag.read("attachedOffset", Vec3.CODEC).ifPresent(offset -> this.getEntityData().set(ATTACHED_OFFSET,
-                new Vector3f((float) offset.x, (float) offset.y, (float) offset.z)));
+        this.getEntityData().set(SETTLED, tag.getBoolean("settled"));
+        this.getEntityData().set(STUCK_FACE, tag.contains("stuckFace") ? tag.getInt("stuckFace") : -1);
+
+        this.attachedTo = tag.hasUUID("attachedTo") ? tag.getUUID("attachedTo") : null;
+        this.attachedTicks = tag.getInt("attachedTicks");
+
+        Vec3.CODEC.parse(NbtOps.INSTANCE, tag.get("attachedOffset")).result().ifPresent(offset -> this.getEntityData().set(ATTACHED_OFFSET, new Vector3f((float) offset.x, (float) offset.y, (float) offset.z)));
 
         if (this.getStuckFace() != null || this.isAttached())
             this.setNoGravity(true);
@@ -578,7 +589,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+    public InteractionResult interact(Player player, InteractionHand hand) {
         if (this.getAttachedEntity() == player)
             return InteractionResult.PASS;
 
@@ -613,7 +624,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     private void expireToItem() {
         if (!this.level().isClientSide())
-            this.spawnAtLocation((ServerLevel) this.level(), this.getItem().copy());
+            this.spawnAtLocation(this.getItem().copy());
 
         this.discard();
     }
@@ -625,11 +636,11 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 0, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 0, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<GlowStickEntity> state) {
-        state.controller().setAnimation(IDLE);
+    private PlayState mainPredicate(AnimationState<GlowStickEntity> state) {
+        state.getController().setAnimation(IDLE);
 
         return PlayState.CONTINUE;
     }

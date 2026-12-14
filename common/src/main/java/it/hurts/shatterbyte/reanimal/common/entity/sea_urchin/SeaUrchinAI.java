@@ -9,11 +9,11 @@ import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.starfish.StarfishEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -31,22 +31,48 @@ import java.util.Set;
 public class SeaUrchinAI {
     static final Brain.Provider<SeaUrchinEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.AVOID_TARGET
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.SEA_URCHIN_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initAvoidActivity(),
-                    ActivityData.create(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater())),
-                    ActivityData.create(Activity.WORK, 0, ImmutableList.of())
             )
     );
 
-    private static ActivityData<SeaUrchinEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<SeaUrchinEntity> makeBrain(Brain<SeaUrchinEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initAvoidActivity(brain);
+
+        brain.addActivity(Activity.SWIM, 0, ImmutableList.of(new ReturnToWater()));
+        brain.addActivity(Activity.WORK, 0, ImmutableList.of());
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<SeaUrchinEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -59,8 +85,8 @@ public class SeaUrchinAI {
         );
     }
 
-    private static ActivityData<SeaUrchinEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<SeaUrchinEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -89,8 +115,8 @@ public class SeaUrchinAI {
         );
     }
 
-    private static ActivityData<SeaUrchinEntity> initAvoidActivity() {
-        return ActivityData.create(
+    private static void initAvoidActivity(Brain<SeaUrchinEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.AVOID,
                 10,
                 ImmutableList.of(fleeStarfish()),

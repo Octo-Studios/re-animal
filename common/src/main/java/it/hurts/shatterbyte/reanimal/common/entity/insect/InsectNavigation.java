@@ -10,7 +10,7 @@ import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.FlyNodeEvaluator;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathFinder;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 final class InsectNavigation extends FlyingPathNavigation {
     InsectNavigation(FlyingInsectEntity insect, Level level) {
@@ -61,7 +61,7 @@ final class InsectNavigation extends FlyingPathNavigation {
         }
 
         if (this.isDone()) {
-            insect.getMoveControl().setWait();
+            insect.getMoveControl().operation = MoveControl.Operation.WAIT;
 
             insect.stopFlightForShelter();
 

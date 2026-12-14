@@ -3,8 +3,10 @@ package it.hurts.shatterbyte.reanimal.common.entity.seal;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.*;
 import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
@@ -24,7 +25,7 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -32,22 +33,49 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Set;
 
 public class SealAI {
     static final Brain.Provider<SealEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.SEAL_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initPanicActivity(),
-                    ActivityData.create(Activity.PLAY, 0, ImmutableList.of(new SealPlayWithBall()))
             )
     );
+
+    static Brain<SealEntity> makeBrain(Brain<SealEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initPanicActivity(brain);
+
+        brain.addActivity(Activity.PLAY, 0, ImmutableList.of(new SealPlayWithBall()));
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
 
     private static OneShot<SealEntity> rideAdult() {
         return BehaviorBuilder.create(instance -> instance.group(
@@ -78,8 +106,8 @@ public class SealAI {
         }));
     }
 
-    private static ActivityData<SealEntity> initCoreActivity() {
-        return ActivityData.create(
+    private static void initCoreActivity(Brain<SealEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -92,8 +120,8 @@ public class SealAI {
         );
     }
 
-    private static ActivityData<SealEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<SealEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, new LayBehavior()),
@@ -126,8 +154,8 @@ public class SealAI {
         );
     }
 
-    private static ActivityData<SealEntity> initPanicActivity() {
-        return ActivityData.create(
+    private static void initPanicActivity(Brain<SealEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.PANIC,
                 10,
                 ImmutableList.of(new SealPanic()),
@@ -162,7 +190,7 @@ public class SealAI {
         return null;
     }
 
-    public static class SealPanic extends AnimalPanic<SealEntity> {
+    public static class SealPanic extends FleeToPosition<SealEntity> {
         public SealPanic() {
             super(1.5F, mob -> DamageTypeTags.PANIC_CAUSES, SealPanic::getPanicPos);
         }
@@ -209,6 +237,7 @@ public class SealAI {
     public static class SealPlayWithBall extends Behavior<SealEntity> {
         private BlockPos waterTarget;
         private long nextWaterSearch;
+
         private long nextHit;
 
         public SealPlayWithBall() {
@@ -239,6 +268,7 @@ public class SealAI {
 
             this.waterTarget = null;
             this.nextWaterSearch = gameTime;
+
             this.nextHit = gameTime;
         }
 
@@ -471,8 +501,10 @@ public class SealAI {
 
     public static class SealLandStroll extends Behavior<SealEntity> {
         private final float speed;
+
         private final int minRunTime;
         private final int maxRunTime;
+
         private final int minIdleTime;
         private final int maxIdleTime;
 
@@ -483,8 +515,10 @@ public class SealAI {
             super(ImmutableMap.<MemoryModuleType<?>, MemoryStatus>of());
 
             this.speed = speed;
+
             this.minRunTime = minRunTime;
             this.maxRunTime = maxRunTime;
+
             this.minIdleTime = minIdleTime;
             this.maxIdleTime = maxIdleTime;
         }
@@ -570,6 +604,7 @@ public class SealAI {
                 var x = seal.getX() + (random.nextDouble() * 2D - 1D) * 6D;
                 var y = seal.getY() + (random.nextDouble() * 2D - 1D) * 3D;
                 var z = seal.getZ() + (random.nextDouble() * 2D - 1D) * 6D;
+
                 var pos = BlockPos.containing(x, y, z);
 
                 if (level.getFluidState(pos).is(FluidTags.WATER)) {
@@ -644,7 +679,7 @@ public class SealAI {
 
                 var topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
 
-                if (topY <= level.getMinY())
+                if (topY <= level.getMinBuildHeight())
                     continue;
 
                 var surface = new BlockPos(x, topY - 1, z);
@@ -683,11 +718,13 @@ public class SealAI {
 
     public static class SealHuntFish extends Behavior<SealEntity> {
         private final float speed;
+
         private final double maxDistance;
         private final double maxDistanceSqr;
 
         private LivingEntity targetFish;
         private ItemEntity targetItem;
+
         private int attackCooldown;
 
         public SealHuntFish(float speed, double maxDistance) {
@@ -698,6 +735,7 @@ public class SealAI {
             ));
 
             this.speed = speed;
+
             this.maxDistance = maxDistance;
             this.maxDistanceSqr = maxDistance * maxDistance;
         }
@@ -847,7 +885,7 @@ public class SealAI {
             var attackReach = 2D;
 
             if (fishDistanceSqr <= attackReach * attackReach && seal.hasLineOfSight(this.targetFish)) {
-                seal.doHurtTarget((ServerLevel) seal.level(), this.targetFish);
+                seal.doHurtTarget(this.targetFish);
 
                 this.attackCooldown = 20;
             }

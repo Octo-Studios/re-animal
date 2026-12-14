@@ -6,7 +6,7 @@ import it.hurts.shatterbyte.reanimal.common.effect.QuillMobEffect;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -21,10 +21,10 @@ public class ReAnimalMobEffects {
     }
 
     public static void registerSwimSpeedModifier(Holder<Attribute> swimSpeed) {
-        CRAMPS.value().addAttributeModifier(swimSpeed, Identifier.fromNamespaceAndPath(ReAnimal.MODID, "cramps_swim_speed"), -0.2D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        CRAMPS.value().addAttributeModifier(swimSpeed, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "cramps_swim_speed"), -0.2D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     private static Holder<MobEffect> register(String id, MobEffect effect) {
-        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(ReAnimal.MODID, id), effect);
+        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id), effect);
     }
 }

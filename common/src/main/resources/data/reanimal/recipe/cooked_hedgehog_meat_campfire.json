@@ -3,7 +3,9 @@
   "category": "food",
   "cookingtime": 600,
   "experience": 0.35,
-  "ingredient": "reanimal:raw_hedgehog_meat",
+  "ingredient": {
+    "item": "reanimal:raw_hedgehog_meat"
+  },
   "result": {
     "id": "reanimal:cooked_hedgehog_meat"
   }

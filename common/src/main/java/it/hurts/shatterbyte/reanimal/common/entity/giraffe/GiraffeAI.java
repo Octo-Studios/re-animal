@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -15,46 +16,72 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class GiraffeAI {
     static final Brain.Provider<GiraffeEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.GIRAFFE_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initPanicActivity(),
-                    ActivityData.create(Activity.WORK, 0, ImmutableList.of())
             )
     );
 
-    private static ActivityData<GiraffeEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<GiraffeEntity> makeBrain(Brain<GiraffeEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initPanicActivity(brain);
+
+        brain.addActivity(Activity.WORK, 0, ImmutableList.of());
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<GiraffeEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
                         new EatLeavesBehavior(),
                         new GrazeCooldownBehavior(),
-                        new Swim<>(0.8F),
+                        new Swim(0.8F),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -63,8 +90,8 @@ public class GiraffeAI {
         );
     }
 
-    private static ActivityData<GiraffeEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<GiraffeEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(1, new GrazeBehavior()),
@@ -95,8 +122,8 @@ public class GiraffeAI {
         );
     }
 
-    private static ActivityData<GiraffeEntity> initPanicActivity() {
-        return ActivityData.create(
+    private static void initPanicActivity(Brain<GiraffeEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.PANIC,
                 10,
                 ImmutableList.of(
@@ -119,8 +146,10 @@ public class GiraffeAI {
 
         private BlockPos target;
         private Path path;
+
         private int eatTime;
         private int eatDuration;
+
         private long nextSearchTick;
 
         public EatLeavesBehavior() {
@@ -129,7 +158,7 @@ public class GiraffeAI {
                     MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT
-            ), 200 + EAT_DURATION.maxInclusive());
+            ), 200 + EAT_DURATION.getMaxValue());
         }
 
         @Override
@@ -142,6 +171,7 @@ public class GiraffeAI {
 
             var eyePosition = entity.getEyePosition();
             var headPos = BlockPos.containing(eyePosition);
+
             var radius = Mth.ceil(entity.getAttributeValue(Attributes.FOLLOW_RANGE));
             var reach = Mth.ceil(entity.getBbWidth());
             var nodeOffset = (int) (entity.getBbWidth() + 1F) * 0.5D;
@@ -216,7 +246,7 @@ public class GiraffeAI {
 
             entity.getNavigation().stop();
 
-            entity.getMoveControl().setWait();
+            entity.getMoveControl().operation = MoveControl.Operation.WAIT;
 
             if (this.eatTime % 4 == 0) {
                 var state = level.getBlockState(this.target);
@@ -225,14 +255,15 @@ public class GiraffeAI {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
                         this.target.getX() + 0.5D, this.target.getY() + 0.5D, this.target.getZ() + 0.5D,
                         6, 0.3D, 0.3D, 0.3D, 0.05D);
+
                 level.playSound(null, this.target, sound.getHitSound(), SoundSource.NEUTRAL, sound.getVolume(), sound.getPitch());
             }
 
             if (++this.eatTime == this.eatDuration) {
-                if (level.getGameRules().get(GameRules.MOB_GRIEFING))
+                if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))
                     level.destroyBlock(this.target, false, entity);
 
-                entity.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+                entity.playSound(SoundEvents.GENERIC_EAT, 1F, 1F);
 
                 entity.gameEvent(GameEvent.EAT);
 

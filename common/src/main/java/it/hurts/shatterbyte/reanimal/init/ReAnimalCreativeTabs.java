@@ -4,7 +4,7 @@ import it.hurts.shatterbyte.reanimal.ReAnimal;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -17,7 +17,7 @@ public class ReAnimalCreativeTabs {
     public static void init() {
         REANIMAL_TAB = Registry.register(
                 BuiltInRegistries.CREATIVE_MODE_TAB,
-                Identifier.fromNamespaceAndPath(ReAnimal.MODID, ReAnimal.MODID),
+                ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, ReAnimal.MODID),
                 CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                         .title(Component.translatable("itemGroup." + ReAnimal.MODID))
                         .icon(() -> ReAnimalItems.BUTTERFLY_SPAWN_EGG.getDefaultInstance())

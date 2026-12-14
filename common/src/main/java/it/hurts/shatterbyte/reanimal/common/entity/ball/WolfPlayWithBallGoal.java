@@ -1,7 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.Wolf;
 
 import java.util.EnumSet;
 
@@ -130,7 +130,7 @@ public class WolfPlayWithBallGoal extends Goal {
         this.wolf.getNavigation().stop();
 
         if (retrieving)
-            ball.startRiding(this.wolf, true, true);
+            ball.startRiding(this.wolf, true);
         else
             this.play.hitBall(false);
     }

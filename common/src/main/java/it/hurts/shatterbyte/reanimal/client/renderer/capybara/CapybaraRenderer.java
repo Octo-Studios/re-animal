@@ -1,56 +1,39 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.capybara;
 
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.capybara.CapybaraModel;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
 import it.hurts.shatterbyte.reanimal.common.entity.capybara.CapybaraEntity;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class CapybaraRenderer extends GeoEntityRenderer<CapybaraEntity, EntityRenderState> {
+public class CapybaraRenderer extends GeoEntityRenderer<CapybaraEntity> {
     public CapybaraRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new CapybaraModel());
 
-        this.withRenderLayer(new CapybaraBallLayer<>(renderManager, this));
+        this.addRenderLayer(new CapybaraBallLayer(this));
     }
 
     @Override
-    public void addRenderData(CapybaraEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.isRidingAdult() ? MobPerch.extract(entity, renderState, partialTick) : null);
+    protected void applyRotations(CapybaraEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+        if (entity.isRidingAdult()) {
+            var transform = MobPerch.extract(entity, partialTick);
 
-        HeadTracking.setMode(renderState, entity.isRidingAdult() ? HeadTracking.KEEP_ANIMATION : HeadTracking.FOLLOW);
+            this.model.getBakedModel(this.model.getModelResource(entity, this));
+
+            if (transform != null) {
+                poseStack.mulPose(transform);
+
+                return;
+            }
+        }
+
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
     }
 
     @Override
-    public void preRenderPass(RenderPassInfo<EntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
-        super.preRenderPass(renderPassInfo, renderTasks);
-
-        var transform = renderPassInfo.getGeckolibData(MobPerch.TRANSFORM);
-
-        if (transform != null)
-            renderPassInfo.poseStack().mulPose(transform);
+    protected float getShadowRadius(CapybaraEntity entity) {
+        return entity.isBaby() ? 0.25F : 0.5F;
     }
 
-    @Override
-    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
-        if (renderPassInfo.getGeckolibData(MobPerch.TRANSFORM) == null)
-            super.adjustRenderPose(renderPassInfo);
-    }
-
-    @Override
-    protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
-    }
-
-    @Override
-    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
-        super.adjustModelBonesForRender(renderPassInfo, snapshots);
-
-        HeadTracking.apply(renderPassInfo, snapshots, true);
-    }
 }

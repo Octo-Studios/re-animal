@@ -1,13 +1,14 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -17,24 +18,23 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public abstract class PerchingAnimalEntity extends Animal {
     public static final float MAX_PERCH_TILT = 45F;
 
-    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> PERCH_HOST = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
+    private static final EntityDataAccessor<Optional<UUID>> PERCH_HOST = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> PERCH_SEED = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Vector3fc> PERCH_OFFSET = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Vector3fc> PERCH_NORMAL = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> PERCH_OFFSET = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> PERCH_NORMAL = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.VECTOR3);
+
     private static final EntityDataAccessor<Integer> OBSERVED_HOST = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PERCH_OBSERVER = SynchedEntityData.defineId(PerchingAnimalEntity.class, EntityDataSerializers.INT);
 
@@ -60,6 +60,7 @@ public abstract class PerchingAnimalEntity extends Animal {
         builder.define(PERCH_SEED, 0);
         builder.define(PERCH_OFFSET, new Vector3f());
         builder.define(PERCH_NORMAL, new Vector3f(0F, 1F, 0F));
+
         builder.define(OBSERVED_HOST, -1);
         builder.define(PERCH_OBSERVER, -1);
     }
@@ -124,7 +125,7 @@ public abstract class PerchingAnimalEntity extends Animal {
     public LivingEntity getPerchHost() {
         var host = this.getEntityData().get(PERCH_HOST).orElse(null);
 
-        return host != null && this.level().getEntity(host.getUUID()) instanceof LivingEntity living ? living : null;
+        return host != null && this.level().getEntities().get(host) instanceof LivingEntity living ? living : null;
     }
 
     public boolean canPerch() {
@@ -183,7 +184,7 @@ public abstract class PerchingAnimalEntity extends Animal {
         return normal.scale(radius).subtract(0D, halfHeight, 0D);
     }
 
-    boolean acceptPerchSurface(LivingEntity host, Vector3fc offset, Vector3fc normal) {
+    boolean acceptPerchSurface(LivingEntity host, Vector3f offset, Vector3f normal) {
         if (!offset.isFinite() || !normal.isFinite() || !Mth.equal(normal.lengthSquared(), 1F))
             return false;
 
@@ -224,7 +225,7 @@ public abstract class PerchingAnimalEntity extends Animal {
         if (!this.canPerch() || !this.hasApprovedPerch(host) || !this.isPerchSpaceFree(host, this.getPerchPosition(host)))
             return;
 
-        this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
+        this.getEntityData().set(PERCH_HOST, Optional.of(host.getUUID()));
 
         this.perchTicks = 400 + this.random.nextInt(400);
 
@@ -268,7 +269,7 @@ public abstract class PerchingAnimalEntity extends Animal {
             if (this.getVehicle() instanceof LivingEntity host) {
                 this.removeVehicle();
 
-                this.getEntityData().set(PERCH_HOST, Optional.of(EntityReference.of(host)));
+                this.getEntityData().set(PERCH_HOST, Optional.of(host.getUUID()));
 
                 this.perchTicks = 400 + this.random.nextInt(400);
             }
@@ -298,7 +299,9 @@ public abstract class PerchingAnimalEntity extends Animal {
         } else if (host != null) {
             this.setDeltaMovement(Vec3.ZERO);
             this.resetFallDistance();
+
             this.setPos(this.getPerchPosition(host));
+
             this.setYRot(host.yBodyRot);
             this.yBodyRot = this.getYRot();
             this.yHeadRot = this.getYRot();
@@ -334,8 +337,8 @@ public abstract class PerchingAnimalEntity extends Animal {
     protected abstract void onPerchTakeoff();
 
     @Override
-    public boolean startRiding(Entity vehicle, boolean force, boolean sendEventAndTriggers) {
-        if (!super.startRiding(vehicle, force, sendEventAndTriggers))
+    public boolean startRiding(Entity vehicle, boolean force) {
+        if (!super.startRiding(vehicle, force))
             return false;
 
         if (!this.level().isClientSide() && this.isPerched()) {
@@ -369,35 +372,37 @@ public abstract class PerchingAnimalEntity extends Animal {
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput output) {
+    public void addAdditionalSaveData(CompoundTag output) {
         super.addAdditionalSaveData(output);
 
         output.putInt("perch_seed", this.getPerchSeed());
+
         this.getEntityData().get(PERCH_HOST).ifPresent(host -> {
-            host.store(output, "perch_host");
+            output.putUUID("perch_host", host);
 
             output.putInt("perch_ticks", this.perchTicks);
 
             var offset = this.getEntityData().get(PERCH_OFFSET);
 
-            output.store("perch_offset", Vec3.CODEC, new Vec3(offset));
-            output.store("perch_normal", Vec3.CODEC, new Vec3(this.getEntityData().get(PERCH_NORMAL)));
+            output.put("perch_offset", Vec3.CODEC.encodeStart(NbtOps.INSTANCE, new Vec3(offset)).getOrThrow());
+            output.put("perch_normal", Vec3.CODEC.encodeStart(NbtOps.INSTANCE, new Vec3(this.getEntityData().get(PERCH_NORMAL))).getOrThrow());
         });
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput input) {
+    public void readAdditionalSaveData(CompoundTag input) {
         super.readAdditionalSaveData(input);
 
-        this.getEntityData().set(PERCH_SEED, input.getIntOr("perch_seed", 0));
-        this.getEntityData().set(PERCH_HOST, input.read("perch_host", EntityReference.<LivingEntity>codec()));
-        this.perchTicks = input.getIntOr("perch_ticks", 0);
+        this.getEntityData().set(PERCH_SEED, input.getInt("perch_seed"));
+        this.getEntityData().set(PERCH_HOST, input.hasUUID("perch_host") ? Optional.of(input.getUUID("perch_host")) : Optional.empty());
 
-        var offset = input.read("perch_offset", Vec3.CODEC);
+        this.perchTicks = input.getInt("perch_ticks");
+
+        var offset = Vec3.CODEC.parse(NbtOps.INSTANCE, input.get("perch_offset")).result();
 
         offset.ifPresent(pos -> this.getEntityData().set(PERCH_OFFSET, new Vector3f((float) pos.x, (float) pos.y, (float) pos.z)));
 
-        input.read("perch_normal", Vec3.CODEC).ifPresent(normal -> this.getEntityData().set(PERCH_NORMAL, normal.toVector3f()));
+        Vec3.CODEC.parse(NbtOps.INSTANCE, input.get("perch_normal")).result().ifPresent(normal -> this.getEntityData().set(PERCH_NORMAL, normal.toVector3f()));
 
         this.restoreRidingPerch = !this.isPerched() && offset.isPresent() && (this.getPerchSeed() != 0 || !offset.get().equals(Vec3.ZERO));
     }

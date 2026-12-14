@@ -4,8 +4,10 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.SeekShallowWater;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -16,7 +18,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -36,31 +37,63 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class HippopotamusAI {
     static final Brain.Provider<HippopotamusEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET,
+                    MemoryModuleType.ATTACK_COOLING_DOWN,
+                    MemoryModuleType.IS_PREGNANT,
+                    MemoryModuleType.NEAREST_VISIBLE_PLAYER
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.HIPPOPOTAMUS_TEMPTATIONS,
                     SensorType.NEAREST_ADULT,
                     SensorType.NEAREST_PLAYERS
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initRestActivity(),
-                    initIdleActivity(),
-                    BrainUtil.panicActivity(),
-                    initFightActivity()
             )
     );
 
+    static Brain<HippopotamusEntity> makeBrain(Brain<HippopotamusEntity> brain) {
+        initCoreActivity(brain);
+        initRestActivity(brain);
+        initIdleActivity(brain);
+
+        BrainUtil.panicActivity(brain);
+
+        initFightActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
     public static final int ATTACK_ANIMATION_TICKS = 12;
     private static final int ATTACK_HIT_TICK = ATTACK_ANIMATION_TICKS - 1;
+
     private static final int ATTACK_COOLDOWN_TICKS = 20;
 
-    private static ActivityData<HippopotamusEntity> initCoreActivity() {
-        return ActivityData.create(
+    private static void initCoreActivity(Brain<HippopotamusEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -75,11 +108,11 @@ public class HippopotamusAI {
         );
     }
 
-    private static ActivityData<HippopotamusEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<HippopotamusEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, StartAttacking.create(HippopotamusAI::findNearestAttackableEntity)),
+                        Pair.of(0, StartAttacking.<HippopotamusEntity>create(entity -> findNearestAttackableEntity((ServerLevel) entity.level(), entity))),
                         Pair.of(1, new LayBehavior()),
                         Pair.of(2, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
                         Pair.of(3, new AnimalMakeLove(ReAnimalEntities.HIPPOPOTAMUS, 1F, 1)),
@@ -110,16 +143,16 @@ public class HippopotamusAI {
         );
     }
 
-    private static ActivityData<HippopotamusEntity> initRestActivity() {
-        return ActivityData.create(
+    private static void initRestActivity(Brain<HippopotamusEntity> brain) {
+        brain.addActivity(
                 Activity.REST,
                 0,
                 ImmutableList.of(new BreatheAirBehavior())
         );
     }
 
-    private static ActivityData<HippopotamusEntity> initFightActivity() {
-        return ActivityData.create(
+    private static void initFightActivity(Brain<HippopotamusEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.FIGHT,
                 10,
                 ImmutableList.of(
@@ -176,15 +209,15 @@ public class HippopotamusAI {
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
         return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
-                && (!self.isLeashed() || self.isWithinHome(target.blockPosition()) || self.canBite(target))
-                && self.level() instanceof ServerLevel serverLevel && BrainUtil.canPursueTarget(serverLevel, self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
+                && (!self.isLeashed() || self.isWithinRestriction(target.blockPosition()) || self.canBite(target))
+                && self.level() instanceof ServerLevel && BrainUtil.canPursueTarget(self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
 
     public static boolean isHoldingFavoriteFood(LivingEntity target) {
         return target.getMainHandItem().is(ReAnimalTags.Items.HIPPOPOTAMUS_FOOD) || target.getOffhandItem().is(ReAnimalTags.Items.HIPPOPOTAMUS_FOOD);
     }
 
-    private static class HippopotamusPanic extends AnimalPanic<HippopotamusEntity> {
+    private static class HippopotamusPanic extends FleeToPosition<HippopotamusEntity> {
         private HippopotamusPanic() {
             super(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES, HippopotamusPanic::getPanicPosition);
         }
@@ -263,6 +296,7 @@ public class HippopotamusAI {
 
             var origin = entity.blockPosition();
             var random = entity.getRandom();
+
             var targets = new HashSet<BlockPos>();
 
             for (var i = 0; i < 64; i++) {
@@ -349,7 +383,7 @@ public class HippopotamusAI {
             var baby = entity.getBreedOffspring(level, entity);
 
             if (baby != null) {
-                baby.snapTo(entity.getX(), entity.getY(), entity.getZ(), 0F, 0F);
+                baby.moveTo(entity.getX(), entity.getY(), entity.getZ(), 0F, 0F);
 
                 level.addFreshEntityWithPassengers(baby);
             }
@@ -495,7 +529,7 @@ public class HippopotamusAI {
                 entity.getLookControl().setLookAt(target, 30F, 30F);
 
                 if (!this.dealtDamage && this.elapsedTicks == this.hitTick && entity.canBite(target)) {
-                    this.dealtDamage = entity.doHurtTarget((ServerLevel) entity.level(), target);
+                    this.dealtDamage = entity.doHurtTarget(target);
 
                     if (this.dealtDamage)
                         entity.playSound(ReAnimalSoundEvents.HIPPOPOTAMUS_BITE, 1F, 1F);

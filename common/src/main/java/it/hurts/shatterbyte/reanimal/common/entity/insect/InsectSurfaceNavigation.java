@@ -1,9 +1,9 @@
 package it.hurts.shatterbyte.reanimal.common.entity.insect;
 
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceNavigation;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Util;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;

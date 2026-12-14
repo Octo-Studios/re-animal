@@ -6,7 +6,11 @@
     "DLD"
   ],
   "key": {
-    "D": "#minecraft:dyes",
-    "L": "minecraft:leather"
+    "D": {
+      "tag": "c:dyes"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
   }
 }

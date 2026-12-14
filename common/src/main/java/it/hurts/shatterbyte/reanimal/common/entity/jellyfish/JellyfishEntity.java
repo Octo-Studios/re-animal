@@ -1,12 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.jellyfish;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
@@ -34,7 +28,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -52,15 +45,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.jellyfish.idle");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.jellyfish.swim");
     private static final RawAnimation LAND = RawAnimation.begin().thenLoop("animation.jellyfish.land");
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.jellyfish_baby.idle");
     private static final RawAnimation BABY_SWIM = RawAnimation.begin().thenLoop("animation.jellyfish_baby.swim");
     private static final RawAnimation BABY_LAND = RawAnimation.begin().thenLoop("animation.jellyfish_baby.land");
@@ -177,7 +177,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("variant", this.getVariant());
@@ -185,11 +185,11 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setVariant(tag.getIntOr("variant", this.getVariant()));
-        this.setFromBucket(tag.getBooleanOr("FromBucket", false));
+        this.setVariant(tag.contains("variant") ? tag.getInt("variant") : this.getVariant());
+        this.setFromBucket(tag.getBoolean("FromBucket"));
     }
 
     @Override
@@ -217,7 +217,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.JELLYFISH.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.JELLYFISH.create(level);
 
         if (baby != null) {
             baby.setVariant(this.random.nextBoolean() ? this.getVariant() : ((JellyfishEntity) partner).getVariant());
@@ -244,7 +244,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
     @Override
     public void loadFromBucketTag(CompoundTag tag) {
-        AnimalBucketData.load(this, tag, this::setAgeLocked, this::setVariant);
+        AnimalBucketData.load(this, tag, this::setVariant);
     }
 
     @Override
@@ -300,14 +300,14 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
         super.baseTick();
 
-        if (this.level() instanceof ServerLevel level) {
+        if (this.level() instanceof ServerLevel) {
             if (this.isAlive() && !this.isInWater()) {
                 this.setAirSupply(air - 1);
 
-                if (this.shouldTakeDrowningDamage()) {
+                if (this.getAirSupply() <= -20) {
                     this.setAirSupply(0);
 
-                    this.hurtServer(level, this.damageSources().drown(), 2F);
+                    this.hurt(this.damageSources().drown(), 2F);
                 }
             } else {
                 this.setAirSupply(this.getMaxAirSupply());
@@ -316,17 +316,24 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    protected Brain<JellyfishEntity> makeBrain(Brain.Packed packed) {
-        return JellyfishAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<JellyfishEntity> brainProvider() {
+        return JellyfishAI.BRAIN_PROVIDER;
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected Brain<JellyfishEntity> makeBrain(Dynamic<?> dynamic) {
+        return JellyfishAI.makeBrain(this.brainProvider().makeBrain(dynamic));
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         JellyfishAI.updateAvoidTarget(this);
 
         ((Brain<JellyfishEntity>) this.getBrain()).tick(serverLevel, this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
@@ -354,21 +361,24 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
         if (!this.isBaby()) {
             for (var target : targets)
-                if (target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 3F))
+                if (target.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 3F))
                     target.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 200, 0));
         }
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             this.brighten();
 
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker != null && attacker.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
+            if (attacker != null && attacker.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.JELLYFISH_STING), 1F))
                 attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 
@@ -589,12 +599,13 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<JellyfishEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<JellyfishEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
+
         var baby = entity.isBaby();
 
         if (entity.beached)

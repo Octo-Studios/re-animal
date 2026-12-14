@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +16,6 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
@@ -24,7 +24,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.sensing.SensorType;
-import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -32,28 +32,54 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
 
 import java.util.List;
+import java.util.Set;
 
 public class PenguinAI {
     static final Brain.Provider<PenguinEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.ATTACK_TARGET
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.PENGUIN_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    initPanicActivity()
             )
     );
 
-    private static ActivityData<PenguinEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<PenguinEntity> makeBrain(Brain<PenguinEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+        initPanicActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<PenguinEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<PenguinEntity>(0.8F) {
+                        new Swim(0.8F) {
                             @Override
                             protected boolean checkExtraStartConditions(ServerLevel level, Mob mob) {
                                 return mob.isBaby() && super.checkExtraStartConditions(level, mob);
@@ -67,8 +93,8 @@ public class PenguinAI {
         );
     }
 
-    private static ActivityData<PenguinEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<PenguinEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -123,8 +149,8 @@ public class PenguinAI {
         }));
     }
 
-    private static ActivityData<PenguinEntity> initPanicActivity() {
-        return ActivityData.create(
+    private static void initPanicActivity(Brain<PenguinEntity> brain) {
+        brain.addActivityAndRemoveMemoryWhenStopped(
                 Activity.PANIC,
                 10,
                 ImmutableList.of(
@@ -145,6 +171,7 @@ public class PenguinAI {
         private static final UniformInt HUNT_COOLDOWN = UniformInt.of(400, 800);
 
         private Entity target;
+
         private long nextHunt;
         private long nextAttack;
 
@@ -168,6 +195,7 @@ public class PenguinAI {
 
             var range = penguin.getAttributeValue(Attributes.FOLLOW_RANGE);
             var nearestDistance = range * range;
+
             var canHuntInWater = penguin.isInWater() || penguin.wantsToSwim();
 
             for (var item : level.getEntitiesOfClass(ItemEntity.class, penguin.getBoundingBox().inflate(range),
@@ -233,13 +261,13 @@ public class PenguinAI {
                 else
                     item.discard();
 
-                penguin.playSound(SoundEvents.GENERIC_EAT.value(), 1F, 1F);
+                penguin.playSound(SoundEvents.GENERIC_EAT, 1F, 1F);
 
                 penguin.gameEvent(GameEvent.EAT);
 
                 this.nextAttack = gameTime + 20;
             } else if (penguin.isInWater() && this.target instanceof AbstractFish fish && penguin.isWithinMeleeAttackRange(fish)) {
-                penguin.doHurtTarget(level, fish);
+                penguin.doHurtTarget(fish);
 
                 this.nextAttack = gameTime + 20;
             }
@@ -295,6 +323,7 @@ public class PenguinAI {
             for (var i = 0; i < 40; i++) {
                 var x = penguin.getBlockX() + penguin.getRandom().nextInt(radius * 2 + 1) - radius;
                 var z = penguin.getBlockZ() + penguin.getRandom().nextInt(radius * 2 + 1) - radius;
+
                 var surface = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
                 var water = level.getFluidState(surface).is(FluidTags.WATER);
 

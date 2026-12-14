@@ -9,10 +9,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +39,7 @@ public class GlowStickItem extends Item implements ProjectileItem {
     }
 
     private GlowStickEntity createGlowStick(Level level, Position position, ItemStack stack) {
-        var glowStick = ReAnimalEntities.GLOW_STICK.create(level, EntitySpawnReason.TRIGGERED);
+        var glowStick = ReAnimalEntities.GLOW_STICK.create(level);
 
         glowStick.setItem(stack);
         glowStick.setPos(position.x(), position.y(), position.z());
@@ -55,7 +53,7 @@ public class GlowStickItem extends Item implements ProjectileItem {
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.5F, 0.9F + level.getRandom().nextFloat() * 0.2F);
@@ -64,6 +62,7 @@ public class GlowStickItem extends Item implements ProjectileItem {
             var glowStick = this.createGlowStick(level, player.getEyePosition(), stack);
 
             glowStick.setOwner(player);
+
             glowStick.shootFromRotation(player, player.getXRot(), player.getYRot(), 0F, 1F, 0.8F);
 
             level.addFreshEntity(glowStick);
@@ -73,14 +72,14 @@ public class GlowStickItem extends Item implements ProjectileItem {
 
         stack.consume(1, player);
 
-        return InteractionResult.SUCCESS;
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
-        super.inventoryTick(stack, level, entity, slot);
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
 
-        if (!(entity instanceof Player player))
+        if (!(level instanceof ServerLevel serverLevel) || !(entity instanceof Player player))
             return;
 
         var isHeld = player.getMainHandItem() == stack || player.getOffhandItem() == stack;
@@ -88,6 +87,6 @@ public class GlowStickItem extends Item implements ProjectileItem {
         if (!isHeld)
             return;
 
-        GlowStickEntity.tryPlaceGlowLight(level, player.blockPosition());
+        GlowStickEntity.tryPlaceGlowLight(serverLevel, player.blockPosition());
     }
 }

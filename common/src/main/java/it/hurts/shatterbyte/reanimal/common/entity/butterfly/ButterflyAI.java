@@ -8,6 +8,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.InsectPanic;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.RestOnSurface;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,10 +16,10 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.*;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.sensing.SensorType;
@@ -32,25 +33,51 @@ import java.util.Set;
 public class ButterflyAI {
     static final Brain.Provider<ButterflyEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.TEMPTING_PLAYER,
+                    MemoryModuleType.TEMPTATION_COOLDOWN_TICKS,
+                    MemoryModuleType.IS_TEMPTED,
+                    MemoryModuleType.NEAREST_VISIBLE_ADULT,
+                    MemoryModuleType.BREED_TARGET,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS
+            ),
+            List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
                     SensorType.HURT_BY,
-                    SensorType.FOOD_TEMPTATIONS,
+                    ReAnimalSensorTypes.BUTTERFLY_TEMPTATIONS,
                     SensorType.NEAREST_ADULT
-            ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity(),
-                    BrainUtil.panicActivity(),
-                    ActivityData.create(Activity.HIDE, 0, ImmutableList.of(new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)))
             )
     );
 
-    private static ActivityData<ButterflyEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<ButterflyEntity> makeBrain(Brain<ButterflyEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        BrainUtil.panicActivity(brain);
+
+        brain.addActivity(Activity.HIDE, 0, ImmutableList.of(new RandomLookAround(UniformInt.of(150, 250), 30F, 0F, 0F)));
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<ButterflyEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new Swim<>(0.8F),
+                        new Swim(0.8F),
                         new InsectPanic(),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
@@ -60,8 +87,8 @@ public class ButterflyAI {
         );
     }
 
-    private static ActivityData<ButterflyEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<ButterflyEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
@@ -108,8 +135,10 @@ public class ButterflyAI {
     private static class HoverNearFlower extends Behavior<ButterflyEntity> {
         private BlockPos flower;
         private Vec3 flowerCenter;
+
         private Vec3 hoverPos;
         private float hoverAngle;
+
         private long nextSearchTick;
 
         public HoverNearFlower() {
@@ -205,7 +234,7 @@ public class ButterflyAI {
         protected void stop(ServerLevel level, ButterflyEntity butterfly, long timestamp) {
             butterfly.setHoveringNearFlower(false);
 
-            butterfly.getMoveControl().setWait();
+            butterfly.getMoveControl().operation = MoveControl.Operation.WAIT;
 
             this.nextSearchTick = timestamp + 100 + butterfly.getRandom().nextInt(100);
         }

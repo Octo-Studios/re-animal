@@ -1,7 +1,6 @@
 {
   "pack": {
-    "min_format": [84, 0],
-    "max_format": [101, 1],
+    "pack_format": 34,
     "description": "Re:Animal assets"
   }
 }

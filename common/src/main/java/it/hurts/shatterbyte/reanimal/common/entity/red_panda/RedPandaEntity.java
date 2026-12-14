@@ -1,22 +1,16 @@
 package it.hurts.shatterbyte.reanimal.common.entity.red_panda;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceClimber;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceNavigation;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,8 +21,8 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
@@ -41,14 +35,20 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
 
@@ -67,7 +67,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     private static final EntityDataAccessor<Integer> STAND_STATE = SynchedEntityData.defineId(RedPandaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Direction> CLIMBING_SIDE = SynchedEntityData.defineId(RedPandaEntity.class, EntityDataSerializers.DIRECTION);
-    private static final EntityDataAccessor<Vector3fc> CLIMBING_FACING = SynchedEntityData.defineId(RedPandaEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> CLIMBING_FACING = SynchedEntityData.defineId(RedPandaEntity.class, EntityDataSerializers.VECTOR3);
 
     private static final int STAND_TRANSITION_TICKS = 10;
     private static final double STAND_PLAYER_RADIUS = 6D;
@@ -86,8 +86,8 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    protected AABB makeBoundingBox(Vec3 position) {
-        return this.getSurfaceBounds(super.makeBoundingBox(position), this.getClimbingSide());
+    protected AABB makeBoundingBox() {
+        return this.getSurfaceBounds(super.makeBoundingBox(), this.getClimbingSide());
     }
 
     @Override
@@ -193,8 +193,8 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         ((RedPandaNavigation) this.getNavigation()).onElasticLeashPull();
     }
@@ -210,7 +210,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
         var navigation = (RedPandaNavigation) this.getNavigation();
 
         if (navigation.isPulledByLeash()) {
-            if (this.isClimbing() && this.level().noCollision(this, super.makeBoundingBox(this.position())))
+            if (this.isClimbing() && this.level().noCollision(this, super.makeBoundingBox()))
                 this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
 
             super.travel(input);
@@ -233,19 +233,26 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((RedPandaNavigation) this.getNavigation()).recover();
 
         ((Brain<RedPandaEntity>) this.getBrain()).tick(serverLevel, this);
 
         RedPandaAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
-    protected Brain<RedPandaEntity> makeBrain(Brain.Packed packed) {
-        return RedPandaAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<RedPandaEntity> brainProvider() {
+        return RedPandaAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<RedPandaEntity> makeBrain(Dynamic<?> dynamic) {
+        return RedPandaAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -288,7 +295,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.RED_PANDA.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.RED_PANDA.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -297,8 +304,11 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result) {
             if (this.getStandState() != StandState.ON_ALL_FOURS) {
@@ -330,13 +340,15 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<RedPandaEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<RedPandaEntity> state) {
+        var controller = state.getController();
+
         var idle = this.isBaby() ? BABY_IDLE : ADULT_IDLE;
         var walk = this.isBaby() ? BABY_WALK : ADULT_WALK;
+
         var ascend = this.isBaby() ? BABY_ASCEND : ADULT_ASCEND;
         var standing = this.isBaby() ? BABY_STANDING : ADULT_STANDING;
         var descend = this.isBaby() ? BABY_DESCEND : ADULT_DESCEND;
@@ -346,7 +358,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
             case STANDING -> controller.setAnimation(standing);
             case DESCENDING -> controller.setAnimation(descend);
             case ON_ALL_FOURS -> {
-                if (state.isMoving())
+                if (WalkAnimation.isMoving(this))
                     controller.setAnimation(walk);
                 else
                     controller.setAnimation(idle);
@@ -358,14 +370,13 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("StandState", this.entityData.get(STAND_STATE));
@@ -373,11 +384,11 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setStandState(StandState.byId(tag.getIntOr("StandState", 0)));
-        this.setClimbingSide(Direction.from3DDataValue(tag.getIntOr("ClimbingSide", Direction.DOWN.get3DDataValue())), Vec3.ZERO);
+        this.setStandState(StandState.byId(tag.getInt("StandState")));
+        this.setClimbingSide(Direction.from3DDataValue(tag.contains("ClimbingSide") ? tag.getInt("ClimbingSide") : Direction.DOWN.get3DDataValue()), Vec3.ZERO);
     }
 
     private void tickStanding(ServerLevel level) {

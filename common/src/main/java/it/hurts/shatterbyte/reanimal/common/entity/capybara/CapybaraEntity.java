@@ -1,18 +1,13 @@
 package it.hurts.shatterbyte.reanimal.common.entity.capybara;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.*;
-import com.geckolib.animation.object.LoopType;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
+import it.hurts.shatterbyte.reanimal.common.item.BallItem;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,7 +19,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
@@ -38,9 +32,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation.LoopType;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.capybara.idle");
@@ -48,6 +51,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     private static final RawAnimation IDLE_SIT = RawAnimation.begin().thenLoop("animation.capybara.idle_sit");
     private static final RawAnimation SIT_DOWN = RawAnimation.begin().then("animation.capybara.sitting", LoopType.PLAY_ONCE).thenLoop("animation.capybara.idle_sit");
     private static final RawAnimation GETTING_UP = RawAnimation.begin().then("animation.capybara.getting_up", LoopType.PLAY_ONCE);
+
     private static final RawAnimation BABY_IDLE = RawAnimation.begin().thenLoop("animation.capybara_baby.idle");
     private static final RawAnimation BABY_WALK = RawAnimation.begin().thenLoop("animation.capybara_baby.walk");
     private static final RawAnimation BABY_IDLE_SIT = RawAnimation.begin().thenLoop("animation.capybara_baby.idle_sit");
@@ -84,17 +88,24 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((Brain<CapybaraEntity>) this.getBrain()).tick(serverLevel, this);
 
         CapybaraAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
-    protected Brain<CapybaraEntity> makeBrain(Brain.Packed packed) {
-        return CapybaraAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<CapybaraEntity> brainProvider() {
+        return CapybaraAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<CapybaraEntity> makeBrain(Dynamic<?> dynamic) {
+        return CapybaraAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     public boolean canRideAdult(CapybaraEntity adult) {
@@ -189,16 +200,13 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
                 this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 
                 if (!player.addItem(ball))
-                    this.spawnAtLocation((ServerLevel) level, ball);
+                    this.spawnAtLocation(ball);
             }
 
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
 
-        var data = held.get(DataComponents.CUSTOM_MODEL_DATA);
-
-        if (held.is(ReAnimalItems.BALL) && data != null && data.strings().size() == 4
-                && data.strings().stream().allMatch(color -> color.equals(DyeColor.ORANGE.getName()))) {
+        if (held.is(ReAnimalItems.BALL) && IntStream.range(0, 4).allMatch(panel -> BallItem.getColor(held, panel) == DyeColor.ORANGE)) {
             if (!level.isClientSide()) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, held.copyWithCount(1));
                 this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
@@ -316,23 +324,23 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.CAPYBARA.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.CAPYBARA.create(level);
 
         if (baby != null) {
             baby.setBaby(true);
 
-            var thisOwnerRef = this.isTame() ? this.getOwnerReference() : null;
-            var otherOwnerRef = partner instanceof CapybaraEntity other && other.isTame() ? other.getOwnerReference() : null;
+            var thisOwnerRef = this.isTame() ? this.getOwnerUUID() : null;
+            var otherOwnerRef = partner instanceof CapybaraEntity other && other.isTame() ? other.getOwnerUUID() : null;
 
             var ownerRef = thisOwnerRef;
 
             if (thisOwnerRef != null && otherOwnerRef != null)
-                ownerRef = thisOwnerRef.getUUID().equals(otherOwnerRef.getUUID()) || this.random.nextBoolean() ? thisOwnerRef : otherOwnerRef;
+                ownerRef = thisOwnerRef.equals(otherOwnerRef) || this.random.nextBoolean() ? thisOwnerRef : otherOwnerRef;
             else if (ownerRef == null)
                 ownerRef = otherOwnerRef;
 
             if (ownerRef != null) {
-                baby.setOwnerReference(ownerRef);
+                baby.setOwnerUUID(ownerRef);
                 baby.setTame(true, true);
             }
         }
@@ -341,8 +349,11 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        var result = super.hurtServer(level, source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
+        var result = super.hurt(source, amount);
 
         if (result && !this.isOrderedToSit()) {
             this.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
@@ -361,7 +372,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
         this.setSitState(this.isOrderedToSit() ? SitState.SITTING : SitState.STANDING);
@@ -382,16 +393,17 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<CapybaraEntity> state) {
-        var controller = state.controller();
+    private PlayState mainPredicate(AnimationState<CapybaraEntity> state) {
+        var controller = state.getController();
+
         var baby = this.isBaby();
         var sitDown = baby ? BABY_SIT_DOWN : SIT_DOWN;
         var idleSit = baby ? BABY_IDLE_SIT : IDLE_SIT;
 
-        controller.setTransitionTicks(this.getSitState() == SitState.STANDING ? STAND_TRANSITION_TICKS : 0);
+        controller.transitionLength(this.getSitState() == SitState.STANDING ? STAND_TRANSITION_TICKS : 0);
 
         if (this.isRidingAdult()) {
             controller.setAnimation(idleSit);
@@ -404,7 +416,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
             case SITTING -> controller.setAnimation(controller.getCurrentRawAnimation() == sitDown ? sitDown : idleSit);
             case GETTING_UP -> controller.setAnimation(baby ? BABY_GETTING_UP : GETTING_UP);
             case STANDING -> {
-                if (state.isMoving())
+                if (WalkAnimation.isMoving(this))
                     controller.setAnimation(baby ? BABY_WALK : WALK);
                 else
                     controller.setAnimation(baby ? BABY_IDLE : IDLE);
@@ -416,7 +428,6 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);

@@ -1,42 +1,31 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.sea_urchin;
 
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.sea_urchin.SeaUrchinModel;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import org.joml.Quaternionf;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity, EntityRenderState> {
-    private static final DataTicket<Quaternionf> ROLL_ROTATION = DataTicket.create("reanimal_urchin_roll", Quaternionf.class);
+public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity> {
 
     public SeaUrchinRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new SeaUrchinModel());
     }
 
     @Override
-    public void addRenderData(SeaUrchinEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        renderState.addGeckolibData(ROLL_ROTATION, entity.getRenderRotation(partialTick));
-    }
-
-    @Override
-    protected void applyRotations(RenderPassInfo<EntityRenderState> renderPassInfo, PoseStack poseStack, float nativeScale) {
-        var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
+    protected void applyRotations(SeaUrchinEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+        var isBaby = entity.isBaby();
         var centerHeight = (isBaby ? 2.5D : 6D) / 16D;
 
         poseStack.translate(0D, centerHeight, 0D);
-        poseStack.mulPose(renderPassInfo.getGeckolibData(ROLL_ROTATION));
+        poseStack.mulPose(entity.getRenderRotation(partialTick));
         poseStack.translate(0D, -centerHeight, 0D);
 
-        super.applyRotations(renderPassInfo, poseStack, nativeScale);
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
     }
 
     @Override
-    protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.125F : 0.25F;
+    protected float getShadowRadius(SeaUrchinEntity entity) {
+        return entity.isBaby() ? 0.125F : 0.25F;
     }
 }

@@ -1,97 +1,66 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.seal;
 
-import com.geckolib.constant.dataticket.DataTicket;
-import com.geckolib.renderer.GeoEntityRenderer;
-import com.geckolib.renderer.base.BoneSnapshots;
-import com.geckolib.renderer.base.RenderPassInfo;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.hurts.shatterbyte.reanimal.client.model.seal.SealModel;
-import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
 import it.hurts.shatterbyte.reanimal.common.entity.seal.SealEntity;
 import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.util.Mth;
-import org.joml.Quaternionf;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.util.RenderUtil;
 
-public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderState> {
-    private static final DataTicket<Float> SWIM_PITCH = DataTicket.create("reanimal_seal_swim_pitch", Float.class);
-    private static final DataTicket<Float> SWIM_ROLL = DataTicket.create("reanimal_seal_swim_roll", Float.class);
+public class SealRenderer extends GeoEntityRenderer<SealEntity> {
 
     public SealRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new SealModel());
     }
 
     @Override
-    protected float getShadowRadius(EntityRenderState renderState) {
-        return renderState instanceof LivingEntityRenderState livingState && livingState.isBaby ? 0.25F : 0.5F;
+    protected float getShadowRadius(SealEntity entity) {
+        return entity.isBaby() ? 0.25F : 0.5F;
     }
 
     @Override
-    public void addRenderData(SealEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
-        renderState.addGeckolibData(SealEntity.SLAP_PARTICLE, false);
-        renderState.addGeckolibData(SWIM_PITCH, entity.getSwimPitch(partialTick));
-        renderState.addGeckolibData(SWIM_ROLL, entity.getSwimRoll(partialTick));
-        renderState.addGeckolibData(MobPerch.TRANSFORM, entity.isRidingAdult() ? MobPerch.extract(entity, renderState, partialTick) : null);
-    }
+    protected void applyRotations(SealEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+        if (entity.isRidingAdult()) {
+            var transform = MobPerch.extract(entity, partialTick);
 
-    @Override
-    public void preRenderPass(RenderPassInfo<EntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
-        super.preRenderPass(renderPassInfo, renderTasks);
+            this.model.getBakedModel(this.model.getModelResource(entity, this));
 
-        var transform = renderPassInfo.getGeckolibData(MobPerch.TRANSFORM);
+            if (transform != null) {
+                poseStack.mulPose(transform);
 
-        if (transform != null)
-            renderPassInfo.poseStack().mulPose(transform);
-    }
-
-    @Override
-    public void adjustRenderPose(RenderPassInfo<EntityRenderState> renderPassInfo) {
-        if (renderPassInfo.getGeckolibData(MobPerch.TRANSFORM) == null)
-            super.adjustRenderPose(renderPassInfo);
-    }
-
-    @Override
-    public void adjustModelBonesForRender(RenderPassInfo<EntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
-        super.adjustModelBonesForRender(renderPassInfo, snapshots);
-
-        if (renderPassInfo.getGeckolibData(MobPerch.TRANSFORM) != null)
-            return;
-
-        if (renderPassInfo.getOrDefaultGeckolibData(SealEntity.SLAP_PARTICLE, false)) {
-            var isBaby = renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isBaby;
-            var options = new ImpactParticleOptions(isBaby ? 0.5F : 1F);
-
-            renderPassInfo.addLocatorPositionListener("slap", (worldPos, modelPos, localPos) ->
-                    Minecraft.getInstance().level.addParticle(options,
-                            worldPos.x, worldPos.y, worldPos.z, 0D, 0.25D, 0D));
+                return;
+            }
         }
 
-        var pitch = renderPassInfo.getGeckolibData(SWIM_PITCH);
-        var roll = renderPassInfo.getGeckolibData(SWIM_ROLL) * Mth.DEG_TO_RAD;
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
+    }
 
-        snapshots.ifPresent("body_1", snapshot -> {
-            var rotation = new Quaternionf().rotationX(pitch * Mth.DEG_TO_RAD).rotateZ(roll)
-                    .rotateZYX(snapshot.getRotZ(), snapshot.getRotY(), snapshot.getRotX()).getEulerAnglesZYX(new Vector3f());
+    @Override
+    public void renderRecursively(PoseStack poseStack, SealEntity entity, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int color) {
+        if (!isReRender && bone.getName().equals("left_arm") && entity.consumeSlapParticle() && !entity.isRidingAdult()) {
+            poseStack.pushPose();
 
-            snapshot.setRotX(rotation.x);
-            snapshot.setRotY(rotation.y);
-            snapshot.setRotZ(rotation.z);
-        });
+            RenderUtil.prepMatrixForBone(poseStack, bone);
 
-        if (renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isInWater) {
-            snapshots.ifPresent("head", snapshot -> {
-                var yaw = -Mth.clamp(livingState.yRot * 0.5F, -25F, 25F) * Mth.DEG_TO_RAD;
-                var headPitch = Mth.clamp((-livingState.xRot - pitch) * 0.5F, -12F, 12F) * Mth.DEG_TO_RAD;
+            var offset = entity.isBaby() ? new Vector3f(3.75F, 1.15F, -2.4F) : new Vector3f(9.5F, 4.025F, -7.5F);
+            var position = poseStack.last().pose().transformPosition(offset.div(16F));
 
-                snapshot.setRotY(snapshot.getRotY() + yaw * Mth.cos(roll) - headPitch * Mth.sin(roll));
-                snapshot.setRotX(snapshot.getRotX() + headPitch * Mth.cos(roll) + yaw * Mth.sin(roll));
-            });
-        } else
-            HeadTracking.apply(renderPassInfo, snapshots, true);
+            var world = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(new Vec3(position));
+
+            entity.level().addParticle(new ImpactParticleOptions(entity.isBaby() ? 0.5F : 1F), world.x, world.y, world.z, 0D, 0.25D, 0D);
+
+            poseStack.popPose();
+        }
+
+        super.renderRecursively(poseStack, entity, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, color);
     }
 }

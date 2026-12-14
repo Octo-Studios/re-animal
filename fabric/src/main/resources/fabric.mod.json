@@ -22,6 +22,9 @@
     "jade": [
       "it.hurts.shatterbyte.reanimal.compat.jade.ReAnimalJadePlugin"
     ],
+    "emi": [
+      "it.hurts.shatterbyte.reanimal.client.compat.emi.ReAnimalEmiPlugin"
+    ],
     "jei_mod_plugin": [
       "it.hurts.shatterbyte.reanimal.client.compat.jei.ReAnimalJeiPlugin"
     ],
@@ -38,8 +41,11 @@
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": ">=${fabric_version}",
     "geckolib": ">=${geckolib_version}",
-    "shatterlib": ">=${shatterlib_version}",
+    "octolib": ">=${octolib_version}",
     "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}"
+  },
+  "breaks": {
+    "sodium": "<${sodium_min_version}"
   }
 }

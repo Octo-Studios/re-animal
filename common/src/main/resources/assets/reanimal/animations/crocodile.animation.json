@@ -127,19 +127,19 @@
 		"animation.crocodile.land_pose": {
 			"loop": true,
 			"bones": {
-				"left_leg_1": {
+				"pose_left_leg_1": {
 					"rotation": [0, 0, 0],
 					"position": [0, 0, 0]
 				},
-				"left_leg_2": {
+				"pose_left_leg_2": {
 					"rotation": [0, 0, 0],
 					"position": [0, 0, 0]
 				},
-				"right_leg_1": {
+				"pose_right_leg_1": {
 					"rotation": [0, 0, 0],
 					"position": [0, 0, 0]
 				},
-				"right_leg_2": {
+				"pose_right_leg_2": {
 					"rotation": [0, 0, 0],
 					"position": [0, 0, 0]
 				}
@@ -148,19 +148,19 @@
 		"animation.crocodile.swim_pose": {
 			"loop": true,
 			"bones": {
-				"left_leg_1": {
+				"pose_left_leg_1": {
 					"rotation": [85, 10, 0],
 					"position": [0, -1, -1]
 				},
-				"left_leg_2": {
+				"pose_left_leg_2": {
 					"rotation": [85, 10, 0],
 					"position": [0, -1, -1]
 				},
-				"right_leg_1": {
+				"pose_right_leg_1": {
 					"rotation": [85, -10, 0],
 					"position": [0, -1, -1]
 				},
-				"right_leg_2": {
+				"pose_right_leg_2": {
 					"rotation": [85, -10, 0],
 					"position": [0, -1, -1]
 				}
@@ -169,7 +169,7 @@
 		"animation.crocodile.bite": {
 			"animation_length": 1.0,
 			"bones": {
-				"head": {
+				"mouth_head": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.25": {"vector": [-8, 0, 0], "easing": "easeInOutSine"},
@@ -180,7 +180,7 @@
 					},
 					"position": [0, 0, 0]
 				},
-				"lower_jaw": {
+				"mouth_lower_jaw": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.25": {"vector": [30, 0, 0], "easing": "easeInOutSine"},
@@ -194,7 +194,7 @@
 						"1.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"upper_jaw": {
+				"mouth_upper_jaw": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.25": {"vector": [-12, 0, 0], "easing": "easeInOutSine"},
@@ -214,7 +214,7 @@
 			"loop": false,
 			"animation_length": 1.5833,
 			"bones": {
-				"body": {
+				"spin_body": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.5417": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -229,7 +229,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"left_leg_1": {
+				"spin_left_leg_1": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.5": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -238,7 +238,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"left_leg_2": {
+				"spin_left_leg_2": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.5": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -247,7 +247,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"right_leg_2": {
+				"spin_right_leg_2": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.875": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -256,7 +256,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"right_leg_1": {
+				"spin_right_leg_1": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.875": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -265,7 +265,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"tail_1": {
+				"spin_tail_1": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.5": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -274,7 +274,7 @@
 						"1.5833": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
 					}
 				},
-				"tail_2": {
+				"spin_tail_2": {
 					"rotation": {
 						"0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
 						"0.5": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
@@ -358,14 +358,14 @@
 		"animation.crocodile.hold": {
 			"loop": "hold_on_last_frame",
 			"bones": {
-				"lower_jaw": {
+				"mouth_lower_jaw": {
 					"rotation": [15, 0, 0],
 					"position": [0, -0.25, 0.5]
 				},
-				"upper_jaw": {
+				"mouth_upper_jaw": {
 					"rotation": [-5, 0, 0]
 				},
-				"head": {
+				"mouth_head": {
 					"rotation": [-3, 0, 0]
 				}
 			}

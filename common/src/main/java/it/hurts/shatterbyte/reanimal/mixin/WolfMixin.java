@@ -3,14 +3,13 @@ package it.hurts.shatterbyte.reanimal.mixin;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallPlay;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.WolfPlayWithBallGoal;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -43,13 +42,13 @@ public abstract class WolfMixin extends TamableAnimal {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$saveBallPlay(ValueOutput output, CallbackInfo callback) {
+    private void reanimal$saveBallPlay(CompoundTag output, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.save(output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void reanimal$loadBallPlay(ValueInput input, CallbackInfo callback) {
+    private void reanimal$loadBallPlay(CompoundTag input, CallbackInfo callback) {
         if (!this.level().isClientSide())
             this.reanimal$ballPlay.load(input);
     }

@@ -1,13 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.animation.object.PlayState;
-import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.util.GeckoLibUtil;
+import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
@@ -33,10 +26,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -44,17 +37,24 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable, VariantAnimal {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.starfish.idle");
@@ -92,8 +92,8 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    protected AABB makeBoundingBox(Vec3 position) {
-        return this.getSurfaceBounds(super.makeBoundingBox(position), this.getClimbingSide());
+    protected AABB makeBoundingBox() {
+        return this.getSurfaceBounds(super.makeBoundingBox(), this.getClimbingSide());
     }
 
     @Override
@@ -146,12 +146,14 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    protected void customServerAiStep(ServerLevel serverLevel) {
+    protected void customServerAiStep() {
+        var serverLevel = (ServerLevel) this.level();
+
         ((Brain<StarfishEntity>) this.getBrain()).tick(serverLevel, this);
 
         StarfishAI.updateActivity(this);
 
-        super.customServerAiStep(serverLevel);
+        super.customServerAiStep();
     }
 
     @Override
@@ -170,7 +172,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
                     candidate -> !(candidate instanceof StarfishEntity) && !(candidate instanceof SeaUrchinEntity));
 
             for (var target : targets)
-                if (target.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 5F))
+                if (target.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 5F))
                     target.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 200, 0));
         }
     }
@@ -192,7 +194,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
 
-                this.hurtServer(level, this.damageSources().dryOut(), 2F);
+                this.hurt(this.damageSources().dryOut(), 2F);
             }
         } else {
             this.setAirSupply(this.getMaxAirSupply());
@@ -204,16 +206,19 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel))
+            return false;
+
         if (source.is(ReAnimalDamageTypes.SEA_URCHIN_SPIKES) || source.is(ReAnimalDamageTypes.STARFISH_SPIKES))
             return false;
 
-        var result = super.hurtServer(level, source, amount);
+        var result = super.hurt(source, amount);
 
         if (result) {
             var attacker = ReAnimalDamageTypes.getUnarmedMeleeAttacker(this, source);
 
-            if (attacker != null && attacker.hurtServer(level, ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 3F))
+            if (attacker != null && attacker.hurt(ReAnimalDamageTypes.source(this, ReAnimalDamageTypes.STARFISH_SPIKES), 3F))
                 attacker.addEffect(new MobEffectInstance(ReAnimalMobEffects.CRAMPS, 100, 0));
         }
 
@@ -234,8 +239,8 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public void onElasticLeashPull() {
-        super.onElasticLeashPull();
+    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
+        super.elasticRangeLeashBehaviour(holder, distance);
 
         this.setEating(false);
 
@@ -253,13 +258,13 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
             var crawlMovement = followingPath ? navigation.getMotion() : navigation.adjustSurfaceMovement(this.position(), Vec3.ZERO, side);
 
             this.move(MoverType.SELF, this.getDeltaMovement().add(crawlMovement));
-            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInWater() ? this.getWaterSlowDown() : INPUT_FRICTION));
+            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInWater() ? this.getWaterSlowDown() : 0.98F));
 
             this.setOnGround(side == Direction.DOWN && navigation.hasSupport(this.position(), side));
             this.resetFallDistance();
         } else {
             if (!this.level().isClientSide() && side != Direction.DOWN
-                    && (side == Direction.UP || this.level().noCollision(this, super.makeBoundingBox(this.position()))))
+                    && (side == Direction.UP || this.level().noCollision(this, super.makeBoundingBox())))
                 this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
 
             super.travel(vec);
@@ -291,13 +296,18 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason type) {
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType type) {
         return true;
     }
 
     @Override
-    protected Brain<StarfishEntity> makeBrain(Brain.Packed packed) {
-        return StarfishAI.BRAIN_PROVIDER.makeBrain(this, packed);
+    protected Brain.Provider<StarfishEntity> brainProvider() {
+        return StarfishAI.BRAIN_PROVIDER;
+    }
+
+    @Override
+    protected Brain<StarfishEntity> makeBrain(Dynamic<?> dynamic) {
+        return StarfishAI.makeBrain(this.brainProvider().makeBrain(dynamic));
     }
 
     @Override
@@ -310,7 +320,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public void addAdditionalSaveData(ValueOutput tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt("variant", this.getVariant());
@@ -319,12 +329,12 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public void readAdditionalSaveData(ValueInput tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setVariant(tag.getIntOr("variant", this.getVariant()));
-        this.setClimbingSide(Direction.from3DDataValue(tag.getIntOr("ClimbingSide", Direction.DOWN.get3DDataValue())), Vec3.ZERO);
-        this.setFromBucket(tag.getBooleanOr("FromBucket", false));
+        this.setVariant(tag.contains("variant") ? tag.getInt("variant") : this.getVariant());
+        this.setClimbingSide(Direction.from3DDataValue(tag.contains("ClimbingSide") ? tag.getInt("ClimbingSide") : Direction.DOWN.get3DDataValue()), Vec3.ZERO);
+        this.setFromBucket(tag.getBoolean("FromBucket"));
     }
 
     @Override
@@ -349,7 +359,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     @Override
     public void loadFromBucketTag(CompoundTag tag) {
-        AnimalBucketData.load(this, tag, this::setAgeLocked, this::setVariant);
+        AnimalBucketData.load(this, tag, this::setVariant);
     }
 
     @Override
@@ -389,7 +399,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-        var baby = ReAnimalEntities.STARFISH.create(level, EntitySpawnReason.BREEDING);
+        var baby = ReAnimalEntities.STARFISH.create(level);
 
         if (baby != null)
             baby.setBaby(true);
@@ -404,12 +414,12 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>("main", 5, this::mainPredicate));
+        controllers.add(new AnimationController<>(this, "main", 5, this::mainPredicate));
     }
 
-    private PlayState mainPredicate(AnimationTest<StarfishEntity> state) {
-        var controller = state.controller();
-        var entity = state.animatable();
+    private PlayState mainPredicate(AnimationState<StarfishEntity> state) {
+        var controller = state.getController();
+        var entity = state.getAnimatable();
 
         if (!entity.onGround() || entity.walkAnimation.isMoving())
             controller.setAnimation(WOBBLE);
@@ -421,7 +431,6 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createLivingAttributes()
-                .add(Attributes.TEMPT_RANGE, 10D)
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.025D)
                 .add(Attributes.ATTACK_DAMAGE, 2D)

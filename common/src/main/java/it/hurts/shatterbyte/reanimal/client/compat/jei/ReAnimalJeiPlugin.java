@@ -5,13 +5,13 @@ import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 @JeiPlugin
 public class ReAnimalJeiPlugin implements IModPlugin {
     @Override
-    public Identifier getPluginUid() {
-        return Identifier.fromNamespaceAndPath(ReAnimal.MODID, "main");
+    public ResourceLocation getPluginUid() {
+        return ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "main");
     }
 
     @Override

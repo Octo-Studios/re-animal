@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.LookAtTargetSink;
@@ -21,6 +20,7 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 
 import java.util.List;
+import java.util.Set;
 
 public class JellyfishAI {
     static final double BREED_DISTANCE = 2D;
@@ -28,16 +28,37 @@ public class JellyfishAI {
 
     static final Brain.Provider<JellyfishEntity> BRAIN_PROVIDER = Brain.provider(
             List.of(
-                    SensorType.NEAREST_LIVING_ENTITIES
+                    MemoryModuleType.WALK_TARGET,
+                    MemoryModuleType.LOOK_TARGET,
+                    MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
+                    MemoryModuleType.PATH,
+                    MemoryModuleType.IS_PANICKING,
+                    MemoryModuleType.HURT_BY,
+                    MemoryModuleType.HURT_BY_ENTITY,
+                    MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                    MemoryModuleType.GAZE_COOLDOWN_TICKS,
+                    MemoryModuleType.AVOID_TARGET,
+                    MemoryModuleType.BREED_TARGET
             ),
-            entity -> List.of(
-                    initCoreActivity(),
-                    initIdleActivity()
+            List.of(
+                    SensorType.NEAREST_LIVING_ENTITIES
             )
     );
 
-    private static ActivityData<JellyfishEntity> initCoreActivity() {
-        return ActivityData.create(
+    static Brain<JellyfishEntity> makeBrain(Brain<JellyfishEntity> brain) {
+        initCoreActivity(brain);
+        initIdleActivity(brain);
+
+        brain.setCoreActivities(Set.of(Activity.CORE));
+        brain.setDefaultActivity(Activity.IDLE);
+
+        brain.useDefaultActivity();
+
+        return brain;
+    }
+
+    private static void initCoreActivity(Brain<JellyfishEntity> brain) {
+        brain.addActivity(
                 Activity.CORE,
                 0,
                 ImmutableList.of(
@@ -47,8 +68,8 @@ public class JellyfishAI {
         );
     }
 
-    private static ActivityData<JellyfishEntity> initIdleActivity() {
-        return ActivityData.create(
+    private static void initIdleActivity(Brain<JellyfishEntity> brain) {
+        brain.addActivity(
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(1, new JellyfishBreed()),
@@ -134,6 +155,7 @@ public class JellyfishAI {
         ).apply(instance, (avoidTarget, breedTarget) -> (level, jellyfish, gameTime) -> {
             var away = jellyfish.position().subtract(instance.get(avoidTarget).position());
             var direction = away.normalize();
+
             var next = BlockPos.containing(jellyfish.getBoundingBox().getCenter().add(direction));
 
             if (level.getBlockState(next).isAir())
@@ -156,6 +178,7 @@ public class JellyfishAI {
                 jellyfish.setMovementVector(0F, 0F, 0F);
             else if (!jellyfish.hasMovementVector() || !jellyfish.isInWater() || jellyfish.getRandom().nextInt(80) == 0) {
                 var angle = jellyfish.getRandom().nextFloat() * (float) (Math.PI * 2);
+
                 var x = Mth.cos(angle) * 0.08F;
                 var y = -0.14F + jellyfish.getRandom().nextFloat() * 0.28F;
                 var z = Mth.sin(angle) * 0.08F;

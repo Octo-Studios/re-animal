@@ -1,10 +1,8 @@
 package it.hurts.shatterbyte.reanimal.client.light;
 
-import net.minecraft.client.renderer.LightmapRenderStateExtractor;
-import net.minecraft.client.renderer.state.LightmapRenderState;
-import net.minecraft.util.LightCoordsUtil;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
-import org.joml.Vector3f;
 
 public final class GlowLightmap {
     private static volatile int[] colors = new int[256];
@@ -12,34 +10,14 @@ public final class GlowLightmap {
     private GlowLightmap() {
     }
 
-    public static void update(LightmapRenderState state) {
-        if (!state.needsUpdate)
-            return;
-
+    public static void update(NativeImage pixels) {
         var updatedColors = new int[256];
         var previousColors = colors;
         var backgroundChanged = false;
-        var ambient = new Vector3f(state.ambientColor).max(new Vector3f(state.nightVisionColor).mul(state.nightVisionEffectIntensity));
 
         for (var sky = 0; sky < 16; sky++) {
-            var background = new Vector3f(state.skyLightColor).mul(brightness(sky) * state.skyFactor).add(ambient);
-
-            for (var block = 0; block < 16; block++) {
-                var level = block / 15F;
-                var tintBlend = 2F * level - 1F;
-                var color = new Vector3f(state.blockLightTint).lerp(LightmapRenderStateExtractor.WHITE, 0.9F * tintBlend * tintBlend)
-                        .mul(brightness(block) * state.blockFactor).add(background)
-                        .mul(1F - 0.3F * state.bossOverlayWorldDarkening, 1F - 0.4F * state.bossOverlayWorldDarkening, 1F - 0.4F * state.bossOverlayWorldDarkening)
-                        .sub(state.darknessEffectScale, state.darknessEffectScale, state.darknessEffectScale);
-
-                color.set(Math.clamp(color.x, 0F, 1F), Math.clamp(color.y, 0F, 1F), Math.clamp(color.z, 0F, 1F));
-
-                var inverseBrightness = 1F - Math.max(color.x, Math.max(color.y, color.z));
-
-                color.mul(1F + state.brightness * (inverseBrightness + inverseBrightness * inverseBrightness + inverseBrightness * inverseBrightness * inverseBrightness));
-
-                updatedColors[sky * 16 + block] = Math.round(color.x * 255F) << 16 | Math.round(color.y * 255F) << 8 | Math.round(color.z * 255F);
-            }
+            for (var block = 0; block < 16; block++)
+                updatedColors[sky * 16 + block] = FastColor.ABGR32.fromArgb32(pixels.getPixelRGBA(block, sky));
 
             backgroundChanged |= updatedColors[sky * 16] != previousColors[sky * 16];
         }
@@ -52,19 +30,14 @@ public final class GlowLightmap {
 
     public static int tint(int lightCoords, float red, float green, float blue, float amount) {
         var snapshot = colors;
-        var block = LightCoordsUtil.smoothBlock(lightCoords) / 16F;
-        var sky = LightCoordsUtil.smoothSky(lightCoords) / 16F;
+
+        var block = (lightCoords & 0xFF) / 16F;
+        var sky = (lightCoords >> 16 & 0xFF) / 16F;
 
         return 0xFF000000
                 | channel(snapshot, block, sky, 16, red, amount) << 16
                 | channel(snapshot, block, sky, 8, green, amount) << 8
                 | channel(snapshot, block, sky, 0, blue, amount);
-    }
-
-    private static float brightness(int level) {
-        var value = level / 15F;
-
-        return value / (4F - 3F * value);
     }
 
     private static int channel(int[] snapshot, float block, float sky, int shift, float tintChannel, float amount) {

@@ -1,7 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.dolphin.Dolphin;
+import net.minecraft.world.entity.animal.Dolphin;
 
 import java.util.EnumSet;
 
