@@ -37,16 +37,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable {
@@ -71,8 +71,10 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     public SeaUrchinEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
-        this.setPathfindingMalus(PathType.WATER_BORDER, 16F);
+        this.setMaxUpStep(1.1F);
+
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 16F);
     }
 
     @Override
@@ -141,14 +143,24 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public MobType getMobType() {
+        return MobType.WATER;
+    }
 
-        builder.define(EATING, false);
-        builder.define(ROLLING, false);
-        builder.define(CLIMBING_SIDE, Direction.DOWN);
-        builder.define(FROM_BUCKET, false);
-        builder.define(ROLL_ROTATION, new Quaternionf());
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(EATING, false);
+        this.entityData.define(ROLLING, false);
+        this.entityData.define(CLIMBING_SIDE, Direction.DOWN);
+        this.entityData.define(FROM_BUCKET, false);
+        this.entityData.define(ROLL_ROTATION, new Quaternionf());
     }
 
     @Override
@@ -206,8 +218,9 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         this.startRolling();
     }
@@ -273,7 +286,7 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     public void travel(Vec3 vec) {
         if (this.isRolling()) {
             var water = this.isInWater();
-            var gravity = this.getGravity() / (water ? 16D : 1D);
+            var gravity = this.isNoGravity() ? 0D : 0.08D / (water ? 16D : 1D);
             var movement = this.getDeltaMovement().add(0D, -gravity, 0D);
 
             this.setDeltaMovement(movement);
@@ -459,10 +472,9 @@ public class SeaUrchinEntity extends Animal implements GeoEntity, SurfaceGrazer,
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.025D)
-                .add(Attributes.FOLLOW_RANGE, 4D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.FOLLOW_RANGE, 4D);
     }
 }

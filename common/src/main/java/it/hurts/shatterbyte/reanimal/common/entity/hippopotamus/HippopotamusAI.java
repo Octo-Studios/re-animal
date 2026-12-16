@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.entity.hippopotamus;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.SeekShallowWater;
@@ -12,7 +13,6 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -31,7 +31,7 @@ import net.minecraft.world.entity.ai.util.RandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
@@ -115,7 +115,7 @@ public class HippopotamusAI {
                         Pair.of(0, StartAttacking.<HippopotamusEntity>create(entity -> findNearestAttackableEntity((ServerLevel) entity.level(), entity))),
                         Pair.of(1, new LayBehavior()),
                         Pair.of(2, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(3, new AnimalMakeLove(ReAnimalEntities.HIPPOPOTAMUS, 1F, 1)),
+                        Pair.of(3, new AnimalCourtship()),
                         Pair.of(
                                 4,
                                 new RunOne<>(
@@ -208,7 +208,7 @@ public class HippopotamusAI {
     }
 
     public static boolean isValidTarget(HippopotamusEntity self, LivingEntity target) {
-        return !self.isBaby() && !self.isPanicking() && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
+        return !self.isBaby() && !self.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !needsAir(self) && target.getType() != ReAnimalEntities.HIPPOPOTAMUS && !(target instanceof Monster)
                 && (!self.isLeashed() || self.isWithinRestriction(target.blockPosition()) || self.canBite(target))
                 && self.level() instanceof ServerLevel && BrainUtil.canPursueTarget(self, target) && !HippopotamusAI.isHoldingFavoriteFood(target);
     }
@@ -219,7 +219,7 @@ public class HippopotamusAI {
 
     private static class HippopotamusPanic extends FleeToPosition<HippopotamusEntity> {
         private HippopotamusPanic() {
-            super(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES, HippopotamusPanic::getPanicPosition);
+            super(2.5F, mob -> mob.isBaby() ? ReAnimalTags.DamageTypes.PANIC_CAUSES : ReAnimalTags.DamageTypes.PANIC_ENVIRONMENTAL_CAUSES, HippopotamusPanic::getPanicPosition);
         }
 
         private static Vec3 getPanicPosition(HippopotamusEntity entity) {
@@ -311,13 +311,13 @@ public class HippopotamusAI {
                     targets.add(pos);
             }
 
-            var waterMalus = entity.getPathfindingMalus(PathType.WATER);
+            var waterMalus = entity.getPathfindingMalus(BlockPathTypes.WATER);
 
-            entity.setPathfindingMalus(PathType.WATER, 0F);
+            entity.setPathfindingMalus(BlockPathTypes.WATER, 0F);
 
             var path = navigation.createPath(targets, 0);
 
-            entity.setPathfindingMalus(PathType.WATER, waterMalus);
+            entity.setPathfindingMalus(BlockPathTypes.WATER, waterMalus);
 
             if (path != null) {
                 navigation.moveTo(path, 1.5D);

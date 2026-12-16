@@ -40,17 +40,6 @@ repositories {
             includeGroupAndSubgroups('org.spongepowered')
         }
     }
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'CaffeineMC'
-                url = 'https://maven.caffeinemc.net/releases'
-            }
-        }
-        filter {
-            includeGroup 'net.caffeinemc'
-        }
-    }
     maven { url = 'https://maven.architectury.dev/' }
     maven {
         name = 'Shatterbyte'
@@ -108,12 +97,14 @@ processResources {
             'mod_id'                       : mod_id,
             'license'                      : license,
             'description'                  : project.description ?: '',
-            'neoforge_version'             : neoforge_version,
-            'neoforge_loader_version_range': neoforge_loader_version_range,
+            'forge_version'                : forge_version,
+            'forge_loader_version_range'   : forge_loader_version_range,
             'java_version'                 : java_version,
             'mod_tracker'                  : mod_tracker,
             'geckolib_version'             : geckolib_version,
-            'octolib_version'              : octolib_version.split('[+]')[0],
+            'octolib_version'              : octolib_version,
+            'architectury_version'         : architectury_version,
+            'embeddium_version'            : embeddium_version.split('[+]')[0],
             'sodium_min_version'           : sodium_min_version
     ]
 
@@ -121,7 +112,7 @@ processResources {
         key, value -> [(key): value instanceof String ? value.replace("\n", "\\\\n") : value]
     }
 
-    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+    filesMatching('META-INF/mods.toml') {
         expand expandProps
     }
 

@@ -3,8 +3,9 @@ package it.hurts.shatterbyte.reanimal.common.entity.hedgehog;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -12,9 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,7 +54,7 @@ public class HedgehogAI {
                     MemoryModuleType.GAZE_COOLDOWN_TICKS,
                     MemoryModuleType.ATTACK_TARGET,
                     MemoryModuleType.ATTACK_COOLING_DOWN,
-                    MemoryModuleType.DANGER_DETECTED_RECENTLY
+                    ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY
             ),
             List.of(
                     SensorType.NEAREST_LIVING_ENTITIES,
@@ -84,7 +83,7 @@ public class HedgehogAI {
 
     private static OneShot<HedgehogEntity> startUnrolling() {
         return BehaviorBuilder.create(
-                instance -> instance.group(instance.absent(MemoryModuleType.DANGER_DETECTED_RECENTLY))
+                instance -> instance.group(instance.absent(ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY))
                         .apply(instance, accessor -> (level, entity, gameTime) -> entity.startUnrolling())
         );
     }
@@ -119,7 +118,7 @@ public class HedgehogAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.HEDGEHOG, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(2, StartAttacking.create(HedgehogAI::canHunt, HedgehogAI::findNearestPrey)),
                         Pair.of(3, new HedgehogPickupItem()),
                         Pair.of(
@@ -155,7 +154,7 @@ public class HedgehogAI {
                 Activity.PANIC,
                 ImmutableList.of(Pair.of(0, new HedgehogBallUp())),
                 Set.of(
-                        Pair.of(MemoryModuleType.DANGER_DETECTED_RECENTLY, MemoryStatus.VALUE_PRESENT),
+                        Pair.of(ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY, MemoryStatus.VALUE_PRESENT),
                         Pair.of(MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT)
                 )
         );
@@ -193,7 +192,7 @@ public class HedgehogAI {
 
         return !entity.isBaby() && !entity.isPassenger() && !entity.isScared() && !entity.isDigging() && !entity.isInLove()
                 && !brain.hasMemoryValue(MemoryModuleType.IS_PANICKING)
-                && !brain.hasMemoryValue(MemoryModuleType.DANGER_DETECTED_RECENTLY)
+                && !brain.hasMemoryValue(ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY)
                 && !brain.hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER);
     }
 
@@ -220,7 +219,7 @@ public class HedgehogAI {
                     MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT,
-                    MemoryModuleType.DANGER_DETECTED_RECENTLY, MemoryStatus.VALUE_ABSENT,
+                    ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT,
                     MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT
             ), DIG_DURATION_TICKS);
@@ -229,7 +228,7 @@ public class HedgehogAI {
         @Override
         protected boolean checkExtraStartConditions(ServerLevel level, HedgehogEntity entity) {
             if (!entity.getBrain().isActive(Activity.IDLE) || level.getGameTime() < this.nextDigTick || entity.isLeashed()
-                    || !entity.onGround() || entity.isInLiquid() || entity.isPassenger() || entity.isScared() || entity.isInLove())
+                    || !entity.onGround() || entity.isInWaterOrBubble() || entity.isInLava() || entity.isPassenger() || entity.isScared() || entity.isInLove())
                 return false;
 
             var front = entity.position().add(new Vec3(0D, 0D, entity.getBbWidth() * 0.5D).yRot(-entity.yBodyRot * Mth.DEG_TO_RAD));
@@ -270,10 +269,10 @@ public class HedgehogAI {
         protected boolean canStillUse(ServerLevel level, HedgehogEntity entity, long gameTime) {
             var brain = entity.getBrain();
 
-            return entity.isDigging() && entity.onGround() && !entity.isInLiquid() && !entity.isPassenger() && !entity.isLeashed()
+            return entity.isDigging() && entity.onGround() && !entity.isInWaterOrBubble() && !entity.isInLava() && !entity.isPassenger() && !entity.isLeashed()
                     && !entity.isScared() && !entity.isInLove()
                     && !brain.hasMemoryValue(MemoryModuleType.IS_PANICKING)
-                    && !brain.hasMemoryValue(MemoryModuleType.DANGER_DETECTED_RECENTLY)
+                    && !brain.hasMemoryValue(ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY)
                     && !brain.hasMemoryValue(MemoryModuleType.TEMPTING_PLAYER)
                     && !brain.hasMemoryValue(MemoryModuleType.BREED_TARGET)
                     && level.getBlockState(this.target).is(ReAnimalTags.Blocks.HEDGEHOG_DIGGABLE);
@@ -297,7 +296,7 @@ public class HedgehogAI {
     }
 
     public static class HedgehogBallUp extends Behavior<HedgehogEntity> {
-        static final int BALL_UP_STAY_IN_STATE = 5 * TimeUtil.SECONDS_PER_MINUTE * 20;
+        static final int BALL_UP_STAY_IN_STATE = 5 * 60 * 20;
 
         int nextPeekTimer = 0;
         boolean dangerWasAround;
@@ -317,7 +316,7 @@ public class HedgehogAI {
             } else {
                 var state = entity.getState();
 
-                var dangerTicksRemaining = entity.getBrain().getTimeUntilExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY);
+                var dangerTicksRemaining = entity.getBrain().getTimeUntilExpiry(ReAnimalSensorTypes.DANGER_DETECTED_RECENTLY);
                 var dangerNearby = dangerTicksRemaining > 75L;
 
                 if (dangerNearby != this.dangerWasAround)
@@ -361,9 +360,9 @@ public class HedgehogAI {
         }
     }
 
-    public static class HedgehogPanic extends AnimalPanic<HedgehogEntity> {
+    public static class HedgehogPanic extends FleeToPosition<HedgehogEntity> {
         public HedgehogPanic(float speedMultiplier) {
-            super(speedMultiplier, mob -> DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES);
+            super(speedMultiplier, mob -> ReAnimalTags.DamageTypes.PANIC_ENVIRONMENTAL_CAUSES);
         }
 
         protected void start(ServerLevel level, HedgehogEntity entity, long gameTime) {
@@ -478,7 +477,7 @@ public class HedgehogAI {
             if (items.isEmpty())
                 return null;
 
-            var nearest = items.getFirst();
+            var nearest = items.get(0);
             var nearestDistanceSqr = entity.distanceToSqr(nearest);
 
             for (var item : items) {

@@ -6,7 +6,6 @@ import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,20 +57,16 @@ public final class ObservedPerch {
         var seatedAnimal = (PerchingAnimalEntity) animal.getType().create(animal.level());
 
         seatedAnimal.setId(-1);
-        seatedAnimal.moveTo(animal.position(), 0F, 0F);
+        seatedAnimal.moveTo(animal.getX(), animal.getY(), animal.getZ(), 0F, 0F);
         seatedAnimal.setOnGround(true);
 
         if (seatedAnimal instanceof VariantAnimal variantAnimal)
             variantAnimal.setVariant(variant);
 
         var model = PerchModel.captureSeated(seatedAnimal);
-        var bodyScale = animal.getScale() / seatedAnimal.getScale();
 
-        this.footprint = PerchFootprint.from(model, bodyScale);
-
-        var scale = new Matrix4f().scaling(bodyScale);
-
-        this.bodyVolumes = model.boxes.stream().flatMap(box -> box.visibleVolumes().stream()).map(volume -> volume.transform(scale)).toList();
+        this.footprint = PerchFootprint.from(model);
+        this.bodyVolumes = model.boxes.stream().flatMap(box -> box.visibleVolumes().stream()).toList();
     }
 
     private static ObservedPerch getPlacement(PerchingAnimalEntity animal, LivingEntity host) {
@@ -163,7 +158,7 @@ public final class ObservedPerch {
         var offset = available ? this.position : new Vector3f();
         var normal = available ? this.normal : new Vector3f();
 
-        Minecraft.getInstance().getConnection().send(new ServerboundCustomPayloadPacket(new PerchReport(animal.getId(), this.hostId, this.seed, result, offset, normal)));
+        new PerchReport(animal.getId(), this.hostId, this.seed, result, offset, normal).send();
 
         this.reportedPosition = offset;
         this.reportedNormal = normal;
@@ -392,7 +387,7 @@ public final class ObservedPerch {
         for (var bodyVolume : this.bodyVolumes) {
             var placedVolume = bodyVolume.transform(pose);
 
-            if (!host.level().noBlockCollision(animal, placedVolume.bounds(host.position())))
+            if (host.level().getBlockCollisions(animal, placedVolume.bounds(host.position())).iterator().hasNext())
                 return false;
 
             for (var obstacle : obstacles)

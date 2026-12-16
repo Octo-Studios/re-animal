@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import it.hurts.shatterbyte.reanimal.client.model.crocodile.CrocodileModel;
 import it.hurts.shatterbyte.reanimal.common.entity.crocodile.CrocodileEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -14,13 +15,15 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity> {
     }
 
     @Override
-    protected float getShadowRadius(CrocodileEntity entity) {
-        return entity.isBaby() ? 0.25F : 0.6F;
+    public void render(CrocodileEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        this.shadowRadius = entity.isBaby() ? 0.5F : 0.6F;
+
+        super.render(entity, yaw, partialTick, poseStack, bufferSource, packedLight);
     }
 
     @Override
-    protected void applyRotations(CrocodileEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
+    protected void applyRotations(CrocodileEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
 
         if (!entity.isInWater())
             return;

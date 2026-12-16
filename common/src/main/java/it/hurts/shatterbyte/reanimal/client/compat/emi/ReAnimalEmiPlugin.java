@@ -15,11 +15,11 @@ import java.util.Arrays;
 public class ReAnimalEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry registry) {
-        for (var holder : registry.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (!(holder.value() instanceof BallRecipe recipe))
+        for (var craftingRecipe : registry.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (!(craftingRecipe instanceof BallRecipe recipe))
                 continue;
 
-            registry.removeRecipes(existing -> !(existing instanceof BallEmiRecipe) && holder.id().equals(existing.getId()));
+            registry.removeRecipes(existing -> !(existing instanceof BallEmiRecipe) && recipe.getId().equals(existing.getId()));
 
             var ingredients = recipe.getIngredients();
 
@@ -43,7 +43,7 @@ public class ReAnimalEmiPlugin implements EmiPlugin {
             }
 
             if (BallRecipe.DYE_SLOTS.stream().noneMatch(slot -> inputs.get(slot).isEmpty()))
-                registry.addRecipe(new BallEmiRecipe(holder.id(), inputs));
+                registry.addRecipe(new BallEmiRecipe(recipe.getId(), inputs));
         }
     }
 }

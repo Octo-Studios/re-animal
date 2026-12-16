@@ -10,10 +10,12 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity> {
 
     public SeaUrchinRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new SeaUrchinModel());
+
+        this.shadowRadius = 0.25F;
     }
 
     @Override
-    protected void applyRotations(SeaUrchinEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(SeaUrchinEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var isBaby = entity.isBaby();
         var centerHeight = (isBaby ? 2.5D : 6D) / 16D;
 
@@ -21,11 +23,6 @@ public class SeaUrchinRenderer extends GeoEntityRenderer<SeaUrchinEntity> {
         poseStack.mulPose(entity.getRenderRotation(partialTick));
         poseStack.translate(0D, -centerHeight, 0D);
 
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
-    }
-
-    @Override
-    protected float getShadowRadius(SeaUrchinEntity entity) {
-        return entity.isBaby() ? 0.125F : 0.25F;
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
     }
 }

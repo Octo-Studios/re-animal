@@ -13,17 +13,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
-import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 
 public class PigeonSplatParticle extends TextureSheetParticle {
     private static final float FADE_START = 0.75F;
 
-    private final ClipContext supportCheck;
+    private final Vec3 position;
+    private final CollisionContext supportContext;
+
     private BlockPos supportPos;
     private BlockState supportState;
 
@@ -32,9 +34,8 @@ public class PigeonSplatParticle extends TextureSheetParticle {
 
         this.setSprite(sprite);
 
-        var position = new Vec3(x, y, z);
-
-        this.supportCheck = new ClipContext(position, position.subtract(0D, 1D, 0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, new EntityCollisionContext(false, y, ItemStack.EMPTY, fluid -> false, null) {});
+        this.position = new Vec3(x, y, z);
+        this.supportContext = new EntityCollisionContext(false, y, ItemStack.EMPTY, fluid -> false, null) {};
 
         this.lifetime = 2400 + this.random.nextInt(1200);
         this.gravity = 0F;
@@ -56,9 +57,16 @@ public class PigeonSplatParticle extends TextureSheetParticle {
         if (this.supportPos != null && this.level.getBlockState(this.supportPos) == this.supportState)
             return;
 
-        var hit = this.level.clip(this.supportCheck);
+        var end = this.position.subtract(0D, 1D, 0D);
 
-        if (hit.getType() == HitResult.Type.MISS || hit.isInside() || this.y > hit.getLocation().y + 1D / 16D) {
+        var hit = BlockGetter.traverseBlocks(this.position, end, this.level, (level, pos) -> {
+            var state = level.getBlockState(pos);
+            var shape = state.getCollisionShape(level, pos, this.supportContext);
+
+            return level.clipWithInteractionOverride(this.position, end, pos, shape, state);
+        }, level -> null);
+
+        if (hit == null || hit.isInside() || this.y > hit.getLocation().y + 1D / 16D) {
             this.remove();
 
             return;
@@ -74,12 +82,17 @@ public class PigeonSplatParticle extends TextureSheetParticle {
 
         this.alpha = 1F - Mth.clamp((progress - FADE_START) / (1F - FADE_START), 0F, 1F);
 
-        var rotation = new Quaternionf();
+        var cameraPos = camera.getPosition();
+        var pose = new Matrix4f().translation((float) (this.x - cameraPos.x), (float) (this.y - cameraPos.y), (float) (this.z - cameraPos.z))
+                .rotateX(-Mth.HALF_PI)
+                .rotateZ(this.roll)
+                .scale(this.getQuadSize(partialTickTime));
+        var light = this.getLightColor(partialTickTime);
 
-        rotation.rotationX(-Mth.HALF_PI);
-        rotation.rotateZ(this.roll);
-
-        this.renderRotatedQuad(buffer, camera, rotation, partialTickTime);
+        buffer.vertex(pose, 1F, -1F, 0F).uv(this.getU1(), this.getV1()).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light).endVertex();
+        buffer.vertex(pose, 1F, 1F, 0F).uv(this.getU1(), this.getV0()).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light).endVertex();
+        buffer.vertex(pose, -1F, 1F, 0F).uv(this.getU0(), this.getV0()).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light).endVertex();
+        buffer.vertex(pose, -1F, -1F, 0F).uv(this.getU0(), this.getV1()).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light).endVertex();
     }
 
     @Override

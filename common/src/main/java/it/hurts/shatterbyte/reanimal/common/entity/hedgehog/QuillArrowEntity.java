@@ -17,16 +17,16 @@ public class QuillArrowEntity extends AbstractArrow {
         super(entityType, level);
     }
 
-    public QuillArrowEntity(Level level, double x, double y, double z, ItemStack pickup, ItemStack weapon) {
-        super(ReAnimalEntities.QUILL_ARROW, x, y, z, level, pickup, weapon);
+    public QuillArrowEntity(Level level, double x, double y, double z) {
+        super(ReAnimalEntities.QUILL_ARROW, x, y, z, level);
     }
 
-    public QuillArrowEntity(Level level, LivingEntity owner, ItemStack pickup, ItemStack weapon) {
-        super(ReAnimalEntities.QUILL_ARROW, owner, level, pickup, weapon);
+    public QuillArrowEntity(Level level, LivingEntity owner) {
+        super(ReAnimalEntities.QUILL_ARROW, owner, level);
     }
 
     @Override
-    protected ItemStack getDefaultPickupItem() {
+    protected ItemStack getPickupItem() {
         return new ItemStack(ReAnimalItems.QUILL_ARROW);
     }
 

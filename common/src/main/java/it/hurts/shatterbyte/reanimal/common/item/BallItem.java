@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.item;
 
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -12,31 +11,43 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
 
 public class BallItem extends Item {
-    public static final CustomModelData DEFAULT_MODEL_DATA = modelData(List.of(DyeColor.PINK, DyeColor.YELLOW, DyeColor.PINK, DyeColor.YELLOW));
+    public static final int DEFAULT_MODEL_DATA = modelData(List.of(DyeColor.PINK, DyeColor.YELLOW, DyeColor.PINK, DyeColor.YELLOW));
 
     public BallItem(Properties properties) {
-        super(properties.component(DataComponents.CUSTOM_MODEL_DATA, DEFAULT_MODEL_DATA));
+        super(properties);
     }
 
-    public static CustomModelData modelData(List<DyeColor> colors) {
+    private static int modelData(List<DyeColor> colors) {
         var data = 0;
 
         for (var panel = 0; panel < colors.size(); panel++)
             data |= colors.get(panel).getId() << (panel * 4);
 
-        return new CustomModelData(data);
+        return data;
+    }
+
+    public static void setColors(ItemStack stack, List<DyeColor> colors) {
+        var data = modelData(colors);
+
+        if (data == DEFAULT_MODEL_DATA)
+            stack.removeTagKey("CustomModelData");
+        else
+            stack.getOrCreateTag().putInt("CustomModelData", data);
+    }
+
+    public static int getModelData(ItemStack stack) {
+        var tag = stack.getTag();
+
+        return tag != null && tag.contains("CustomModelData") ? tag.getInt("CustomModelData") : DEFAULT_MODEL_DATA;
     }
 
     public static DyeColor getColor(ItemStack stack, int panel) {
-        var data = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, DEFAULT_MODEL_DATA);
-
-        return DyeColor.byId(data.value() >> (panel * 4) & 15);
+        return DyeColor.byId(getModelData(stack) >> (panel * 4) & 15);
     }
 
     @Override
@@ -47,7 +58,7 @@ public class BallItem extends Item {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 
@@ -61,7 +72,7 @@ public class BallItem extends Item {
         if (!(entity instanceof Player player))
             return;
 
-        var power = BowItem.getPowerForTime(this.getUseDuration(stack, entity) - remainingTime);
+        var power = BowItem.getPowerForTime(this.getUseDuration(stack) - remainingTime);
 
         if (!level.isClientSide()) {
             var ball = ReAnimalEntities.BALL.create(level);
@@ -74,7 +85,8 @@ public class BallItem extends Item {
 
             level.addFreshEntity(ball);
 
-            stack.consume(1, player);
+            if (!player.getAbilities().instabuild)
+                stack.shrink(1);
         }
 
         player.awardStat(Stats.ITEM_USED.get(this));

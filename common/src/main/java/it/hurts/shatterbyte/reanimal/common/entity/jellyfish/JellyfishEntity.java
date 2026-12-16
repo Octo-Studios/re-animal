@@ -31,6 +31,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
@@ -44,16 +45,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, VariantAnimal {
@@ -65,7 +66,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     private static final RawAnimation BABY_SWIM = RawAnimation.begin().thenLoop("animation.jellyfish_baby.swim");
     private static final RawAnimation BABY_LAND = RawAnimation.begin().thenLoop("animation.jellyfish_baby.land");
 
-    private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.46F, 0.46F).withEyeHeight(0.23F);
+    private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.scalable(0.46F, 0.46F);
 
     private static final int VARIANTS = 5;
 
@@ -110,7 +111,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     public JellyfishEntity(EntityType<? extends JellyfishEntity> entityType, Level level) {
         super(entityType, level);
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
 
         this.lookControl = new LookControl(this) {
             @Override
@@ -168,12 +169,17 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public MobType getMobType() {
+        return MobType.WATER;
+    }
 
-        builder.define(VARIANT, 0);
-        builder.define(FROM_BUCKET, false);
-        builder.define(BRIGHTENING, false);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(VARIANT, 0);
+        this.entityData.define(FROM_BUCKET, false);
+        this.entityData.define(BRIGHTENING, false);
     }
 
     @Override
@@ -401,10 +407,15 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        var dimensions = this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        var dimensions = this.isBaby() ? BABY_DIMENSIONS : super.getDimensions(pose);
 
         return dimensions.scale(1F, this.beached ? 0.65F : 1F);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dimensions.height * 0.5F;
     }
 
     @Override
@@ -442,8 +453,8 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
             if (this.hasEffect(MobEffects.LEVITATION))
                 vertical = 0.05 * (double) (this.getEffect(MobEffects.LEVITATION).getAmplifier() + 1);
-            else
-                vertical -= this.getGravity();
+            else if (!this.isNoGravity())
+                vertical -= 0.08D;
 
             this.setDeltaMovement(0D, vertical * 0.98F, 0D);
 

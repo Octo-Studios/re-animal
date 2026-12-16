@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
-    @WrapOperation(method = "die", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;dropAllDeathLoot(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
-    private void reanimal$creditPlatformLoot(LivingEntity target, ServerLevel level, DamageSource source, Operation<Void> original) {
+    @WrapOperation(method = "die", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;dropAllDeathLoot(Lnet/minecraft/world/damagesource/DamageSource;)V"))
+    private void reanimal$creditPlatformLoot(LivingEntity target, DamageSource source, Operation<Void> original) {
         if (source instanceof QuillPlatformDamageSource platform && target instanceof Mob mob)
-            source = platform.forLoot(level, mob);
+            source = platform.forLoot((ServerLevel) mob.level(), mob);
 
-        original.call(target, level, source);
+        original.call(target, source);
     }
 
     @WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V"))

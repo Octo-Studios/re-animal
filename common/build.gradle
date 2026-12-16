@@ -1,10 +1,13 @@
 plugins {
     id 'multiloader-common'
-    id 'net.neoforged.moddev'
+    id 'net.neoforged.moddev.legacyforge'
 }
 
-neoForge {
-    neoFormVersion = neo_form_version
+legacyForge {
+    enable {
+        mcpVersion = minecraft_version
+        disableRecompilation = false
+    }
 
     def at = file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
@@ -17,17 +20,16 @@ dependencies {
     compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.5.3'
     annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.5.3'
 
-    compileOnly("net.caffeinemc:sodium-neoforge-mod:${sodium_version}") { transitive = false }
+    modCompileOnly "dev.architectury:architectury-forge:${architectury_version}"
+    modCompileOnly "software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}"
+    modCompileOnly "maven.modrinth:RH2KUdKJ:${octolib_forge_version}"
 
-    compileOnlyApi("dev.architectury:architectury:${architectury_version}") { transitive = false }
-    compileOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-    compileOnly "it.hurts.octostudios.octolib:octolib-neoforge:${octolib_version}"
-
-    compileOnly "maven.modrinth:jade:${jade_version}+neoforge"
-    compileOnlyApi "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    compileOnly "dev.emi:emi-neoforge:${emi_version}+${minecraft_version}:api"
-    compileOnly("me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}") { transitive = false }
-    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${rei_version}") { transitive = false }
+    modCompileOnly "maven.modrinth:embeddium:${embeddium_version}"
+    modCompileOnly "maven.modrinth:jade:${jade_version}+forge"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modCompileOnly "dev.emi:emi-forge:${emi_version}+${minecraft_version}:api"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-forge:${rei_version}"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-forge:${rei_version}"
 }
 
 configurations {
@@ -62,8 +64,4 @@ sourceSets.configureEach {
             }
         }
     }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs << '-Xmaxerrs' << '1000'
 }

@@ -6,9 +6,9 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 public class BallModel extends GeoModel<BallEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/ball.geo.json");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/white.png");
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/ball.animation.json");
+    private static final ResourceLocation MODEL = new ResourceLocation(ReAnimal.MODID, "geo/ball.geo.json");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ReAnimal.MODID, "textures/item/ball/white.png");
+    private static final ResourceLocation ANIMATION = new ResourceLocation(ReAnimal.MODID, "animations/ball.animation.json");
 
     @Override
     public ResourceLocation getModelResource(BallEntity entity) {

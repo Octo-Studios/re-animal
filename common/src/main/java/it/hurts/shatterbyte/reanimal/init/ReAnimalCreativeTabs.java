@@ -6,8 +6,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 
 import java.util.List;
 
@@ -17,7 +18,7 @@ public class ReAnimalCreativeTabs {
     public static void init() {
         REANIMAL_TAB = Registry.register(
                 BuiltInRegistries.CREATIVE_MODE_TAB,
-                ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, ReAnimal.MODID),
+                new ResourceLocation(ReAnimal.MODID, ReAnimal.MODID),
                 CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                         .title(Component.translatable("itemGroup." + ReAnimal.MODID))
                         .icon(() -> ReAnimalItems.BUTTERFLY_SPAWN_EGG.getDefaultInstance())
@@ -35,7 +36,7 @@ public class ReAnimalCreativeTabs {
 
                             for (var form : potionForms)
                                 for (var potion : potions)
-                                    output.accept(PotionContents.createItemStack(form, potion));
+                                    output.accept(PotionUtils.setPotion(new ItemStack(form), potion));
                         })
                         .build()
         );

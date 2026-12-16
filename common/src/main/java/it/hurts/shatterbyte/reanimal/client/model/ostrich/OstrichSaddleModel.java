@@ -6,8 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 public class OstrichSaddleModel extends GeoModel<OstrichEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/ostrich_saddle.geo.json");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/ostrich_saddle.png");
+    private static final ResourceLocation MODEL = new ResourceLocation(ReAnimal.MODID, "geo/ostrich_saddle.geo.json");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ReAnimal.MODID, "textures/entity/ostrich_saddle.png");
 
     @Override
     public ResourceLocation getModelResource(OstrichEntity entity) {

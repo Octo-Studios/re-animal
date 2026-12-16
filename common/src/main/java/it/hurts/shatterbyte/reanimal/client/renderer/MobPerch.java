@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import net.minecraft.util.Mth;
@@ -16,6 +17,11 @@ public final class MobPerch {
     private static final Map<Entity, Attachment> ATTACHMENTS = new WeakHashMap<>();
 
     private MobPerch() {
+    }
+
+    public static void applyTransform(PoseStack poseStack, Matrix4f transform) {
+        poseStack.mulPoseMatrix(transform);
+        poseStack.last().pose().normal(poseStack.last().normal());
     }
 
     public static Matrix4f extract(LivingEntity animal, float partialTick) {
@@ -43,7 +49,7 @@ public final class MobPerch {
             return null;
         }
 
-        var attachmentPoint = stick.getPosition(partialTick).subtract(host.getPosition(partialTick));
+        var attachmentPoint = stick.getAttachedOffset(host, Mth.rotLerp(partialTick, host.yBodyRotO, host.yBodyRot));
 
         return extractAttachment(stick, host, partialTick, attachmentPoint.toVector3f());
     }
@@ -53,7 +59,7 @@ public final class MobPerch {
 
         if (attachment == null || attachment.hostId != host.getId()) {
             var model = PerchModel.capture(host, partialTick, null, attachmentPoint == null);
-            var target = attachmentPoint == null ? host.getPassengerRidingPosition(animal).subtract(host.position()).toVector3f() : attachmentPoint;
+            var target = attachmentPoint == null ? new Vector3f(0F, (float) host.getPassengersRidingOffset(), 0F) : attachmentPoint;
             var bestScore = Float.NEGATIVE_INFINITY;
 
             for (var box : model.boxes) {

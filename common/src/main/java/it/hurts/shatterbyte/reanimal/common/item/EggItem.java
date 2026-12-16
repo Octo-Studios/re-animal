@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.common.item;
 
-import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -15,17 +14,19 @@ import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.world.item.EggItem {
-    private final EntityType<T> projectileType;
+import java.util.function.Supplier;
 
-    public EggItem(Properties properties, EntityType<T> projectileType) {
+public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.world.item.EggItem implements ProjectileItem {
+    private final Supplier<EntityType<T>> projectileType;
+
+    public EggItem(Properties properties, Supplier<EntityType<T>> projectileType) {
         super(properties);
 
         this.projectileType = projectileType;
     }
 
     private T createEgg(Level level, Position position, ItemStack stack) {
-        var egg = this.projectileType.create(level);
+        var egg = this.projectileType.get().create(level);
 
         egg.setItem(stack);
         egg.setPos(position.x(), position.y(), position.z());
@@ -42,7 +43,7 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
     }
 
     @Override
-    public T asProjectile(Level level, Position position, ItemStack stack, Direction direction) {
+    public T asProjectile(Level level, Position position, ItemStack stack) {
         return this.createEgg(level, position, stack);
     }
 
@@ -62,7 +63,8 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
 
         player.awardStat(Stats.ITEM_USED.get(this));
 
-        stack.consume(1, player);
+        if (!player.getAbilities().instabuild)
+            stack.shrink(1);
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }

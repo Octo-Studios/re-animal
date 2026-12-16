@@ -5,12 +5,10 @@ import it.hurts.shatterbyte.reanimal.common.entity.ball.BallPlay;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.WolfPlayWithBallGoal;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,9 +25,13 @@ public abstract class WolfMixin extends TamableAnimal {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        return passenger instanceof BallEntity ball ? ball.getCarriedPosition((Wolf) (Object) this, 1F).subtract(this.position())
-                : super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        if (passenger instanceof BallEntity ball && this.hasPassenger(ball)) {
+            var mouth = ball.getCarriedPosition((Wolf) (Object) this, 1F);
+
+            move.accept(ball, mouth.x, mouth.y, mouth.z);
+        } else
+            super.positionRider(passenger, move);
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))

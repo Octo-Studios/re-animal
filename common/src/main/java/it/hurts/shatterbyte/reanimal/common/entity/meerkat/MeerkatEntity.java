@@ -27,13 +27,13 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -83,8 +83,8 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return super.getDefaultDimensions(pose).scale(1F, this.getStandState() == StandState.STANDING ? 1.5F : 1F);
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(1F, this.getStandState() == StandState.STANDING ? 1.5F : 1F);
     }
 
     @Override
@@ -185,10 +185,15 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
 
-        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
     }
 
     @Override
@@ -222,7 +227,7 @@ public class MeerkatEntity extends Animal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);

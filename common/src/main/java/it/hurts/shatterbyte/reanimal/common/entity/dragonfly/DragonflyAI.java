@@ -3,12 +3,12 @@ package it.hurts.shatterbyte.reanimal.common.entity.dragonfly;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.FlyingInsectEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.InsectPanic;
 import it.hurts.shatterbyte.reanimal.common.entity.insect.RestOnSurface;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.server.level.ServerLevel;
@@ -99,7 +99,7 @@ public class DragonflyAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.DRAGONFLY, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(2, StartAttacking.create(DragonflyAI::canHunt, DragonflyAI::findNearestPrey)),
                         Pair.of(
                                 3,

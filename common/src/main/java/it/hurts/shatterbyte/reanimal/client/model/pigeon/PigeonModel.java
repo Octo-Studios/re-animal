@@ -7,7 +7,7 @@ import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.pigeon.PigeonEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 import java.util.Set;
@@ -15,11 +15,11 @@ import java.util.Set;
 public class PigeonModel extends GeoModel<PigeonEntity> implements PerchingModel {
     private static final Set<String> PERCH_SUPPORT_BONES = Set.of("left_leg", "right_leg");
 
-    private static final ResourceLocation ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/pigeon_adult.geo.json");
-    private static final ResourceLocation BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/pigeon_baby.geo.json");
+    private static final ResourceLocation ADULT = new ResourceLocation(ReAnimal.MODID, "geo/pigeon_adult.geo.json");
+    private static final ResourceLocation BABY = new ResourceLocation(ReAnimal.MODID, "geo/pigeon_baby.geo.json");
 
-    private static final ResourceLocation ANIMATION_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/pigeon_adult.animation.json");
-    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/pigeon_baby.animation.json");
+    private static final ResourceLocation ANIMATION_ADULT = new ResourceLocation(ReAnimal.MODID, "animations/pigeon_adult.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = new ResourceLocation(ReAnimal.MODID, "animations/pigeon_baby.animation.json");
 
     @Override
     public Set<String> getPerchSupportBones() {

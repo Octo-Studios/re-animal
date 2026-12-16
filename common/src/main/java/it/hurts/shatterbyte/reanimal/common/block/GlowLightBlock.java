@@ -3,7 +3,6 @@ package it.hurts.shatterbyte.reanimal.common.block;
 import it.hurts.shatterbyte.reanimal.common.blockentity.GlowLightBlockEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -64,17 +63,17 @@ public class GlowLightBlock extends Block implements EntityBlock, SimpleWaterlog
     }
 
     public boolean canWaterlog(BlockGetter level, BlockPos pos, Fluid fluid) {
-        return SimpleWaterloggedBlock.super.canPlaceLiquid(null, level, pos, this.defaultBlockState(), fluid);
+        return SimpleWaterloggedBlock.super.canPlaceLiquid(level, pos, this.defaultBlockState(), fluid);
     }
 
     @Override
-    public boolean canPlaceLiquid(@Nullable Player user, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return fluid != Fluids.EMPTY && state.getFluidState().isEmpty();
     }
 
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-        if (!this.canPlaceLiquid(null, level, pos, state, fluidState.getType()))
+        if (!this.canPlaceLiquid(level, pos, state, fluidState.getType()))
             return false;
 
         if (SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState))

@@ -57,8 +57,8 @@ public class ImpactParticle extends TextureSheetParticle {
         var alpha = remaining * remaining * (0.4F + this.strength * 0.4F);
 
         var light = this.getLightColor(partialTick);
-        var u = this.sprite.getU(0.5F);
-        var v = this.sprite.getV(0.5F);
+        var u = this.sprite.getU(8D);
+        var v = this.sprite.getV(8D);
 
         var toCamera = camera.getPosition().subtract(this.x, this.y, this.z);
         var facing = this.normal.dot(toCamera) < 0D ? this.backOrientation : this.orientation;
@@ -72,10 +72,10 @@ public class ImpactParticle extends TextureSheetParticle {
                 if (distanceSqr <= innerRadiusSqr || distanceSqr > outerRadiusSqr)
                     continue;
 
-                buffer.addVertex(pose, x + 0.5F, y - 0.5F, 0F).setUv(u, v).setColor(1F, 1F, 1F, alpha).setLight(light);
-                buffer.addVertex(pose, x + 0.5F, y + 0.5F, 0F).setUv(u, v).setColor(1F, 1F, 1F, alpha).setLight(light);
-                buffer.addVertex(pose, x - 0.5F, y + 0.5F, 0F).setUv(u, v).setColor(1F, 1F, 1F, alpha).setLight(light);
-                buffer.addVertex(pose, x - 0.5F, y - 0.5F, 0F).setUv(u, v).setColor(1F, 1F, 1F, alpha).setLight(light);
+                buffer.vertex(pose, x + 0.5F, y - 0.5F, 0F).uv(u, v).color(1F, 1F, 1F, alpha).uv2(light).endVertex();
+                buffer.vertex(pose, x + 0.5F, y + 0.5F, 0F).uv(u, v).color(1F, 1F, 1F, alpha).uv2(light).endVertex();
+                buffer.vertex(pose, x - 0.5F, y + 0.5F, 0F).uv(u, v).color(1F, 1F, 1F, alpha).uv2(light).endVertex();
+                buffer.vertex(pose, x - 0.5F, y - 0.5F, 0F).uv(u, v).color(1F, 1F, 1F, alpha).uv2(light).endVertex();
             }
         }
     }

@@ -1,19 +1,24 @@
 package it.hurts.shatterbyte.reanimal.init;
 
+import com.mojang.serialization.Codec;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
-import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogEntity;
+import it.hurts.shatterbyte.reanimal.common.entity.hedgehog.HedgehogScareSensor;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.sensing.MobSensor;
 import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.ai.sensing.TemptingSensor;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.Ingredient;
+
+import java.util.Optional;
 
 public class ReAnimalSensorTypes {
-    public static SensorType<MobSensor<HedgehogEntity>> HEDGEHOG_SCARE_DETECTED;
+    public static MemoryModuleType<Boolean> DANGER_DETECTED_RECENTLY;
+
+    public static SensorType<HedgehogScareSensor> HEDGEHOG_SCARE_DETECTED;
 
     public static SensorType<TemptingSensor> BUTTERFLY_TEMPTATIONS;
     public static SensorType<TemptingSensor> CAPYBARA_TEMPTATIONS;
@@ -34,8 +39,12 @@ public class ReAnimalSensorTypes {
     public static SensorType<TemptingSensor> TOUCAN_TEMPTATIONS;
     public static SensorType<TemptingSensor> VULTURE_TEMPTATIONS;
 
+    public static void initMemoryModules() {
+        DANGER_DETECTED_RECENTLY = Registry.register(BuiltInRegistries.MEMORY_MODULE_TYPE, new ResourceLocation(ReAnimal.MODID, "danger_detected_recently"), new MemoryModuleType<>(Optional.of(Codec.BOOL)));
+    }
+
     public static void init() {
-        HEDGEHOG_SCARE_DETECTED = Registry.register(BuiltInRegistries.SENSOR_TYPE, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_scare_detected"), new SensorType<>(() -> new MobSensor<>(5, HedgehogEntity::isScaredBy, HedgehogEntity::canStayRolledUp, MemoryModuleType.DANGER_DETECTED_RECENTLY, 80)));
+        HEDGEHOG_SCARE_DETECTED = Registry.register(BuiltInRegistries.SENSOR_TYPE, new ResourceLocation(ReAnimal.MODID, "hedgehog_scare_detected"), new SensorType<>(HedgehogScareSensor::new));
 
         BUTTERFLY_TEMPTATIONS = registerTemptation("butterfly_temptations", ReAnimalTags.Items.BUTTERFLY_FOOD);
         CAPYBARA_TEMPTATIONS = registerTemptation("capybara_temptations", ReAnimalTags.Items.CAPYBARA_FOOD);
@@ -58,6 +67,6 @@ public class ReAnimalSensorTypes {
     }
 
     private static SensorType<TemptingSensor> registerTemptation(String name, TagKey<Item> food) {
-        return Registry.register(BuiltInRegistries.SENSOR_TYPE, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, name), new SensorType<>(() -> new TemptingSensor(stack -> stack.is(food))));
+        return Registry.register(BuiltInRegistries.SENSOR_TYPE, new ResourceLocation(ReAnimal.MODID, name), new SensorType<>(() -> new TemptingSensor(Ingredient.of(food))));
     }
 }

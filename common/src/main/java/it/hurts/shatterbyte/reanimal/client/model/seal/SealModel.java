@@ -7,19 +7,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 public class SealModel extends GeoModel<SealEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/seal.geo.json");
-    private static final ResourceLocation MODEL_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/seal_baby.geo.json");
+    private static final ResourceLocation MODEL = new ResourceLocation(ReAnimal.MODID, "geo/seal.geo.json");
+    private static final ResourceLocation MODEL_BABY = new ResourceLocation(ReAnimal.MODID, "geo/seal_baby.geo.json");
 
-    private static final ResourceLocation TEXTURE_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/seal_adult.png");
-    private static final ResourceLocation TEXTURE_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/seal_baby.png");
+    private static final ResourceLocation TEXTURE_ADULT = new ResourceLocation(ReAnimal.MODID, "textures/entity/seal_adult.png");
+    private static final ResourceLocation TEXTURE_BABY = new ResourceLocation(ReAnimal.MODID, "textures/entity/seal_baby.png");
 
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/seal.animation.json");
-    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/seal_baby.animation.json");
+    private static final ResourceLocation ANIMATION = new ResourceLocation(ReAnimal.MODID, "animations/seal.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = new ResourceLocation(ReAnimal.MODID, "animations/seal_baby.animation.json");
 
     @Override
     public ResourceLocation getModelResource(SealEntity entity) {

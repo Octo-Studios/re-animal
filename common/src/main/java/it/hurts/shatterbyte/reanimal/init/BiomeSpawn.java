@@ -24,12 +24,11 @@ public record BiomeSpawn(ResourceLocation modifier, TagKey<Biome> biomes, Entity
             for (var entry : GsonHelper.parseArray(reader)) {
                 var spawn = entry.getAsJsonObject();
 
-                var modifier = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, GsonHelper.getAsString(spawn, "modifier"));
-                var biomes = TagKey.create(Registries.BIOME, ResourceLocation.parse(GsonHelper.getAsString(spawn, "biome")));
-                var entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(GsonHelper.getAsString(spawn, "entity"))).orElseThrow();
+                var modifier = new ResourceLocation(ReAnimal.MODID, GsonHelper.getAsString(spawn, "modifier"));
+                var biomes = TagKey.create(Registries.BIOME, new ResourceLocation(GsonHelper.getAsString(spawn, "biome")));
+                var entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(GsonHelper.getAsString(spawn, "entity"))).orElseThrow();
 
-                spawns.add(new BiomeSpawn(modifier, biomes, entityType, GsonHelper.getAsInt(spawn, "weight"),
-                        GsonHelper.getAsInt(spawn, "minCount"), GsonHelper.getAsInt(spawn, "maxCount")));
+                spawns.add(new BiomeSpawn(modifier, biomes, entityType, GsonHelper.getAsInt(spawn, "weight"), GsonHelper.getAsInt(spawn, "minCount"), GsonHelper.getAsInt(spawn, "maxCount")));
             }
 
             return spawns;

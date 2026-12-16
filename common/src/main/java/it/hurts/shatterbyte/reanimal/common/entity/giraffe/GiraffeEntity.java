@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.giraffe;
 
 import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -16,7 +17,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,13 +32,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -90,6 +90,8 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     public GiraffeEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
+        this.setMaxUpStep(1.1F);
+
         this.getNavigation().setCanFloat(true);
     }
 
@@ -116,13 +118,21 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         var grazing = this.getGrazeState() == GrazeState.GRAZING;
 
         if (this.isBaby())
-            return EntityDimensions.scalable(0.7F, grazing ? 1.4F : 2.35F).withEyeHeight(grazing ? 0.36F : 2.12F);
+            return EntityDimensions.scalable(0.7F, grazing ? 1.4F : 2.35F);
 
-        return super.getDefaultDimensions(pose).scale(1F, grazing ? 0.5F : 1F);
+        return super.getDimensions(pose).scale(1F, grazing ? 0.5F : 1F);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        if (this.isBaby())
+            return this.getGrazeState() == GrazeState.GRAZING ? 0.36F : 2.12F;
+
+        return super.getStandingEyeHeight(pose, dimensions);
     }
 
     @Override
@@ -140,7 +150,7 @@ public class GiraffeEntity extends Animal implements GeoEntity {
 
     private void tickKick(ServerLevel level) {
         if (this.kickTicks == 0) {
-            if (!this.isPanicking() || this.tickCount < this.nextKickTick || this.isBaby() || this.isGrazing()
+            if (!this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) || this.tickCount < this.nextKickTick || this.isBaby() || this.isGrazing()
                     || this.isVehicle() || this.isPassenger() || !this.onGround() || this.isInWater())
                 return;
 
@@ -250,11 +260,16 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
 
-        builder.define(GRAZE_STATE, GrazeState.STANDING.getId());
-        builder.define(KICKING, false);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(GRAZE_STATE, GrazeState.STANDING.getId());
+        this.entityData.define(KICKING, false);
     }
 
     @Override
@@ -365,23 +380,23 @@ public class GiraffeEntity extends Animal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 100D)
                 .add(Attributes.ATTACK_DAMAGE, 12D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.6D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.6D);
     }
 
     @Override
     protected boolean shouldStayCloseToLeashHolder() {
-        return !this.isGrazing();
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !this.isGrazing();
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         if (this.isGrazing() && this.getGrazeState() != GrazeState.GETTING_UP)
             this.startGettingUp();

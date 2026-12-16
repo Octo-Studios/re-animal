@@ -101,7 +101,7 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
         var position = animal.getPerchPosition(host);
         var approach = this.getApproachPosition(animal, host, position);
 
-        return level.noBlockCollision(animal, animal.getBoundingBox().move(position.subtract(animal.position())))
+        return !level.getBlockCollisions(animal, animal.getBoundingBox().move(position.subtract(animal.position()))).iterator().hasNext()
                 && this.isPathClear(level, animal, animal.getEyePosition(), approach)
                 && (approach == position || this.isPathClear(level, animal, approach, position));
     }

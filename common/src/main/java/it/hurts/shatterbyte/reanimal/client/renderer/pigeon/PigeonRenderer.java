@@ -10,24 +10,21 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 public class PigeonRenderer extends GeoEntityRenderer<PigeonEntity> {
     public PigeonRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new PigeonModel());
+
+        this.shadowRadius = 0.35F;
     }
 
     @Override
-    protected float getShadowRadius(PigeonEntity entity) {
-        return entity.isBaby() ? 0.175F : 0.35F;
-    }
-
-    @Override
-    protected void applyRotations(PigeonEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(PigeonEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var transform = MobPerch.extract(entity, partialTick);
 
         if (transform != null) {
-            poseStack.mulPose(transform);
+            MobPerch.applyTransform(poseStack, transform);
 
             return;
         }
 
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
     }
 
 }

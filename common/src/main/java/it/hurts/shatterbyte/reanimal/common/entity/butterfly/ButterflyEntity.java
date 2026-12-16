@@ -29,6 +29,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.player.Player;
@@ -40,21 +41,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, VariantAnimal {
     private static final int WATER_DAMAGE_DELAY = 100;
     private static final int WATER_DAMAGE_INTERVAL = 20;
 
-    private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_snowy"));
-    private static final TagKey<Biome> IS_DESERT = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_desert"));
-    private static final TagKey<Biome> IS_SWAMP = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_swamp"));
+    private static final TagKey<Biome> IS_SNOWY = TagKey.create(Registries.BIOME, new ResourceLocation("c", "is_snowy"));
+    private static final TagKey<Biome> IS_DESERT = TagKey.create(Registries.BIOME, new ResourceLocation("c", "is_desert"));
+    private static final TagKey<Biome> IS_SWAMP = TagKey.create(Registries.BIOME, new ResourceLocation("c", "is_swamp"));
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.butterfly.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.butterfly.walk");
@@ -90,6 +91,8 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     public ButterflyEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
+
+        this.setMaxUpStep(1.1F);
 
         this.lookControl = new LookControl(this) {
             @Override
@@ -148,10 +151,10 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
 
-        builder.define(VARIANT, 0);
+        this.entityData.define(VARIANT, 0);
     }
 
     @Override
@@ -222,7 +225,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     private void tickScared(ServerLevel level) {
         var threat = BrainUtil.findNearbyThreat(level, this, 5D, 2D, this::isScaredBy);
 
-        if (threat == null || this.isPanicking())
+        if (threat == null || this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
             return;
 
         this.stopResting();
@@ -284,11 +287,10 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 2D)
                 .add(Attributes.MOVEMENT_SPEED, 0.16D)
                 .add(Attributes.FLYING_SPEED, 0.16D)
-                .add(Attributes.FOLLOW_RANGE, 8D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.FOLLOW_RANGE, 8D);
     }
 }

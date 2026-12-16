@@ -12,12 +12,10 @@ import it.hurts.shatterbyte.reanimal.common.item.BallItem;
 import it.hurts.shatterbyte.reanimal.common.recipe.BallRecipe;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -61,8 +59,8 @@ class BallEmiRecipe extends EmiPatternCraftingRecipe {
         for (var slot : BallRecipe.DYE_SLOTS) {
             var choices = this.input.get(slot).getEmiStacks();
 
-            var dye = monochrome && !dyes.isEmpty() && choices.contains(dyes.getFirst())
-                    ? dyes.getFirst() : choices.get(random.nextInt(choices.size()));
+            var dye = monochrome && !dyes.isEmpty() && choices.contains(dyes.get(0))
+                    ? dyes.get(0) : choices.get(random.nextInt(choices.size()));
 
             dyes.add(dye);
         }
@@ -77,19 +75,19 @@ class BallEmiRecipe extends EmiPatternCraftingRecipe {
         var inventory = Minecraft.getInstance().player.getInventory();
 
         var balls = new ArrayList<EmiStack>();
-        var colors = new HashSet<CustomModelData>();
+        var colors = new HashSet<Integer>();
 
         for (var slot = 0; slot < inventory.getContainerSize(); slot++) {
             var stack = inventory.getItem(slot);
 
-            if (stack.is(ReAnimalItems.BALL) && colors.add(stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA)))
+            if (stack.is(ReAnimalItems.BALL) && colors.add(BallItem.getModelData(stack)))
                 balls.add(EmiStack.of(stack, 1));
         }
 
         if (balls.isEmpty())
             return;
 
-        var selector = widgets.add(new SlotWidget(balls.getFirst(), 62, 36) {
+        var selector = widgets.add(new SlotWidget(balls.get(0), 62, 36) {
             private int index;
 
             @Override

@@ -9,11 +9,8 @@ public class ToucanRenderer extends GeoEntityRenderer<ToucanEntity> {
     public ToucanRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new ToucanModel());
 
-        this.addRenderLayer(new ToucanFoodLayer(this));
-    }
+        this.shadowRadius = 0.35F;
 
-    @Override
-    protected float getShadowRadius(ToucanEntity entity) {
-        return entity.isBaby() ? 0.175F : 0.35F;
+        this.addRenderLayer(new ToucanFoodLayer(this));
     }
 }

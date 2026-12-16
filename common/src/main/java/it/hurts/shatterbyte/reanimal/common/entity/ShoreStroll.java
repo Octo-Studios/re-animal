@@ -19,7 +19,7 @@ public class ShoreStroll {
     private BlockPos lastSearchOrigin;
 
     public void rememberWater(PathfinderMob mob) {
-        if (mob.isInWater() && mob.getInBlockState().getFluidState().is(FluidTags.WATER)) {
+        if (mob.isInWater() && mob.level().getFluidState(mob.blockPosition()).is(FluidTags.WATER)) {
             this.water = mob.blockPosition();
             this.lastSearchOrigin = null;
         }

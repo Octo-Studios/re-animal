@@ -3,7 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.entity.vulture;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -89,7 +89,7 @@ public class VultureAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 8F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.VULTURE, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(
                                 2,
                                 new RunOne<>(
@@ -446,7 +446,7 @@ public class VultureAI {
                 return Double.compare(firstDistanceSqr, secondDistanceSqr);
             });
 
-            targetItem = items.getFirst();
+            targetItem = items.get(0);
 
             return true;
         }

@@ -10,15 +10,18 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    modCompileOnly("net.caffeinemc:sodium-fabric:${sodium_version}") { transitive = false }
-
+    modImplementation "dev.architectury:architectury-fabric:${architectury_version}"
     modImplementation "software.bernie.geckolib:geckolib-fabric-${minecraft_version}:${geckolib_version}"
-    modImplementation "it.hurts.octostudios.octolib:octolib-fabric:${octolib_version}"
+    modImplementation "maven.modrinth:RH2KUdKJ:${octolib_fabric_version}"
 
-    modCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}") { transitive = false }
-    modCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}") { transitive = false }
+    localRuntime 'org.yaml:snakeyaml:2.2'
+
+    modCompileOnly "maven.modrinth:sodium:${sodium_version}"
     modCompileOnly "maven.modrinth:jade:${jade_version}+fabric"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     modCompileOnly "dev.emi:emi-fabric:${emi_version}+${minecraft_version}:api"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}"
 }
 
 loom {

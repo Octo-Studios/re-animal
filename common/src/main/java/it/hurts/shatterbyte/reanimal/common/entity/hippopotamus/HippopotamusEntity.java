@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.hippopotamus;
 
 import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -34,13 +35,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -80,6 +81,8 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     public HippopotamusEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
+
+        this.setMaxUpStep(1.1F);
     }
 
     @Override
@@ -91,12 +94,20 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         var dimensions = this.isBaby()
-                ? EntityDimensions.scalable(0.45F, 0.6F).withEyeHeight(0.55F)
-                : super.getDefaultDimensions(pose);
+                ? EntityDimensions.scalable(0.45F, 0.6F)
+                : super.getDimensions(pose);
 
         return dimensions.scale(1F, this.getLayState() == LayState.LAYING ? 0.72F : 1F);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        if (this.isBaby())
+            return 0.55F * (this.getLayState() == LayState.LAYING ? 0.72F : 1F);
+
+        return super.getStandingEyeHeight(pose, dimensions);
     }
 
     @Override
@@ -139,7 +150,7 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
 
     @Override
     protected boolean shouldStayCloseToLeashHolder() {
-        return !this.isLaying() && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !this.isLaying() && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
     }
 
     @Override
@@ -236,11 +247,16 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
 
-        builder.define(ATTACKING, false);
-        builder.define(LAY_STATE, LayState.STANDING.getId());
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(ATTACKING, false);
+        this.entityData.define(LAY_STATE, LayState.STANDING.getId());
     }
 
     @Override
@@ -322,13 +338,12 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 60D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
                 .add(Attributes.ATTACK_DAMAGE, 10D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85D);
     }
 
     @Override
@@ -365,8 +380,9 @@ public class HippopotamusEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
             this.startGettingUp();

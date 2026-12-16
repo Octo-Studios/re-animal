@@ -10,8 +10,8 @@ import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Path;
-import net.minecraft.world.level.pathfinder.PathType;
 
 import java.util.HashSet;
 import java.util.function.Predicate;
@@ -70,13 +70,13 @@ public class SeekShallowWater<E extends PathfinderMob> extends Behavior<E> {
             if (!level.isLoaded(pos) || !isShallowWater(level, pos, depthLimit) || !checked.add(pos))
                 continue;
 
-            var waterMalus = entity.getPathfindingMalus(PathType.WATER);
+            var waterMalus = entity.getPathfindingMalus(BlockPathTypes.WATER);
 
-            entity.setPathfindingMalus(PathType.WATER, 0F);
+            entity.setPathfindingMalus(BlockPathTypes.WATER, 0F);
 
             var path = navigation.createPath(pos, 0, radius * 2);
 
-            entity.setPathfindingMalus(PathType.WATER, waterMalus);
+            entity.setPathfindingMalus(BlockPathTypes.WATER, waterMalus);
 
             if (path == null || !path.canReach() || !isShallowPath(level, path, entity, depthLimit))
                 continue;

@@ -30,7 +30,7 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity> {
     }
 
     @Override
-    protected void applyRotations(BallEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(BallEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var squash = entity.getSquash(partialTick);
 
         poseStack.translate(0D, 0.25D, 0D);
@@ -62,17 +62,17 @@ public class BallRenderer extends GeoEntityRenderer<BallEntity> {
     }
 
     @Override
-    public void renderRecursively(PoseStack poseStack, BallEntity entity, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, int color) {
+    public void renderRecursively(PoseStack poseStack, BallEntity entity, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
         if (bone.getName().startsWith("panel_")) {
             var panel = Integer.parseInt(bone.getName().substring(6));
             var dye = BallItem.getColor(entity.getItem(), panel);
 
-            var texture = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/item/ball/" + dye.getName() + ".png");
+            var texture = new ResourceLocation(ReAnimal.MODID, "textures/item/ball/" + dye.getName() + ".png");
 
             renderType = RenderType.entityCutout(texture);
             buffer = bufferSource.getBuffer(renderType);
         }
 
-        super.renderRecursively(poseStack, entity, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, color);
+        super.renderRecursively(poseStack, entity, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
     }
 }

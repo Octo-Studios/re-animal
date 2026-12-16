@@ -8,11 +8,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 public class KiwiRenderer extends GeoEntityRenderer<KiwiEntity> {
     public KiwiRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new KiwiModel());
-    }
 
-    @Override
-    protected float getShadowRadius(KiwiEntity entity) {
-        return entity.isBaby() ? 0.175F : 0.35F;
+        this.shadowRadius = 0.35F;
     }
 
 }

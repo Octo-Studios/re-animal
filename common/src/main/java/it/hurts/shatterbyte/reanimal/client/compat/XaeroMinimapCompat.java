@@ -36,6 +36,6 @@ public final class XaeroMinimapCompat {
     private static ResourceLocation getTexture(Entity entity, String suffix) {
         var id = EntityType.getKey(entity.getType());
 
-        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "textures/entity/" + id.getPath() + "_" + suffix + ".png");
+        return id.withPath("textures/entity/" + id.getPath() + "_" + suffix + ".png");
     }
 }

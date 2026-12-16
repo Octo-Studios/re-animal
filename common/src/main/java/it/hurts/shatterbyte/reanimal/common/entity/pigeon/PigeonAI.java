@@ -3,12 +3,12 @@ package it.hurts.shatterbyte.reanimal.common.entity.pigeon;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchOnMob;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
-import net.minecraft.tags.DamageTypeTags;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
@@ -72,7 +72,7 @@ public class PigeonAI {
                 0,
                 ImmutableList.of(
                         new Swim(0.8F),
-                        new FleeToPosition<PigeonEntity>(2.5F, mob -> DamageTypeTags.PANIC_CAUSES, PigeonAI::getPanicPosition),
+                        new FleeToPosition<PigeonEntity>(2.5F, mob -> ReAnimalTags.DamageTypes.PANIC_CAUSES, PigeonAI::getPanicPosition),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -86,7 +86,7 @@ public class PigeonAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.PIGEON, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(
                                 2,
                                 new RunOne<>(

@@ -2,7 +2,6 @@ package it.hurts.shatterbyte.reanimal.common.item;
 
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -14,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.Level;
 
 public class GlowStickItem extends Item implements ProjectileItem {
@@ -48,7 +46,7 @@ public class GlowStickItem extends Item implements ProjectileItem {
     }
 
     @Override
-    public GlowStickEntity asProjectile(Level level, Position position, ItemStack stack, Direction direction) {
+    public GlowStickEntity asProjectile(Level level, Position position, ItemStack stack) {
         return this.createGlowStick(level, position, stack);
     }
 
@@ -70,7 +68,8 @@ public class GlowStickItem extends Item implements ProjectileItem {
 
         player.awardStat(Stats.ITEM_USED.get(this));
 
-        stack.consume(1, player);
+        if (!player.getAbilities().instabuild)
+            stack.shrink(1);
 
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }

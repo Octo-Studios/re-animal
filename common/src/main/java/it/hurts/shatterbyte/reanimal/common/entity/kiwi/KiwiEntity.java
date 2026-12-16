@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.kiwi;
 
 import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
@@ -32,13 +33,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
@@ -76,8 +77,8 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.isBaby() ? BABY_DIMENSIONS : super.getDimensions(pose);
     }
 
     @Override
@@ -107,7 +108,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
 
     private void tickKick(ServerLevel level) {
         if (this.kickTicks == 0) {
-            if (!this.isPanicking() || this.tickCount < this.nextKickTick || this.isBaby() || this.isVehicle() || this.isPassenger() || !this.onGround())
+            if (!this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) || this.tickCount < this.nextKickTick || this.isBaby() || this.isVehicle() || this.isPassenger() || !this.onGround())
                 return;
 
             var attacker = this.getLastHurtByMob();
@@ -188,10 +189,20 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
 
-        builder.define(KICKING, false);
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(KICKING, false);
     }
 
     @Override
@@ -304,7 +315,7 @@ public class KiwiEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.ATTACK_DAMAGE, 3D)

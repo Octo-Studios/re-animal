@@ -1,6 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ball;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
+import it.hurts.shatterbyte.reanimal.common.entity.KnownMovement;
 import it.hurts.shatterbyte.reanimal.common.particle.ImpactParticleOptions;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalItems;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSoundEvents;
@@ -33,8 +33,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
@@ -108,8 +108,19 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         super.tick();
 
         if (this.level().isClientSide()) {
-            if (this.lerpSteps > 0)
-                this.lerpPositionAndRotationStep(this.lerpSteps--, this.lerpX, this.lerpY, this.lerpZ, this.lerpYRot, this.lerpXRot);
+            if (this.lerpSteps > 0) {
+                var fraction = 1D / this.lerpSteps--;
+
+                var x = Mth.lerp(fraction, this.getX(), this.lerpX);
+                var y = Mth.lerp(fraction, this.getY(), this.lerpY);
+                var z = Mth.lerp(fraction, this.getZ(), this.lerpZ);
+
+                var yaw = this.getYRot() + (float) (Mth.wrapDegrees(this.lerpYRot - this.getYRot()) * fraction);
+                var pitch = (float) Mth.lerp(fraction, this.getXRot(), this.lerpXRot);
+
+                this.setPos(x, y, z);
+                this.setRot(yaw, pitch);
+            }
 
             this.previousRotation.set(this.rotation);
 
@@ -228,7 +239,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                 }
             }
 
-            if (time > hitTime || velocity.subtract(entity.getKnownMovement()).dot(normal) >= 0D)
+            if (time > hitTime || velocity.subtract(KnownMovement.of(entity)).dot(normal) >= 0D)
                 continue;
 
             hitEntity = entity;
@@ -240,7 +251,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
             return false;
 
         this.setPos(start.add(traveled.scale(hitTime)));
-        this.bounceOff(hitEntity, hitNormal, velocity, hitEntity.getKnownMovement().subtract(velocity).dot(hitNormal));
+        this.bounceOff(hitEntity, hitNormal, velocity, KnownMovement.of(hitEntity).subtract(velocity).dot(hitNormal));
 
         return true;
     }
@@ -311,9 +322,9 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     public Vec3 getCarriedPosition(Wolf wolf, float partialTick) {
         var head = new Vec3(wolf.isBaby() ? 0D : 1D / 16D, (wolf.isBaby() ? 5.75D : 10.5D) / 16D, (wolf.isBaby() ? 4D : 7D) / 16D)
-                .scale(wolf.getScale()).yRot(-Mth.rotLerp(partialTick, wolf.yBodyRotO, wolf.yBodyRot) * Mth.DEG_TO_RAD);
+                .yRot(-Mth.rotLerp(partialTick, wolf.yBodyRotO, wolf.yBodyRot) * Mth.DEG_TO_RAD);
         var mouth = new Vec3(wolf.isBaby() ? 0D : -1D / 16D, -(wolf.isBaby() ? 0.75D : 1.5D) / 16D, 5D / 16D)
-                .scale(wolf.getScale()).add(0D, 0D, this.getBbWidth() * 0.3D)
+                .add(0D, 0D, this.getBbWidth() * 0.3D)
                 .xRot(-wolf.getViewXRot(partialTick) * Mth.DEG_TO_RAD).yRot(-wolf.getViewYRot(partialTick) * Mth.DEG_TO_RAD);
 
         return wolf.getPosition(partialTick).add(head).add(mouth).add(0D, -this.getBbHeight() * 0.5D, 0D);
@@ -329,7 +340,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
             var origin = wolf.position();
             var bounds = this.getDimensions(this.getPose()).makeBoundingBox(origin);
 
-            if (!level.noBlockCollision(this, bounds)) {
+            if (level.getBlockCollisions(this, bounds).iterator().hasNext()) {
                 var center = bounds.getCenter();
                 var freeCenter = level.findFreePosition(this, Shapes.create(bounds), center, this.getBbWidth(), this.getBbHeight(), this.getBbWidth());
 
@@ -384,7 +395,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     public void returnTo(Player player) {
         var flightTicks = 20 + Mth.ceil(this.distanceTo(player) * 0.5D);
-        var target = player.position().add(player.getKnownMovement().multiply(1D, 0D, 1D).scale(flightTicks))
+        var target = player.position().add(KnownMovement.of(player).multiply(1D, 0D, 1D).scale(flightTicks))
                 .add(0D, player.getBbHeight() * 0.5D - this.getBbHeight() * 0.5D, 0D);
         var delta = target.subtract(this.position());
         var horizontalDrag = (1D - Math.pow(AIR_DRAG, flightTicks)) / (1D - AIR_DRAG);
@@ -413,7 +424,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     @Override
     public void playerTouch(Player player) {
-        if (this.getBoundingBox().intersects(player.getBoundingBox().expandTowards(player.getKnownMovement().multiply(1D, 0D, 1D))))
+        if (this.getBoundingBox().intersects(player.getBoundingBox().expandTowards(KnownMovement.of(player).multiply(1D, 0D, 1D))))
             this.push(player);
     }
 
@@ -428,7 +439,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
         var direction = this.position().subtract(entity.position()).multiply(1D, 0D, 1D).normalize();
         var movement = this.getDeltaMovement();
-        var entityMovement = entity.getKnownMovement();
+        var entityMovement = KnownMovement.of(entity);
         var approachSpeed = entityMovement.subtract(movement).dot(direction);
 
         if (approachSpeed <= 0D)
@@ -481,7 +492,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         this.lerpX = x;
         this.lerpY = y;
         this.lerpZ = z;
@@ -493,36 +504,11 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
     }
 
     @Override
-    public double lerpTargetX() {
-        return this.lerpSteps > 0 ? this.lerpX : this.getX();
-    }
+    protected void defineSynchedData() {
+        this.entityData.define(ITEM, new ItemStack(ReAnimalItems.BALL));
 
-    @Override
-    public double lerpTargetY() {
-        return this.lerpSteps > 0 ? this.lerpY : this.getY();
-    }
-
-    @Override
-    public double lerpTargetZ() {
-        return this.lerpSteps > 0 ? this.lerpZ : this.getZ();
-    }
-
-    @Override
-    public float lerpTargetYRot() {
-        return this.lerpSteps > 0 ? this.lerpYRot : this.getYRot();
-    }
-
-    @Override
-    public float lerpTargetXRot() {
-        return this.lerpSteps > 0 ? this.lerpXRot : this.getXRot();
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(ITEM, new ItemStack(ReAnimalItems.BALL));
-
-        builder.define(IMPACT, new Vector3f());
-        builder.define(IMPACT_ID, 0);
+        this.entityData.define(IMPACT, new Vector3f());
+        this.entityData.define(IMPACT_ID, 0);
     }
 
     @Override
@@ -536,7 +522,9 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setItem(ItemStack.parse(this.registryAccess(), tag.getCompound("Item")).orElseGet(() -> new ItemStack(ReAnimalItems.BALL)));
+        var item = ItemStack.of(tag.getCompound("Item"));
+
+        this.setItem(item.isEmpty() ? new ItemStack(ReAnimalItems.BALL) : item);
 
         this.thrower = tag.hasUUID("Thrower") ? tag.getUUID("Thrower") : null;
 
@@ -547,7 +535,7 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.put("Item", this.getItem().save(this.registryAccess()));
+        tag.put("Item", this.getItem().save(new CompoundTag()));
 
         if (this.thrower != null)
             tag.putUUID("Thrower", this.thrower);
@@ -557,14 +545,20 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
         tag.putLong("LastThrownAt", this.lastThrownAt);
     }
 
-    public static class TrailProvider extends EntityTrailProvider<BallEntity> {
-        public TrailProvider(BallEntity entity) {
-            super(entity);
-        }
-
+    public record TrailProvider(BallEntity entity) implements it.hurts.octostudios.octolib.modules.particles.trail.TrailProvider {
         @Override
         public Vec3 getTrailPosition(float partialTick) {
             return this.entity.getPosition(partialTick).add(0D, this.entity.getBbHeight() * 0.5D, 0D);
+        }
+
+        @Override
+        public int getTrailUpdateFrequency() {
+            return 1;
+        }
+
+        @Override
+        public boolean isTrailAlive() {
+            return this.entity.isAlive();
         }
 
         @Override

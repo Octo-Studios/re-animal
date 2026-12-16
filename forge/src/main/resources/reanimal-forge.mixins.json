@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "it.hurts.shatterbyte.reanimal.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "BlockRenderDispatcherMixin",
+    "ParticleEngineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

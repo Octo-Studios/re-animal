@@ -13,8 +13,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.Color;
 
 public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity> {
 
@@ -43,18 +43,13 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity> {
     }
 
     @Override
-    protected float getShadowRadius(JellyfishEntity entity) {
-        return entity.isBaby() ? 0.125F : 0.3F;
-    }
-
-    @Override
     public RenderType getRenderType(JellyfishEntity entity, ResourceLocation texture, MultiBufferSource bufferSource, float partialTick) {
         return RenderType.entityTranslucent(texture);
     }
 
     @Override
-    protected void applyRotations(JellyfishEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
+    protected void applyRotations(JellyfishEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
 
         var landProgress = entity.getLandProgress(partialTick);
 
@@ -67,11 +62,13 @@ public class JellyfishRenderer extends GeoEntityRenderer<JellyfishEntity> {
         var color = FastColor.ARGB32.lerp(0.35F, 0xFFFFFF, GlowColors.of(entity, partialTick));
         var brightness = 0.4F + 0.6F * entity.getGlowIntensity(partialTick);
 
-        return Color.ofARGB(super.getRenderColor(entity, partialTick, packedLight).getAlpha(), (int) (FastColor.ARGB32.red(color) * brightness), (int) (FastColor.ARGB32.green(color) * brightness), (int) (FastColor.ARGB32.blue(color) * brightness));
+        return Color.ofRGBA((int) (FastColor.ARGB32.red(color) * brightness), (int) (FastColor.ARGB32.green(color) * brightness), (int) (FastColor.ARGB32.blue(color) * brightness), super.getRenderColor(entity, partialTick, packedLight).getAlpha());
     }
 
     @Override
     public void render(JellyfishEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        this.shadowRadius = entity.isBaby() ? 0.25F : 0.3F;
+
         super.render(entity, yaw, partialTick, poseStack, bufferSource, LightTexture.FULL_BRIGHT);
     }
 }

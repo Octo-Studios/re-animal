@@ -4,18 +4,18 @@ import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.client.renderer.HeadTracking;
 import it.hurts.shatterbyte.reanimal.common.entity.capybara.CapybaraEntity;
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 public class CapybaraModel extends GeoModel<CapybaraEntity> {
-    private static final ResourceLocation MODEL_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/capybara_adult.geo.json");
-    private static final ResourceLocation MODEL_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/capybara_baby.geo.json");
+    private static final ResourceLocation MODEL_ADULT = new ResourceLocation(ReAnimal.MODID, "geo/capybara_adult.geo.json");
+    private static final ResourceLocation MODEL_BABY = new ResourceLocation(ReAnimal.MODID, "geo/capybara_baby.geo.json");
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/capybara.png");
-    private static final ResourceLocation TEXTURE_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/capybara_baby.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ReAnimal.MODID, "textures/entity/capybara.png");
+    private static final ResourceLocation TEXTURE_BABY = new ResourceLocation(ReAnimal.MODID, "textures/entity/capybara_baby.png");
 
-    private static final ResourceLocation ANIMATION_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/capybara_adult.animation.json");
-    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/capybara_baby.animation.json");
+    private static final ResourceLocation ANIMATION_ADULT = new ResourceLocation(ReAnimal.MODID, "animations/capybara_adult.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = new ResourceLocation(ReAnimal.MODID, "animations/capybara_baby.animation.json");
 
     @Override
     public ResourceLocation getModelResource(CapybaraEntity entity) {

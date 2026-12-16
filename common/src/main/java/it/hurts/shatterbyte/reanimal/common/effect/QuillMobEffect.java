@@ -41,7 +41,7 @@ public class QuillMobEffect extends MobEffect {
             return;
 
         if (attacker.hurtTime > hurtTime && countTotems(attacker) == totems)
-            attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.THORNS_HIT, SoundSource.HOSTILE);
+            attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.THORNS_HIT, SoundSource.HOSTILE, 1F, 1F);
     }
 
     private static int countTotems(LivingEntity entity) {

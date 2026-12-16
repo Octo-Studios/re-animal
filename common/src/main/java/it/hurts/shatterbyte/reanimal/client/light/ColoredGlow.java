@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -192,7 +193,7 @@ public final class ColoredGlow {
     }
 
     private static float smoothstep(float x) {
-        var t = Math.clamp(x, 0F, 1F);
+        var t = Mth.clamp(x, 0F, 1F);
 
         return t * t * (3F - 2F * t);
     }

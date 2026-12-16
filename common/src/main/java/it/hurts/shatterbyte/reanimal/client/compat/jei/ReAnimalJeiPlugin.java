@@ -11,11 +11,11 @@ import net.minecraft.resources.ResourceLocation;
 public class ReAnimalJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "main");
+        return new ResourceLocation(ReAnimal.MODID, "main");
     }
 
     @Override
     public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
-        registration.getCraftingCategory().addExtension(BallRecipe.class, new BallCraftingExtension());
+        registration.getCraftingCategory().addCategoryExtension(BallRecipe.class, BallCraftingExtension::new);
     }
 }

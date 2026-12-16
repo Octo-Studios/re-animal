@@ -3,13 +3,13 @@ package it.hurts.shatterbyte.reanimal.common.entity.red_panda;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceMoveToTargetSink;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
@@ -88,7 +88,7 @@ public class RedPandaAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.RED_PANDA, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(
                                 2,
                                 new RunOne<>(
@@ -153,12 +153,12 @@ public class RedPandaAI {
         return candidates.isEmpty() ? null : navigation.createSurfacePath(candidates, 0, 16F);
     }
 
-    private static class RedPandaPanic extends AnimalPanic<RedPandaEntity> {
+    private static class RedPandaPanic extends FleeToPosition<RedPandaEntity> {
         private BlockPos hidingPlace;
         private long nextTreeSearchTick;
 
         private RedPandaPanic() {
-            super(1.5F, mob -> DamageTypeTags.PANIC_CAUSES);
+            super(1.5F);
         }
 
         @Override
@@ -176,7 +176,7 @@ public class RedPandaAI {
             if (!navigation.isDone())
                 return;
 
-            if (!panda.isOnFire() && !panda.isInLiquid() && !panda.isPassenger()) {
+            if (!panda.isOnFire() && !panda.isInWaterOrBubble() && !panda.isInLava() && !panda.isPassenger()) {
                 if (panda.blockPosition().equals(this.hidingPlace) && navigation.canRest(panda.position()))
                     return;
 

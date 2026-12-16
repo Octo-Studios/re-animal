@@ -40,18 +40,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.animation.keyframe.event.builtin.AutoPlayingSoundKeyframeHandler;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -118,6 +117,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     public SealEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
         super(entityType, level);
 
+        this.setMaxUpStep(1.1F);
+
         this.moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.4F, 1F, false) {
             private float movementPitch;
 
@@ -134,7 +135,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         this.lookControl = new SmoothSwimmingLookControl(this, 10);
         this.navigation = new AmphibiousPathNavigation(this, level);
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
 
         this.swimRollCooldown = SWIM_ROLL_COOLDOWN.sample(this.random);
     }
@@ -172,8 +173,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return super.getDefaultDimensions(pose).scale(1F, this.getLayState() == LayState.LAYING ? 1.33F : 1F);
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(1F, this.getLayState() == LayState.LAYING ? 1.33F : 1F);
     }
 
     @Override
@@ -329,8 +330,18 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean canControlVehicle() {
-        return false;
+    public LivingEntity getControllingPassenger() {
+        return this.getFirstPassenger() instanceof SealEntity ? null : super.getControllingPassenger();
+    }
+
+    @Override
+    public double getPassengersRidingOffset() {
+        return this.getBbHeight();
+    }
+
+    @Override
+    public double getMyRidingOffset() {
+        return this.isRidingAdult() ? 0D : super.getMyRidingOffset();
     }
 
     public boolean isRidingAdult() {
@@ -396,7 +407,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         if (this.isFood(held)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    held.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        held.shrink(1);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -411,7 +423,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    held.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        held.shrink(1);
 
                     this.heal(2F);
                 }
@@ -522,7 +535,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", this::mainPredicate)
-                .setSoundKeyframeHandler(new AutoPlayingSoundKeyframeHandler<>())
+                .setSoundKeyframeHandler(event -> this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), ReAnimalSoundEvents.SEAL_SLAP, this.getSoundSource(), 1F, 1F, false))
                 .setParticleKeyframeHandler(event -> this.slapParticle = true));
     }
 
@@ -566,20 +579,24 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
-                .add(Attributes.STEP_HEIGHT, 1.1D)
                 .add(Attributes.ATTACK_DAMAGE, 4D);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
 
-        builder.define(LAY_STATE, LayState.STANDING.getId());
-        builder.define(SWIM_ROLL, 0F);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(LAY_STATE, LayState.STANDING.getId());
+        this.entityData.define(SWIM_ROLL, 0F);
     }
 
     @Override
@@ -635,12 +652,13 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
 
     @Override
     protected boolean shouldStayCloseToLeashHolder() {
-        return !this.isLaying();
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !this.isLaying();
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         if (this.isLaying() && this.getLayState() != LayState.GETTING_UP)
             this.startGettingUp();

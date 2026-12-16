@@ -23,6 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.player.Player;
@@ -32,12 +33,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, VariantAnimal {
@@ -102,10 +103,15 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
 
-        builder.define(VARIANT, 0);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(VARIANT, 0);
     }
 
     @Override
@@ -178,7 +184,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
         this.scared = threat != null;
 
-        if (!this.scared || this.isPanicking())
+        if (!this.scared || this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
             return;
 
         this.stopResting();
@@ -232,7 +238,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 2D)
                 .add(Attributes.ATTACK_DAMAGE, 2D)
                 .add(Attributes.MOVEMENT_SPEED, 0.16D)

@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ostrich;
 
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -32,7 +33,7 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
 
         this.partner = entity.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).get()
                 .findClosest(target -> target instanceof OstrichEntity ostrich && entity.canMate(ostrich)
-                        && !ostrich.isPanicking() && !ostrich.isVehicle() && !ostrich.isPassenger()
+                        && !ostrich.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !ostrich.isVehicle() && !ostrich.isPassenger()
                         && !ostrich.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET))
                 .map(OstrichEntity.class::cast).orElse(null);
 
@@ -46,13 +47,13 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
         entity.getBrain().setMemory(MemoryModuleType.BREED_TARGET, this.partner);
         this.partner.getBrain().setMemory(MemoryModuleType.BREED_TARGET, entity);
 
-        BehaviorUtils.lockGazeAndWalkToEachOther(entity, this.partner, 1F, 1);
+        BrainUtil.lockGazeAndWalkToEachOther(entity, this.partner);
     }
 
     @Override
     protected boolean canStillUse(ServerLevel level, OstrichEntity entity, long timestamp) {
         return this.partner.isAlive() && entity.canMate(this.partner)
-                && !entity.isPanicking() && !this.partner.isPanicking()
+                && !entity.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !this.partner.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING)
                 && !entity.isVehicle() && !entity.isPassenger() && !this.partner.isVehicle() && !this.partner.isPassenger()
                 && BehaviorUtils.entityIsVisible(entity.getBrain(), this.partner)
                 && (this.danceEndsAt == 0L || entity.onGround() && this.partner.onGround() && entity.closerThan(this.partner, 3D));
@@ -61,7 +62,7 @@ public class OstrichCourtship extends Behavior<OstrichEntity> {
     @Override
     protected void tick(ServerLevel level, OstrichEntity entity, long timestamp) {
         if (this.danceEndsAt == 0L) {
-            BehaviorUtils.lockGazeAndWalkToEachOther(entity, this.partner, 1F, 1);
+            BrainUtil.lockGazeAndWalkToEachOther(entity, this.partner);
 
             if (!entity.closerThan(this.partner, 3D) || !entity.onGround() || !this.partner.onGround())
                 return;

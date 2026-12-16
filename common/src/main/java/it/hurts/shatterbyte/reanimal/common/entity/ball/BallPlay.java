@@ -125,7 +125,8 @@ public class BallPlay {
 
         this.start(ball);
 
-        stack.consume(1, player);
+        if (!player.getAbilities().instabuild)
+            stack.shrink(1);
     }
 
     public boolean isWaiting() {

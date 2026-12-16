@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "Q",
+    "S"
+  ],
+  "key": {
+    "Q": {
+      "item": "reanimal:quill"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "reanimal:quill_arrow",
+    "count": 4
+  }
+}

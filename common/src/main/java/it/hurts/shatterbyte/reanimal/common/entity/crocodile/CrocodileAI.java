@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.entity.crocodile;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchingAnimalEntity;
@@ -13,7 +14,6 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -94,7 +94,7 @@ public class CrocodileAI {
                 Activity.CORE,
                 0,
                 ImmutableList.of(
-                        new FleeToPosition<CrocodileEntity>(2.5F, mob -> mob.isBaby() ? DamageTypeTags.PANIC_CAUSES : DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES, mob -> mob.isInWater() ? BehaviorUtils.getRandomSwimmablePos(mob, 5, 4) : LandRandomPos.getPos(mob, 5, 4)),
+                        new FleeToPosition<CrocodileEntity>(2.5F, mob -> mob.isBaby() ? ReAnimalTags.DamageTypes.PANIC_CAUSES : ReAnimalTags.DamageTypes.PANIC_ENVIRONMENTAL_CAUSES, mob -> mob.isInWater() ? BehaviorUtils.getRandomSwimmablePos(mob, 5, 4) : LandRandomPos.getPos(mob, 5, 4)),
                         new LookAtTargetSink(45, 90),
                         new MoveToTargetSink(),
                         new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
@@ -109,7 +109,7 @@ public class CrocodileAI {
                 ImmutableList.of(
                         Pair.of(0, StartAttacking.<CrocodileEntity>create(entity -> findNearestAttackableEntity((ServerLevel) entity.level(), entity))),
                         Pair.of(1, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(2, new AnimalMakeLove(ReAnimalEntities.CROCODILE, 1F, 1)),
+                        Pair.of(2, new AnimalCourtship()),
                         Pair.of(
                                 3,
                                 new RunOne<>(
@@ -184,7 +184,7 @@ public class CrocodileAI {
     }
 
     public static boolean isValidTarget(CrocodileEntity self, LivingEntity target) {
-        return !self.isPanicking() && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
+        return !self.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && target.getType() != ReAnimalEntities.CROCODILE && !(target instanceof Monster)
                 && (target.getVehicle() != self || self.getGrabbedPrey() == target)
                 && (!self.isLeashed() || self.isWithinRestriction(target.blockPosition()) || self.isWithinBiteRange(target) || self.getGrabbedPrey() == target)
                 && !(target instanceof PerchingAnimalEntity animal && animal.getPerchHost() == self)

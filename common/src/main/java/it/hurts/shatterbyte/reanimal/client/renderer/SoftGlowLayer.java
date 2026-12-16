@@ -1,7 +1,9 @@
 package it.hurts.shatterbyte.reanimal.client.renderer;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.client.light.GlowColors;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
@@ -10,26 +12,23 @@ import it.hurts.shatterbyte.reanimal.common.item.GlowStickItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
-import software.bernie.geckolib.util.RenderUtil;
+import software.bernie.geckolib.util.RenderUtils;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class SoftGlowLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> {
-    private static final RenderType RENDER_TYPE = RenderType.EYES.apply(ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/misc/soft_glow.png"), RenderStateShard.TRANSLUCENT_TRANSPARENCY);
-
     private final Glow[] glows;
     private final Glow[] babyGlows;
 
@@ -59,7 +58,7 @@ public class SoftGlowLayer<T extends Entity & GeoAnimatable> extends GeoRenderLa
 
             poseStack.pushPose();
 
-            RenderUtil.translateToPivotPoint(poseStack, bone);
+            RenderUtils.translateToPivotPoint(poseStack, bone);
             this.poses.put(bone.getName(), new Matrix4f(poseStack.last().pose()));
 
             poseStack.popPose();
@@ -81,7 +80,7 @@ public class SoftGlowLayer<T extends Entity & GeoAnimatable> extends GeoRenderLa
         var intensity = animatable instanceof JellyfishEntity jellyfish ? jellyfish.getGlowIntensity(partialTick) : 1F;
         var radiusScale = animatable instanceof JellyfishEntity ? 0.25F + 2F * intensity : 1F;
 
-        var vertices = bufferSource.getBuffer(RENDER_TYPE);
+        var vertices = bufferSource.getBuffer(GlowRenderType.INSTANCE);
         var rotation = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
 
         var center = new Vector3f();
@@ -111,12 +110,26 @@ public class SoftGlowLayer<T extends Entity & GeoAnimatable> extends GeoRenderLa
     }
 
     private static void vertex(VertexConsumer buffer, Matrix4f pose, float x, float y, float u, float v, int color) {
-        buffer.addVertex(pose, x, y, 0F)
-                .setColor(color)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0F, 0F, 1F);
+        buffer.vertex(pose, x, y, 0F)
+                .color(color)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(0F, 0F, 1F)
+                .endVertex();
+    }
+
+    private static class GlowRenderType extends RenderType {
+        private static final RenderType INSTANCE = create("reanimal_soft_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, TRANSIENT_BUFFER_SIZE, false, true, CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER)
+                .setTextureState(new TextureStateShard(new ResourceLocation(ReAnimal.MODID, "textures/misc/soft_glow.png"), false, false))
+                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false));
+
+        private GlowRenderType(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
+            super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setup, clear);
+        }
     }
 
     public record Glow(String bone, float y, float radius, float opacity) {

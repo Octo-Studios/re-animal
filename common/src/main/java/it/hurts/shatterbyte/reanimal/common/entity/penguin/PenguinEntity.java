@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.penguin;
 
 import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
@@ -28,6 +29,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
@@ -45,16 +47,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
@@ -127,16 +129,31 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
             }
         };
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
 
-        builder.define(SLIDING, false);
-        builder.define(DIVING, false);
-        builder.define(GLIDING, false);
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
+
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(SLIDING, false);
+        this.entityData.define(DIVING, false);
+        this.entityData.define(GLIDING, false);
     }
 
     public boolean isSliding() {
@@ -181,20 +198,20 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         if (this.isSliding() || this.isDiving())
             return this.getSlidingDimensions(pose);
 
         if (this.isBaby())
             return BABY_DIMENSIONS;
 
-        var dimensions = super.getDefaultDimensions(pose);
+        var dimensions = super.getDimensions(pose);
 
         return this.swimmingDimensions ? dimensions.scale(1F, 0.625F) : dimensions;
     }
 
     private EntityDimensions getSlidingDimensions(Pose pose) {
-        return this.isBaby() ? BABY_SLIDING_DIMENSIONS : super.getDefaultDimensions(pose).scale(1F, 0.5F);
+        return this.isBaby() ? BABY_SLIDING_DIMENSIONS : super.getDimensions(pose).scale(1F, 0.5F);
     }
 
     @Override
@@ -314,7 +331,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
         }
 
         this.wasInWater = this.isInWater();
-        this.setPathfindingMalus(PathType.WATER, this.isInWater() || this.wantsToSwim() ? 0F : PathType.WATER.getMalus());
+        this.setPathfindingMalus(BlockPathTypes.WATER, this.isInWater() || this.wantsToSwim() ? 0F : BlockPathTypes.WATER.getMalus());
 
         if (this.isSliding())
             this.tickSliding();
@@ -374,7 +391,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
         var direction = offset.scale(1D / distance);
         var yaw = (float) Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG;
-        var slideBounds = this.getSlidingDimensions(this.getPose()).scale(this.getScale()).makeBoundingBox(this.position());
+        var slideBounds = this.getSlidingDimensions(this.getPose()).makeBoundingBox(this.position());
         var route = direction.scale(distance - stopDistance);
 
         if (!this.level().noCollision(this, this.getBoundingBox().move(route)))
@@ -637,11 +654,11 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     public static boolean checkPenguinSpawnRules(EntityType<PenguinEntity> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
-        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.PENGUINS_SPAWNABLE_ON, level, reason, pos);
+        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.PENGUINS_SPAWNABLE_ON, level, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 8D)
                 .add(Attributes.MOVEMENT_SPEED, 0.175D)
                 .add(Attributes.FOLLOW_RANGE, 16D)

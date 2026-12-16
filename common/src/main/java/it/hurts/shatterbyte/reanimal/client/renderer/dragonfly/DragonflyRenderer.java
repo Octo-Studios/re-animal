@@ -11,11 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 public class DragonflyRenderer extends InsectRenderer<DragonflyEntity> {
     public DragonflyRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new DragonflyModel());
-    }
 
-    @Override
-    protected float getShadowRadius(DragonflyEntity entity) {
-        return entity.isBaby() ? 0.125F : 0.25F;
+        this.shadowRadius = 0.25F;
     }
 
     @Override

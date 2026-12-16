@@ -15,6 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -108,10 +109,15 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public MobType getMobType() {
+        return MobType.ARTHROPOD;
+    }
 
-        builder.define(RESTING_FACE, -1);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(RESTING_FACE, -1);
     }
 
     public Direction getRestingFace() {
@@ -403,8 +409,9 @@ public abstract class FlyingInsectEntity extends PerchingAnimalEntity implements
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         this.surfaceNavigation.onElasticLeashPull();
 

@@ -11,14 +11,14 @@ import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.animal.Animal;
-import snownee.jade.addon.vanilla.NextEntityDropProvider;
+import snownee.jade.addon.vanilla.ChickenEggProvider;
 import snownee.jade.api.*;
 
 import java.util.List;
 
 @WailaPlugin
 public class ReAnimalJadePlugin implements IWailaPlugin, IServerDataProvider<EntityAccessor> {
-    private static final ResourceLocation NEXT_EGG = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "next_egg");
+    private static final ResourceLocation NEXT_EGG = new ResourceLocation(ReAnimal.MODID, "next_egg");
 
     private static final List<Class<? extends Animal>> BIRDS = List.of(KiwiEntity.class, OstrichEntity.class, PenguinEntity.class, PigeonEntity.class, ToucanEntity.class, VultureEntity.class);
 
@@ -31,7 +31,7 @@ public class ReAnimalJadePlugin implements IWailaPlugin, IServerDataProvider<Ent
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         for (var bird : BIRDS)
-            registration.registerEntityComponent(NextEntityDropProvider.INSTANCE, bird);
+            registration.registerEntityComponent(ChickenEggProvider.INSTANCE, bird);
     }
 
     @Override

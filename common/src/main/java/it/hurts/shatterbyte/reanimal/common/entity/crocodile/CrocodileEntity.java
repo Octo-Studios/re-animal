@@ -1,7 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity.crocodile;
 
 import com.mojang.serialization.Dynamic;
-import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.block.CrocodileEggBlock;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
@@ -14,7 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -41,18 +39,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.HashSet;
@@ -100,8 +98,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     private static final Vec3 BABY_BITE_START = new Vec3(0D, 3D / 16D, 5D / 16D);
     private static final Vec3 BABY_BITE_END = new Vec3(0D, 3D / 16D, 7D / 16D);
 
-    private static final AttributeModifier BABY_ATTACK_DAMAGE = new AttributeModifier(
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "crocodile_baby_attack_damage"), -0.8D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier BABY_ATTACK_DAMAGE = new AttributeModifier(UUID.fromString("05c51268-33f7-4616-ba42-4c50afce5abd"), "Crocodile baby attack damage", -0.8D, AttributeModifier.Operation.MULTIPLY_TOTAL);
 
     private static final EntityDataAccessor<Boolean> ATTACKING = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> HAS_EGG = SynchedEntityData.defineId(CrocodileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -131,6 +128,8 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     public CrocodileEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
+        this.setMaxUpStep(1.1F);
+
         this.moveControl = new SmoothSwimmingMoveControl(this, 85, TURN_SPEED, 0.4F, 1F, false) {
             private float movementPitch;
 
@@ -159,12 +158,12 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         };
         this.navigation = new AmphibiousPathNavigation(this, level);
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.isBaby() ? BABY_DIMENSIONS : super.getDimensions(pose);
     }
 
     @Override
@@ -176,7 +175,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         if (this.isBaby())
             damage.addTransientModifier(BABY_ATTACK_DAMAGE);
         else
-            damage.removeModifier(BABY_ATTACK_DAMAGE.id());
+            damage.removeModifier(BABY_ATTACK_DAMAGE);
     }
 
     @Override
@@ -239,14 +238,13 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     private boolean canBite(LivingEntity target, float yaw) {
         var baby = this.isBaby();
-        var scale = this.getScale();
 
         var pitch = this.isInWater() ? this.swimPitch * Mth.DEG_TO_RAD : 0F;
         var rotation = -yaw * Mth.DEG_TO_RAD;
 
-        var start = this.position().add((baby ? BABY_BITE_START : BITE_START).scale(scale).xRot(pitch).yRot(rotation));
-        var end = this.position().add((baby ? BABY_BITE_END : BITE_END).scale(scale).xRot(pitch).yRot(rotation));
-        var bounds = target.getBoundingBox().inflate((baby ? BABY_BITE_RADIUS : BITE_RADIUS) * scale);
+        var start = this.position().add((baby ? BABY_BITE_START : BITE_START).xRot(pitch).yRot(rotation));
+        var end = this.position().add((baby ? BABY_BITE_END : BITE_END).xRot(pitch).yRot(rotation));
+        var bounds = target.getBoundingBox().inflate(baby ? BABY_BITE_RADIUS : BITE_RADIUS);
 
         return (bounds.contains(start) || bounds.contains(end) || bounds.clip(start, end).isPresent()) && this.hasLineOfSight(target);
     }
@@ -302,7 +300,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     public void tryDash(LivingEntity target) {
         var offset = target.position().subtract(this.position());
-        var reach = this.getDashSpeed() * DASH_DURATION + (BITE_REACH + BITE_RADIUS) * this.getScale();
+        var reach = this.getDashSpeed() * DASH_DURATION + BITE_REACH + BITE_RADIUS;
 
         if (this.isBaby() || this.dashCooldown > 0 || this.isDashing() || this.isAttacking() || this.getGrabbedPrey() != null
                 || !this.isInWater() && !this.onGround() || offset.lengthSqr() < 4D || offset.horizontalDistanceSqr() == 0D
@@ -420,14 +418,6 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        if (passenger != this.getGrabbedPrey())
-            return super.getPassengerAttachmentPoint(passenger, dimensions, scale);
-
-        return new Vec3(0D, 4D / 16D, 23D / 16D).scale(this.getScale()).xRot(this.swimPitch * Mth.DEG_TO_RAD).yRot(-this.yBodyRot * Mth.DEG_TO_RAD);
-    }
-
-    @Override
     protected void positionRider(Entity passenger, MoveFunction moveFunction) {
         if (passenger != this.getGrabbedPrey()) {
             super.positionRider(passenger, moveFunction);
@@ -435,7 +425,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
             return;
         }
 
-        var mouth = this.getPassengerRidingPosition(passenger);
+        var mouth = this.position().add(new Vec3(0D, 4D / 16D, 23D / 16D).xRot(this.swimPitch * Mth.DEG_TO_RAD).yRot(-this.yBodyRot * Mth.DEG_TO_RAD));
         var pos = BlockPos.containing(mouth);
         var shape = this.level().getBlockState(pos).getCollisionShape(this.level(), pos);
         var height = shape.isEmpty() ? mouth.y : Math.max(mouth.y, pos.getY() + shape.max(Direction.Axis.Y));
@@ -467,7 +457,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
 
     @Override
     protected boolean shouldStayCloseToLeashHolder() {
-        return !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && !this.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET);
     }
 
     @Override
@@ -749,25 +739,29 @@ public class CrocodileEntity extends Animal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
-                .add(Attributes.STEP_HEIGHT, 1.1D)
                 .add(Attributes.ATTACK_DAMAGE, 10D);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
 
-        builder.define(ATTACKING, false);
-        builder.define(HAS_EGG, false);
-        builder.define(AMBUSHING, false);
-        builder.define(BASKING, false);
-        builder.define(DASHING, false);
-        builder.define(SPINNING, false);
-        builder.define(GRABBED_PREY, Optional.empty());
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(ATTACKING, false);
+        this.entityData.define(HAS_EGG, false);
+        this.entityData.define(AMBUSHING, false);
+        this.entityData.define(BASKING, false);
+        this.entityData.define(DASHING, false);
+        this.entityData.define(SPINNING, false);
+        this.entityData.define(GRABBED_PREY, Optional.empty());
     }
 
     private void tickEggLaying() {

@@ -1,6 +1,6 @@
 package it.hurts.shatterbyte.reanimal.fabric;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailRegistry;
+import it.hurts.octostudios.octolib.modules.particles.OctoRenderManager;
 import it.hurts.shatterbyte.reanimal.client.model.BallItemModel;
 import it.hurts.shatterbyte.reanimal.client.particle.ImpactParticle;
 import it.hurts.shatterbyte.reanimal.client.particle.PigeonSplatParticle;
@@ -11,7 +11,6 @@ import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.dragonfly.DragonflyEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalParticleTypes;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
@@ -30,10 +29,13 @@ public class ReAnimalFabricClient implements ClientModInitializer {
         ParticleFactoryRegistry.getInstance().register(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
         ParticleFactoryRegistry.getInstance().register(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);
 
-        EntityTrailRegistry.registerProvider(ReAnimalEntities.GLOW_STICK, GlowStickEntity.TrailProvider::new);
-        EntityTrailRegistry.registerProvider(ReAnimalEntities.BALL, BallEntity.TrailProvider::new);
-
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof GlowStickEntity stick)
+                OctoRenderManager.registerProvider(new GlowStickEntity.TrailProvider(stick));
+
+            if (entity instanceof BallEntity ball)
+                OctoRenderManager.registerProvider(new BallEntity.TrailProvider(ball));
+
             if (entity instanceof ButterflyEntity butterfly)
                 Minecraft.getInstance().getSoundManager().queueTickingSound(new ButterflySoundInstance(butterfly));
 

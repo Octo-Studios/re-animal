@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SJS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "reanimal:glow_stick_light_gray"
+    },
+    "J": {
+      "item": "minecraft:slime_ball"
+    }
+  },
+  "result": {
+    "item": "reanimal:sticky_glow_stick_light_gray",
+    "count": 8
+  }
+}

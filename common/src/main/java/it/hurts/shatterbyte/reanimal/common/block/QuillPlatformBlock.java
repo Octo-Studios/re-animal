@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.common.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -8,10 +7,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -22,8 +18,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
-    public static final MapCodec<QuillPlatformBlock> CODEC = simpleCodec(QuillPlatformBlock::new);
-
     private static final VoxelShape FLOOR_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 0D, 16D, 7D, 16D);
     private static final VoxelShape CEILING_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 9D, 0D, 16D, 16D, 16D);
     private static final VoxelShape NORTH_SHAPE = FaceAttachedHorizontalDirectionalBlock.box(0D, 0D, 9D, 16D, 16D, 16D);
@@ -38,27 +32,8 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected MapCodec<QuillPlatformBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, FACE);
-    }
-
-    @Override
-    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        var support = FaceAttachedHorizontalDirectionalBlock.getConnectedDirection(state).getOpposite();
-
-        return FaceAttachedHorizontalDirectionalBlock.canAttach(level, pos, support);
-    }
-
-    @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return FaceAttachedHorizontalDirectionalBlock.getConnectedDirection(state).getOpposite() == direction && !state.canSurvive(level, pos)
-                ? Blocks.AIR.defaultBlockState()
-                : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     @Override
@@ -89,7 +64,7 @@ public class QuillPlatformBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
 
         var shape = this.getPlatformShape(state).move(pos.getX(), pos.getY(), pos.getZ());

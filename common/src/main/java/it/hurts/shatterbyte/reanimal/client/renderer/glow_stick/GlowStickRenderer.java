@@ -6,6 +6,7 @@ import it.hurts.shatterbyte.reanimal.client.model.glow_stick.GlowStickModel;
 import it.hurts.shatterbyte.reanimal.client.renderer.MobPerch;
 import it.hurts.shatterbyte.reanimal.client.renderer.SoftGlowLayer;
 import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
+import it.hurts.shatterbyte.reanimal.init.ReAnimalDamageTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -43,10 +44,10 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity> {
 
     public static HitResult pickAttached(LocalPlayer player, Entity cameraEntity, float partialTick, HitResult original) {
         var client = Minecraft.getInstance();
-        var range = player.entityInteractionRange();
+        var range = ReAnimalDamageTypes.entityInteractionRange(player);
         var eyePosition = player.getEyePosition();
 
-        var sticks = client.level.getEntitiesOfClass(GlowStickEntity.class, new AABB(eyePosition, eyePosition).inflate(range), stick -> player.canInteractWithEntity(stick, 0D));
+        var sticks = client.level.getEntitiesOfClass(GlowStickEntity.class, new AABB(eyePosition, eyePosition).inflate(range), stick -> ReAnimalDamageTypes.canInteractWithEntity(player, stick));
 
         if (sticks.isEmpty())
             return original;
@@ -94,7 +95,7 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity> {
 
         var poseStack = new PoseStack();
 
-        this.applyRotations(entity, poseStack, entity.tickCount + partialTick, 0F, partialTick, 1F);
+        this.applyRotations(entity, poseStack, entity.tickCount + partialTick, 0F, partialTick);
 
         var inverse = new Matrix4f(poseStack.last().pose()).invert();
         var localStart = inverse.transformPosition(new Vector3f((float) (rayStart.x - state.x), (float) (rayStart.y - state.y), (float) (rayStart.z - state.z)));
@@ -117,11 +118,11 @@ public class GlowStickRenderer extends GeoEntityRenderer<GlowStickEntity> {
     }
 
     @Override
-    protected void applyRotations(GlowStickEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(GlowStickEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var attachment = MobPerch.extract(entity, partialTick);
 
         if (attachment != null)
-            poseStack.mulPose(attachment);
+            MobPerch.applyTransform(poseStack, attachment);
 
         var yaw = entity.getRenderYaw(partialTick);
         var tumble = entity.getRenderTumble(partialTick);

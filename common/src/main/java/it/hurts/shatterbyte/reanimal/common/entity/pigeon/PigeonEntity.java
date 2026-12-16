@@ -46,12 +46,12 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, VariantAnimal, EggLayingBird {
@@ -91,6 +91,8 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     public PigeonEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
+        this.setMaxUpStep(1.1F);
+
         this.updateMoveControl();
 
         if (!level.isClientSide())
@@ -98,8 +100,8 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.isBaby() ? BABY_DIMENSIONS : super.getDimensions(pose);
     }
 
     @Override
@@ -113,11 +115,11 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
 
-        builder.define(VARIANT, 0);
-        builder.define(SCARED, false);
+        this.entityData.define(VARIANT, 0);
+        this.entityData.define(SCARED, false);
     }
 
     public boolean isPecking() {
@@ -293,12 +295,12 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
         if (threat == null)
             return;
 
-        if (!this.isScared() && !this.isPanicking())
+        if (!this.isScared() && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
             this.getBrain().stopAll(level, this);
 
         this.scare(100);
 
-        if (!this.isPerched() && !this.isPanicking() && this.getNavigation().isDone()) {
+        if (!this.isPerched() && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && this.getNavigation().isDone()) {
             var flightDirection = this.getDeltaMovement().multiply(1, 0, 1).normalize();
             var awayFromThreat = this.position().subtract(threat.position()).multiply(1D, 0D, 1D).normalize();
 
@@ -449,12 +451,11 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FLYING_SPEED, 0.5D)
-                .add(Attributes.FOLLOW_RANGE, 16D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.FOLLOW_RANGE, 16D);
     }
 
     @Override

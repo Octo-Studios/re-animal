@@ -3,14 +3,13 @@ package it.hurts.shatterbyte.reanimal.common.entity.seal;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
 import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.common.entity.ShoreStroll;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -126,7 +125,7 @@ public class SealAI {
                 ImmutableList.of(
                         Pair.of(0, new LayBehavior()),
                         Pair.of(1, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(2, new AnimalMakeLove(ReAnimalEntities.SEAL, 1F, 1)),
+                        Pair.of(2, new AnimalCourtship()),
                         Pair.of(3, rideAdult()),
                         Pair.of(
                                 3,
@@ -192,7 +191,7 @@ public class SealAI {
 
     public static class SealPanic extends FleeToPosition<SealEntity> {
         public SealPanic() {
-            super(1.5F, mob -> DamageTypeTags.PANIC_CAUSES, SealPanic::getPanicPos);
+            super(1.5F, mob -> ReAnimalTags.DamageTypes.PANIC_CAUSES, SealPanic::getPanicPos);
         }
 
         private static Vec3 getPanicPos(SealEntity seal) {

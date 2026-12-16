@@ -3,9 +3,9 @@ package it.hurts.shatterbyte.reanimal.common.entity.kiwi;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
@@ -76,7 +76,7 @@ public class KiwiAI {
                 Activity.IDLE,
                 ImmutableList.of(
                         Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(1, new AnimalMakeLove(ReAnimalEntities.KIWI, 1F, 1)),
+                        Pair.of(1, new AnimalCourtship()),
                         Pair.of(
                                 2,
                                 new RunOne<>(
@@ -107,10 +107,7 @@ public class KiwiAI {
                 Activity.PANIC,
                 10,
                 ImmutableList.of(
-                        new AnimalPanic<>(
-                                1.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
+                        new FleeToPosition<>(1.5F)
                 ),
                 MemoryModuleType.IS_PANICKING
         );

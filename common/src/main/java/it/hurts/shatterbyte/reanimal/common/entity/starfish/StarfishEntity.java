@@ -3,6 +3,7 @@ package it.hurts.shatterbyte.reanimal.common.entity.starfish;
 import com.mojang.serialization.Dynamic;
 import it.hurts.shatterbyte.reanimal.common.entity.AnimalBucketData;
 import it.hurts.shatterbyte.reanimal.common.entity.BodyBounds;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.SurfaceGrazer;
 import it.hurts.shatterbyte.reanimal.common.entity.VariantAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.sea_urchin.SeaUrchinEntity;
@@ -26,10 +27,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -43,17 +44,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, Bucketable, VariantAnimal {
@@ -76,8 +77,10 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     public StarfishEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
-        this.setPathfindingMalus(PathType.WATER, 0F);
-        this.setPathfindingMalus(PathType.WATER_BORDER, 16F);
+        this.setMaxUpStep(1.1F);
+
+        this.setPathfindingMalus(BlockPathTypes.WATER, 0F);
+        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 16F);
 
         if (!level.isClientSide())
             this.setVariant(this.getRandom().nextInt(VARIANTS));
@@ -239,8 +242,9 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         this.setEating(false);
 
@@ -311,12 +315,27 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public MobType getMobType() {
+        return MobType.WATER;
+    }
 
-        builder.define(VARIANT, 0);
-        builder.define(CLIMBING_SIDE, Direction.DOWN);
-        builder.define(FROM_BUCKET, false);
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(VARIANT, 0);
+        this.entityData.define(CLIMBING_SIDE, Direction.DOWN);
+        this.entityData.define(FROM_BUCKET, false);
     }
 
     @Override
@@ -430,11 +449,10 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 4D)
                 .add(Attributes.MOVEMENT_SPEED, 0.025D)
                 .add(Attributes.ATTACK_DAMAGE, 2D)
-                .add(Attributes.FOLLOW_RANGE, 4D)
-                .add(Attributes.STEP_HEIGHT, 1.1D);
+                .add(Attributes.FOLLOW_RANGE, 4D);
     }
 }

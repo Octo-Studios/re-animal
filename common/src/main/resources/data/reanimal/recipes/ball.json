@@ -1,0 +1,19 @@
+{
+  "type": "reanimal:ball",
+  "pattern": [
+    "DLD",
+    "L L",
+    "DLD"
+  ],
+  "key": {
+    "D": {
+      "tag": "reanimal:dyes"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "item": "reanimal:ball"
+  }
+}

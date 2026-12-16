@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 
 public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_dropping.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_dropping.png");
     private static final RenderType RENDER_TYPE = RenderType.entityTranslucent(TEXTURE);
 
     private static final float HALF_WIDTH = 0.03F;
@@ -50,11 +50,12 @@ public class PigeonDroppingRenderer extends EntityRenderer<PigeonDroppingEntity>
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v, int lightCoords) {
-        buffer.addVertex(pose, x, y, 0F)
-                .setColor(255, 255, 255, 255)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(lightCoords)
-                .setNormal(pose, 0F, 1F, 0F);
+        buffer.vertex(pose.pose(), x, y, 0F)
+                .color(255, 255, 255, 255)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(lightCoords)
+                .normal(pose.normal(), 0F, 1F, 0F)
+                .endVertex();
     }
 }

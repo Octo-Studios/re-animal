@@ -1,6 +1,5 @@
 package it.hurts.shatterbyte.reanimal.init;
 
-import dev.architectury.platform.Platform;
 import it.hurts.shatterbyte.reanimal.ReAnimal;
 import it.hurts.shatterbyte.reanimal.common.entity.ball.BallEntity;
 import it.hurts.shatterbyte.reanimal.common.entity.butterfly.ButterflyEntity;
@@ -74,37 +73,37 @@ public class ReAnimalEntities {
     public static EntityType<BallEntity> BALL;
     public static EntityType<QuillArrowEntity> QUILL_ARROW;
 
-    public static void init() {
-        HEDGEHOG = register("hedgehog", EntityType.Builder.of(HedgehogEntity::new, MobCategory.CREATURE).sized(0.6F, 0.5F));
-        OSTRICH = register("ostrich", EntityType.Builder.of(OstrichEntity::new, MobCategory.CREATURE).sized(1.25F, 2.75F));
-        KIWI = register("kiwi", EntityType.Builder.of(KiwiEntity::new, MobCategory.CREATURE).sized(0.5F, 0.6F));
-        PIGEON = register("pigeon", EntityType.Builder.of(PigeonEntity::new, MobCategory.CREATURE).sized(0.5F, 0.65F));
-        TOUCAN = register("toucan", EntityType.Builder.of(ToucanEntity::new, MobCategory.CREATURE).sized(0.5F, 0.9F));
-        BUTTERFLY = register("butterfly", EntityType.Builder.of(ButterflyEntity::new, MobCategory.CREATURE).sized(0.5F, 0.45F));
-        CAPYBARA = register("capybara", EntityType.Builder.of(CapybaraEntity::new, MobCategory.CREATURE).sized(1.1F, 1F));
-        RED_PANDA = register("red_panda", EntityType.Builder.of(RedPandaEntity::new, MobCategory.CREATURE).sized(0.8F, 0.65F));
-        MEERKAT = register("meerkat", EntityType.Builder.of(MeerkatEntity::new, MobCategory.CREATURE).sized(0.6F, 0.55F));
-        SEAL = register("seal", EntityType.Builder.of(SealEntity::new, MobCategory.CREATURE).sized(1.1F, 0.9F));
-        HIPPOPOTAMUS = register("hippopotamus", EntityType.Builder.of(HippopotamusEntity::new, MobCategory.CREATURE).sized(1.5F, 1.75F));
-        CROCODILE = register("crocodile", EntityType.Builder.of(CrocodileEntity::new, MobCategory.CREATURE).sized(1.5F, 0.6F));
-        GIRAFFE = register("giraffe", EntityType.Builder.of(GiraffeEntity::new, MobCategory.CREATURE).sized(1.75F, 6F));
-        DRAGONFLY = register("dragonfly", EntityType.Builder.of(DragonflyEntity::new, MobCategory.CREATURE).sized(0.5F, 0.45F));
-        VULTURE = register("vulture", EntityType.Builder.of(VultureEntity::new, MobCategory.CREATURE).sized(0.9F, 1.75F));
-        PENGUIN = register("penguin", EntityType.Builder.of(PenguinEntity::new, MobCategory.CREATURE).sized(0.6F, 1.2F));
-        SEA_URCHIN = register("sea_urchin", EntityType.Builder.of(SeaUrchinEntity::new, MobCategory.WATER_CREATURE).sized(0.5F, 0.65F));
-        STARFISH = register("starfish", EntityType.Builder.of(StarfishEntity::new, MobCategory.WATER_CREATURE).sized(0.75F, 0.35F));
-        JELLYFISH = register("jellyfish", EntityType.Builder.<JellyfishEntity>of(JellyfishEntity::new, MobCategory.WATER_CREATURE).sized(1F, 1F).eyeHeight(0.5F));
+    public static void init(Factory types) {
+        HEDGEHOG = types.register("hedgehog", HedgehogEntity::new, MobCategory.CREATURE, 0.6F, 0.5F);
+        OSTRICH = types.register("ostrich", OstrichEntity::new, MobCategory.CREATURE, 1.25F, 2.75F);
+        KIWI = types.register("kiwi", KiwiEntity::new, MobCategory.CREATURE, 0.5F, 0.6F);
+        PIGEON = types.register("pigeon", PigeonEntity::new, MobCategory.CREATURE, 0.5F, 0.65F);
+        TOUCAN = types.register("toucan", ToucanEntity::new, MobCategory.CREATURE, 0.5F, 0.9F);
+        BUTTERFLY = types.register("butterfly", ButterflyEntity::new, MobCategory.CREATURE, 0.5F, 0.45F);
+        CAPYBARA = types.register("capybara", CapybaraEntity::new, MobCategory.CREATURE, 1.1F, 1F);
+        RED_PANDA = types.register("red_panda", RedPandaEntity::new, MobCategory.CREATURE, 0.8F, 0.65F);
+        MEERKAT = types.register("meerkat", MeerkatEntity::new, MobCategory.CREATURE, 0.6F, 0.55F);
+        SEAL = types.register("seal", SealEntity::new, MobCategory.CREATURE, 1.1F, 0.9F);
+        HIPPOPOTAMUS = types.register("hippopotamus", HippopotamusEntity::new, MobCategory.CREATURE, 1.5F, 1.75F);
+        CROCODILE = types.register("crocodile", CrocodileEntity::new, MobCategory.CREATURE, 1.5F, 0.6F);
+        GIRAFFE = types.register("giraffe", GiraffeEntity::new, MobCategory.CREATURE, 1.75F, 6F);
+        DRAGONFLY = types.register("dragonfly", DragonflyEntity::new, MobCategory.CREATURE, 0.5F, 0.45F);
+        VULTURE = types.register("vulture", VultureEntity::new, MobCategory.CREATURE, 0.9F, 1.75F);
+        PENGUIN = types.register("penguin", PenguinEntity::new, MobCategory.CREATURE, 0.6F, 1.2F);
+        SEA_URCHIN = types.register("sea_urchin", SeaUrchinEntity::new, MobCategory.WATER_CREATURE, 0.5F, 0.65F);
+        STARFISH = types.register("starfish", StarfishEntity::new, MobCategory.WATER_CREATURE, 0.75F, 0.35F);
+        JELLYFISH = types.register("jellyfish", JellyfishEntity::new, MobCategory.WATER_CREATURE, 1F, 1F);
 
-        KIWI_EGG = register("kiwi_egg", EntityType.Builder.of(KiwiEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
-        PIGEON_EGG = register("pigeon_egg", EntityType.Builder.of(PigeonEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
-        TOUCAN_EGG = register("toucan_egg", EntityType.Builder.of(ToucanEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
-        PIGEON_DROPPING = register("pigeon_dropping", EntityType.Builder.<PigeonDroppingEntity>of(PigeonDroppingEntity::new, MobCategory.MISC).sized(0.2F, 0.2F).clientTrackingRange(4).updateInterval(10));
-        VULTURE_EGG = register("vulture_egg", EntityType.Builder.of(VultureEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
-        PENGUIN_EGG = register("penguin_egg", EntityType.Builder.of(PenguinEggEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10));
+        KIWI_EGG = types.register("kiwi_egg", KiwiEggEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
+        PIGEON_EGG = types.register("pigeon_egg", PigeonEggEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
+        TOUCAN_EGG = types.register("toucan_egg", ToucanEggEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
+        PIGEON_DROPPING = types.register("pigeon_dropping", PigeonDroppingEntity::new, MobCategory.MISC, 0.2F, 0.2F, 4, 10);
+        VULTURE_EGG = types.register("vulture_egg", VultureEggEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
+        PENGUIN_EGG = types.register("penguin_egg", PenguinEggEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
 
-        GLOW_STICK = register("glow_stick", EntityType.Builder.<GlowStickEntity>of(GlowStickEntity::new, MobCategory.MISC).sized(GlowStickEntity.SIZE, GlowStickEntity.SIZE).clientTrackingRange(ChunkMap.MAX_VIEW_DISTANCE).updateInterval(10));
-        BALL = register("ball", EntityType.Builder.<BallEntity>of(BallEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2));
-        QUILL_ARROW = register("quill_arrow", EntityType.Builder.<QuillArrowEntity>of(QuillArrowEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20));
+        GLOW_STICK = types.register("glow_stick", GlowStickEntity::new, MobCategory.MISC, GlowStickEntity.SIZE, GlowStickEntity.SIZE, ChunkMap.MAX_VIEW_DISTANCE, 10);
+        BALL = types.register("ball", BallEntity::new, MobCategory.MISC, 0.5F, 0.5F, 8, 2);
+        QUILL_ARROW = types.register("quill_arrow", QuillArrowEntity::new, MobCategory.MISC, 0.5F, 0.5F, 4, 20);
     }
 
     public static void registerAttributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> register) {
@@ -129,9 +128,18 @@ public class ReAnimalEntities {
         register.accept(JELLYFISH, JellyfishEntity.createAttributes().build());
     }
 
-    private static <T extends Entity> EntityType<T> register(String id, EntityType.Builder<T> builder) {
-        var key = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id);
+    @FunctionalInterface
+    public interface Factory {
+        <T extends Entity> EntityType<T> create(ResourceLocation id, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height, int range, int interval);
 
-        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(Platform.isFabric() ? null : key.toString()));
+        default <T extends Entity> EntityType<T> register(String name, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height) {
+            return this.register(name, factory, category, width, height, 5, 3);
+        }
+
+        default <T extends Entity> EntityType<T> register(String name, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height, int range, int interval) {
+            var id = new ResourceLocation(ReAnimal.MODID, name);
+
+            return Registry.register(BuiltInRegistries.ENTITY_TYPE, id, this.create(id, factory, category, width, height, range, interval));
+        }
     }
 }

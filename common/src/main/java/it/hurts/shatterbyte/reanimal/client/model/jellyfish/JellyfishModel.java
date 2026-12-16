@@ -8,11 +8,11 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 public class JellyfishModel extends GeoModel<JellyfishEntity> {
-    private static final ResourceLocation ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/jellyfish_adult.geo.json");
-    private static final ResourceLocation BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/jellyfish_baby.geo.json");
+    private static final ResourceLocation ADULT = new ResourceLocation(ReAnimal.MODID, "geo/jellyfish_adult.geo.json");
+    private static final ResourceLocation BABY = new ResourceLocation(ReAnimal.MODID, "geo/jellyfish_baby.geo.json");
 
-    private static final ResourceLocation ANIMATION_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/jellyfish_adult.animation.json");
-    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/jellyfish_baby.animation.json");
+    private static final ResourceLocation ANIMATION_ADULT = new ResourceLocation(ReAnimal.MODID, "animations/jellyfish_adult.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = new ResourceLocation(ReAnimal.MODID, "animations/jellyfish_baby.animation.json");
 
     @Override
     public ResourceLocation getModelResource(JellyfishEntity entity) {

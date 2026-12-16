@@ -7,12 +7,10 @@ import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -23,7 +21,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class BallItemModel {
-    private static final Map<CustomModelData, BakedModel> MODELS = new HashMap<>();
+    private static final Map<Integer, BakedModel> MODELS = new HashMap<>();
 
     private static Function<ResourceLocation, BakedModel> lookup;
     private static BakedModel base;
@@ -37,7 +35,7 @@ public class BallItemModel {
     }
 
     private static ResourceLocation location(DyeColor color, int panel) {
-        return ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "item/ball/" + color.getName() + "_" + panel);
+        return new ResourceLocation(ReAnimal.MODID, "item/ball/" + color.getName() + "_" + panel);
     }
 
     public static BakedModel resolve(BakedModel original, ItemStack stack) {
@@ -47,7 +45,7 @@ public class BallItemModel {
             MODELS.clear();
         }
 
-        return MODELS.computeIfAbsent(stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA), data -> {
+        return MODELS.computeIfAbsent(BallItem.getModelData(stack), data -> {
             var quads = new ArrayList<BakedQuad>();
             var random = RandomSource.create(42L);
 

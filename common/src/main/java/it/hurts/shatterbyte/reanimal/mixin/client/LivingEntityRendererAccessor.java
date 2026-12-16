@@ -12,7 +12,7 @@ public interface LivingEntityRendererAccessor {
     float reanimal$getBob(LivingEntity entity, float partialTick);
 
     @Invoker("setupRotations")
-    void reanimal$setupRotations(LivingEntity entity, PoseStack poseStack, float age, float bodyRot, float partialTick, float scale);
+    void reanimal$setupRotations(LivingEntity entity, PoseStack poseStack, float age, float bodyRot, float partialTick);
 
     @Invoker("scale")
     void reanimal$scale(LivingEntity entity, PoseStack poseStack, float partialTick);

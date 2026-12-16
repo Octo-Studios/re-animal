@@ -1,18 +1,28 @@
 package it.hurts.shatterbyte.reanimal.mixin.client;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import it.hurts.shatterbyte.reanimal.client.renderer.glow_stick.GlowStickRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @ModifyReturnValue(method = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;", at = @At("RETURN"))
-    private HitResult reanimal$pickAttachedGlowSticks(HitResult hit, Entity camera, double blockRange, double entityRange, float partialTick) {
-        return GlowStickRenderer.pickAttached(Minecraft.getInstance().player, camera, partialTick, hit);
+    @Inject(method = "pick", at = @At("TAIL"))
+    private void reanimal$pickAttachedGlowSticks(float partialTick, CallbackInfo callback) {
+        var client = Minecraft.getInstance();
+        var camera = client.getCameraEntity();
+
+        if (camera == null || client.level == null)
+            return;
+
+        var hit = GlowStickRenderer.pickAttached(client.player, camera, partialTick, client.hitResult);
+
+        if (hit != client.hitResult) {
+            client.hitResult = hit;
+            client.crosshairPickEntity = null;
+        }
     }
 }

@@ -3,7 +3,8 @@ package it.hurts.shatterbyte.reanimal.common.entity.giraffe;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
-import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
+import it.hurts.shatterbyte.reanimal.common.entity.AnimalCourtship;
+import it.hurts.shatterbyte.reanimal.common.entity.FleeToPosition;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalSensorTypes;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalTags;
 import net.minecraft.core.BlockPos;
@@ -12,7 +13,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
@@ -96,7 +96,7 @@ public class GiraffeAI {
                 ImmutableList.of(
                         Pair.of(1, new GrazeBehavior()),
                         Pair.of(2, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6F, UniformInt.of(30, 60))),
-                        Pair.of(3, new AnimalMakeLove(ReAnimalEntities.GIRAFFE, 1F, 1)),
+                        Pair.of(3, new AnimalCourtship()),
                         Pair.of(
                                 4,
                                 new RunOne<>(
@@ -127,10 +127,7 @@ public class GiraffeAI {
                 Activity.PANIC,
                 10,
                 ImmutableList.of(
-                        new AnimalPanic<>(
-                                1.5F,
-                                mob -> DamageTypeTags.PANIC_CAUSES
-                        )
+                        new FleeToPosition<>(1.5F)
                 ),
                 MemoryModuleType.IS_PANICKING
         );

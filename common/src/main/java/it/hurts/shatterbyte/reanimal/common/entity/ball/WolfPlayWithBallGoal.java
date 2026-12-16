@@ -119,7 +119,7 @@ public class WolfPlayWithBallGoal extends Goal {
             var navigation = this.wolf.getNavigation();
             var targetY = ball.onGround() ? ball.getY() : this.wolf.getY();
 
-            navigation.moveTo(ball.getX(), targetY, ball.getZ(), 0, 1D);
+            navigation.moveTo(navigation.createPath(ball.getX(), targetY, ball.getZ(), 0), 1D);
 
             if (distanceSqr <= 1.5D * 1.5D && navigation.isDone() && this.wolf.hasLineOfSight(ball))
                 this.wolf.getMoveControl().setWantedPosition(ball.getX(), targetY, ball.getZ(), 1D);

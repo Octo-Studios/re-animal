@@ -21,7 +21,6 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
@@ -41,13 +40,13 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -111,8 +110,8 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return super.getDefaultDimensions(pose).scale(1F, this.getStandState() == StandState.STANDING ? 1.5F : 1F);
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(1F, this.getStandState() == StandState.STANDING ? 1.5F : 1F);
     }
 
     @Override
@@ -193,8 +192,14 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    public void elasticRangeLeashBehaviour(Entity holder, float distance) {
-        super.elasticRangeLeashBehaviour(holder, distance);
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
+
+    @Override
+    protected void onLeashDistance(float distance) {
+        if (distance <= 6F || distance > 10F)
+            return;
 
         ((RedPandaNavigation) this.getNavigation()).onElasticLeashPull();
     }
@@ -214,7 +219,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
                 this.setClimbingSide(Direction.DOWN, Vec3.ZERO);
 
             super.travel(input);
-        } else if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isInLiquid() && !this.isPassenger()
+        } else if (this.isEffectiveAi() && !this.isNoAi() && this.isAlive() && !this.isInWaterOrBubble() && !this.isInLava() && !this.isPassenger()
                 && (navigation.isOnSurfacePath() || this.isClimbing() && navigation.hasSupport(this.position(), this.getClimbingSide()))) {
             this.setDeltaMovement(navigation.getMotion());
             this.move(MoverType.SELF, this.getDeltaMovement());
@@ -330,12 +335,12 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
 
-        builder.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
-        builder.define(CLIMBING_SIDE, Direction.DOWN);
-        builder.define(CLIMBING_FACING, new Vector3f(0F, 0F, -1F));
+        this.entityData.define(STAND_STATE, StandState.ON_ALL_FOURS.getId());
+        this.entityData.define(CLIMBING_SIDE, Direction.DOWN);
+        this.entityData.define(CLIMBING_FACING, new Vector3f(0F, 0F, -1F));
     }
 
     @Override
@@ -369,7 +374,7 @@ public class RedPandaEntity extends Animal implements GeoEntity, SurfaceClimber 
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);

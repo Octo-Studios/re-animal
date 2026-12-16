@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(BlockRenderDispatcher.class)
 public abstract class BlockRenderDispatcherMixin {
-    @ModifyVariable(method = "renderBatched*", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "renderBatched", at = @At("HEAD"), argsOnly = true)
     private VertexConsumer reanimal$tintBlock(VertexConsumer output, BlockState state, BlockPos pos) {
-        return output instanceof GlowTintOutput ? output : GlowTintOutput.terrain(output, pos);
+        return GlowTintOutput.terrain(output, pos);
     }
 
     @ModifyVariable(method = "renderLiquid", at = @At("HEAD"), argsOnly = true)

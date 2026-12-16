@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.common.entity.ostrich;
 
 import com.mojang.serialization.Dynamic;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import it.hurts.shatterbyte.reanimal.common.entity.EggLayingBird;
 import it.hurts.shatterbyte.reanimal.common.entity.WalkAnimation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalBlocks;
@@ -32,13 +33,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
@@ -126,6 +127,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     public OstrichEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
         super(entityType, level);
 
+        this.setMaxUpStep(1.1F);
+
         this.getNavigation().setCanFloat(true);
     }
 
@@ -138,13 +141,21 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         var sitting = this.getSitState() == SitState.SITTING;
 
         if (this.isBaby())
-            return EntityDimensions.scalable(0.42F, sitting ? 0.74F : 0.95F).withEyeHeight(sitting ? 0.66F : 0.9F);
+            return EntityDimensions.scalable(0.42F, sitting ? 0.74F : 0.95F);
 
-        return super.getDefaultDimensions(pose).scale(1F, sitting ? 0.7F : 1F);
+        return super.getDimensions(pose).scale(1F, sitting ? 0.7F : 1F);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        if (this.isBaby())
+            return this.getSitState() == SitState.SITTING ? 0.66F : 0.9F;
+
+        return super.getStandingEyeHeight(pose, dimensions);
     }
 
     @Override
@@ -189,7 +200,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
         if (this.isFood(stack)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    stack.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        stack.shrink(1);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -208,7 +220,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    stack.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        stack.shrink(1);
 
                     this.heal(2F);
                 }
@@ -226,7 +239,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
             if (!level.isClientSide()) {
                 this.setSaddled(true);
 
-                stack.consume(1, player);
+                if (!player.getAbilities().instabuild)
+                    stack.shrink(1);
 
                 level.playSound(null, this, SoundEvents.HORSE_SADDLE, this.getSoundSource(), 1F, 1F);
 
@@ -357,7 +371,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
         OstrichAI.updateActivity(this);
 
-        this.setSprinting(this.isPanicking());
+        this.setSprinting(this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING));
 
         this.tickKick(serverLevel);
 
@@ -366,7 +380,7 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
 
     private void tickKick(ServerLevel level) {
         if (this.kickTicks == 0) {
-            if (!this.isPanicking() || this.tickCount < this.nextKickTick || this.isBaby() || this.isVehicle() || this.isPassenger()
+            if (!this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) || this.tickCount < this.nextKickTick || this.isBaby() || this.isVehicle() || this.isPassenger()
                     || !this.onGround() || this.getSitState() != SitState.STANDING)
                 return;
 
@@ -482,8 +496,8 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
 
         if (this.isSaddled())
             this.spawnAtLocation(Items.SADDLE);
@@ -511,8 +525,13 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    public Vec3 getPassengerRidingPosition(Entity entity) {
-        return super.getPassengerRidingPosition(entity).add(0, -1, 0);
+    public double getPassengersRidingOffset() {
+        return this.getBbHeight() - 1.25D;
+    }
+
+    @Override
+    protected int calculateFallDamage(float distance, float multiplier) {
+        return super.calculateFallDamage(distance - 5F, multiplier);
     }
 
     @Override
@@ -526,13 +545,23 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return BrainUtil.isWithinMeleeAttackRange(this, target);
+    }
 
-        builder.define(SADDLED, false);
-        builder.define(KICKING, false);
-        builder.define(COURTING, false);
-        builder.define(SIT_STATE, SitState.STANDING.getId());
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(SADDLED, false);
+        this.entityData.define(KICKING, false);
+        this.entityData.define(COURTING, false);
+        this.entityData.define(SIT_STATE, SitState.STANDING.getId());
     }
 
     @Override
@@ -674,15 +703,13 @@ public class OstrichEntity extends TamableAnimal implements GeoEntity, PlayerRid
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.ATTACK_DAMAGE, 8D)
                 .add(Attributes.ATTACK_KNOCKBACK, 2.5D)
                 .add(Attributes.FOLLOW_RANGE, 16D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.35D)
-                .add(Attributes.STEP_HEIGHT, 1.1D)
-                .add(Attributes.SAFE_FALL_DISTANCE, 8D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.35D);
     }
 
     private enum SitState {

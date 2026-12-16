@@ -18,11 +18,11 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
     }
 
     @Override
-    protected void applyRotations(T entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(T entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var transform = MobPerch.extract(entity, partialTick);
 
         if (transform != null) {
-            poseStack.mulPose(transform);
+            MobPerch.applyTransform(poseStack, transform);
 
             return;
         }
@@ -43,6 +43,6 @@ public abstract class InsectRenderer<T extends FlyingInsectEntity & GeoEntity> e
             poseStack.mulPose(new Quaternionf().rotationY(bodyYaw).slerp(restingRotation, progress).rotateY(-bodyYaw));
         }
 
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
     }
 }

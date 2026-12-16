@@ -6,12 +6,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
-import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
-import software.bernie.geckolib.util.RenderUtil;
+import software.bernie.geckolib.util.RenderUtils;
 
 public abstract class BoneItemLayer<T extends GeoAnimatable> extends BlockAndItemGeoLayer<T> {
     private BoneItem item;
@@ -40,8 +40,8 @@ public abstract class BoneItemLayer<T extends GeoAnimatable> extends BlockAndIte
         poseStack.pushPose();
 
         poseStack.setIdentity();
-        poseStack.mulPose(item.pose());
-        RenderUtil.translateToPivotPoint(poseStack, item.bone());
+        MobPerch.applyTransform(poseStack, item.pose());
+        RenderUtils.translateToPivotPoint(poseStack, item.bone());
 
         this.renderStackForBone(poseStack, item.bone(), item.stack(), entity, bufferSource, partialTick, packedLight, packedOverlay);
 

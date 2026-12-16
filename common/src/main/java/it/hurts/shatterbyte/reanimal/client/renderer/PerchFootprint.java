@@ -6,7 +6,7 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 record PerchFootprint(Vector3f center, float width, float depth) {
-    static PerchFootprint from(PerchModel model, float scale) {
+    static PerchFootprint from(PerchModel model) {
         if (model.supportBones.isEmpty())
             return null;
 
@@ -32,9 +32,9 @@ record PerchFootprint(Vector3f center, float width, float depth) {
             }
         }
 
-        var center = new Vector3f((min.x + max.x) * 0.5F, visibleBottom, (min.z + max.z) * 0.5F).mul(scale);
+        var center = new Vector3f((min.x + max.x) * 0.5F, visibleBottom, (min.z + max.z) * 0.5F);
 
-        return new PerchFootprint(center, (max.x - min.x) * scale, (max.z - min.z) * scale);
+        return new PerchFootprint(center, max.x - min.x, max.z - min.z);
     }
 
     Vector2f availableSpace(PerchModel.Box box, PerchModel.Face face, float yaw) {

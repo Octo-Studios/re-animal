@@ -7,12 +7,12 @@ import net.minecraft.world.entity.EntityType;
 
 public final class AnimalVariantTextures {
     private static final ResourceLocation[] PIGEON_ADULT = {
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_adult_gray.png"),
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_adult_black.png"),
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_adult_brown.png"),
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_adult_white.png")
+            new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_adult_gray.png"),
+            new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_adult_black.png"),
+            new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_adult_brown.png"),
+            new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_adult_white.png")
     };
-    private static final ResourceLocation PIGEON_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "textures/entity/pigeon_baby.png");
+    private static final ResourceLocation PIGEON_BABY = new ResourceLocation(ReAnimal.MODID, "textures/entity/pigeon_baby.png");
 
     private AnimalVariantTextures() {
     }

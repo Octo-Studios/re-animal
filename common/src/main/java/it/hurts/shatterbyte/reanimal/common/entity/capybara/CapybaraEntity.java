@@ -21,6 +21,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.Brain;
@@ -33,13 +34,13 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.Animation.LoopType;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.Animation.LoopType;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.IntFunction;
@@ -83,8 +84,8 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return super.getDefaultDimensions(pose).scale(1F, this.getSitState() == SitState.SITTING ? 1.1F : 1F);
+    public EntityDimensions getDimensions(Pose pose) {
+        return super.getDimensions(pose).scale(1F, this.getSitState() == SitState.SITTING ? 1.1F : 1F);
     }
 
     @Override
@@ -122,8 +123,18 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    public boolean canControlVehicle() {
-        return false;
+    public LivingEntity getControllingPassenger() {
+        return this.getFirstPassenger() instanceof CapybaraEntity ? null : super.getControllingPassenger();
+    }
+
+    @Override
+    public double getPassengersRidingOffset() {
+        return this.getBbHeight();
+    }
+
+    @Override
+    public double getMyRidingOffset() {
+        return this.isRidingAdult() ? 0D : super.getMyRidingOffset();
     }
 
     public boolean isRidingAdult() {
@@ -211,7 +222,8 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
                 this.setItemSlot(EquipmentSlot.MAINHAND, held.copyWithCount(1));
                 this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
 
-                held.consume(1, player);
+                if (!player.getAbilities().instabuild)
+                    held.shrink(1);
             }
 
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
@@ -220,7 +232,8 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
         if (this.isFood(held)) {
             if (!this.isTame()) {
                 if (!level.isClientSide()) {
-                    held.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        held.shrink(1);
 
                     if (this.random.nextInt(3) == 0) {
                         this.tame(player);
@@ -239,7 +252,8 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
             if (this.isOwnedBy(player) && this.getHealth() < this.getMaxHealth()) {
                 if (!level.isClientSide()) {
-                    held.consume(1, player);
+                    if (!player.getAbilities().instabuild)
+                        held.shrink(1);
 
                     this.heal(2F);
                 }
@@ -341,7 +355,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
 
             if (ownerRef != null) {
                 baby.setOwnerUUID(ownerRef);
-                baby.setTame(true, true);
+                baby.setTame(true);
             }
         }
 
@@ -365,10 +379,15 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
 
-        builder.define(SIT_STATE, SitState.STANDING.getId());
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(SIT_STATE, SitState.STANDING.getId());
     }
 
     @Override
@@ -427,7 +446,7 @@ public class CapybaraEntity extends TamableAnimal implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FOLLOW_RANGE, 8D);

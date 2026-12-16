@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ModelPart.class, priority = 999)
 public abstract class ModelPartMixin {
-    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"), cancellable = true)
-    private void reanimal$capturePart(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color, CallbackInfo callback) {
+    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V", at = @At("HEAD"), cancellable = true)
+    private void reanimal$capturePart(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha, CallbackInfo callback) {
         if (buffer instanceof PerchModel model) {
             model.capturePart((ModelPart) (Object) this, poseStack);
 

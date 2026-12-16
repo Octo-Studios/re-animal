@@ -1,7 +1,9 @@
 package it.hurts.shatterbyte.reanimal.client.renderer.penguin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.shatterbyte.reanimal.client.model.penguin.PenguinModel;
 import it.hurts.shatterbyte.reanimal.common.entity.penguin.PenguinEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -12,13 +14,10 @@ public class PenguinRenderer extends GeoEntityRenderer<PenguinEntity> {
     }
 
     @Override
-    protected float getShadowRadius(PenguinEntity entity) {
-        var sliding = entity.isSliding();
+    public void render(PenguinEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        this.shadowRadius = entity.isSliding() ? 0.45F : 0.35F;
 
-        if (entity.isBaby())
-            return sliding ? 0.225F : 0.175F;
-
-        return sliding ? 0.45F : 0.35F;
+        super.render(entity, yaw, partialTick, poseStack, bufferSource, packedLight);
     }
 
 }

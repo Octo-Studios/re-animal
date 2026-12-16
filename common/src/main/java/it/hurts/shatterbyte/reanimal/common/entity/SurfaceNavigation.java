@@ -81,7 +81,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     }
 
     protected boolean canNavigate() {
-        return !this.climber.isInLiquid() && !this.climber.isPassenger();
+        return !this.climber.isInWaterOrBubble() && !this.climber.isInLava() && !this.climber.isPassenger();
     }
 
     protected boolean useGroundPath() {

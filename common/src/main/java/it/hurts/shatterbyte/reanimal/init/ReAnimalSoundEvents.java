@@ -216,7 +216,7 @@ public class ReAnimalSoundEvents {
     }
 
     private static SoundEvent register(String name) {
-        var soundId = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, name);
+        var soundId = new ResourceLocation(ReAnimal.MODID, name);
         var sound = SoundEvent.createVariableRangeEvent(soundId);
 
         Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, sound);

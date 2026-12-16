@@ -21,15 +21,15 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.constant.DataTickets;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.data.EntityModelData;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.util.RenderUtil;
+import software.bernie.geckolib.util.RenderUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,8 +82,6 @@ public final class PerchModel implements VertexConsumer {
         if (readTexture)
             model.texture = PerchTexture.get(renderer.getTextureLocation(entity));
 
-        var scale = entity.getScale();
-
         var bodyRot = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         var yaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - bodyRot);
         var pitch = entity.getViewXRot(partialTick);
@@ -91,14 +89,9 @@ public final class PerchModel implements VertexConsumer {
         var speed = entity.isPassenger() ? 0F : Math.min(1F, entity.walkAnimation.speed(partialTick));
         var swing = entity.isPassenger() ? 0F : entity.walkAnimation.position(partialTick) * (entity.isBaby() ? 3F : 1F);
 
-        poseStack.scale(scale, scale, scale);
-
-        if (renderer instanceof GeoEntityRenderer<?> geo && entity instanceof GeoAnimatable animatable) {
-            if (supportBones == null)
-                ((GeoEntityRendererAccessor) geo).reanimal$applyRotations(entity, poseStack, entity.tickCount + partialTick, bodyRot, partialTick, scale);
-
-            model.captureGeo(geo, animatable, poseStack, partialTick, swing, speed, yaw, pitch);
-        } else if (renderer instanceof LivingEntityRenderer<?, ?> living) {
+        if (renderer instanceof GeoEntityRenderer<?> geo && entity instanceof GeoAnimatable animatable)
+            model.captureGeo(geo, animatable, poseStack, partialTick, swing, speed, bodyRot, yaw, pitch);
+        else if (renderer instanceof LivingEntityRenderer<?, ?> living) {
             if (living instanceof PlayerRenderer playerRenderer && entity instanceof AbstractClientPlayer player)
                 playerRenderer.setModelProperties(player);
 
@@ -107,7 +100,7 @@ public final class PerchModel implements VertexConsumer {
 
             var entityModel = (EntityModel<T>) living.getModel();
 
-            access.reanimal$setupRotations(entity, poseStack, age, bodyRot, partialTick, scale);
+            access.reanimal$setupRotations(entity, poseStack, age, bodyRot, partialTick);
             poseStack.scale(-1F, -1F, 1F);
             access.reanimal$scale(entity, poseStack, partialTick);
             poseStack.translate(0F, -1.501F, 0F);
@@ -119,14 +112,17 @@ public final class PerchModel implements VertexConsumer {
             entityModel.prepareMobModel(entity, swing, speed, partialTick);
             entityModel.setupAnim(entity, swing, speed, age, yaw, pitch);
 
-            entityModel.renderToBuffer(poseStack, model, 0, 0);
+            entityModel.renderToBuffer(poseStack, model, 0, 0, 1F, 1F, 1F, 1F);
         }
 
         return model;
     }
 
-    private <T extends Entity & GeoAnimatable> void captureGeo(GeoEntityRenderer<T> renderer, GeoAnimatable animatable, PoseStack poseStack, float partialTick, float swing, float speed, float yaw, float pitch) {
+    private <T extends Entity & GeoAnimatable> void captureGeo(GeoEntityRenderer<T> renderer, GeoAnimatable animatable, PoseStack poseStack, float partialTick, float swing, float speed, float bodyRot, float yaw, float pitch) {
         var entity = (T) animatable;
+
+        if (this.supportBones == null)
+            ((GeoEntityRendererAccessor<T>) renderer).reanimal$applyRotations(entity, poseStack, entity.tickCount + partialTick, bodyRot, partialTick);
 
         var geoModel = renderer.getGeoModel();
         var baked = geoModel.getBakedModel(geoModel.getModelResource(entity, renderer));
@@ -143,7 +139,7 @@ public final class PerchModel implements VertexConsumer {
 
             geoModel.addAdditionalStateData(entity, id, state::setData);
 
-            geoModel.handleAnimations(entity, id, state, partialTick);
+            geoModel.handleAnimations(entity, id, state);
         }
 
         this.readable = true;
@@ -228,11 +224,11 @@ public final class PerchModel implements VertexConsumer {
         if (referencePose) {
             var initial = bone.getInitialSnapshot();
 
-            RenderUtil.translateToPivotPoint(poseStack, bone);
-            RenderUtil.optionalRotateZYX(poseStack, initial.getRotZ(), initial.getRotY(), initial.getRotX());
-            RenderUtil.translateAwayFromPivotPoint(poseStack, bone);
+            RenderUtils.translateToPivotPoint(poseStack, bone);
+            poseStack.mulPose(new Quaternionf().rotationZYX(initial.getRotZ(), initial.getRotY(), initial.getRotX()));
+            RenderUtils.translateAwayFromPivotPoint(poseStack, bone);
         } else
-            RenderUtil.prepMatrixForBone(poseStack, bone);
+            RenderUtils.prepMatrixForBone(poseStack, bone);
 
         if (!bone.isHidden()) {
             var texture = this.textureFor(bone.getName());
@@ -243,9 +239,9 @@ public final class PerchModel implements VertexConsumer {
 
                 poseStack.pushPose();
 
-                RenderUtil.translateToPivotPoint(poseStack, cube);
-                RenderUtil.rotateMatrixAroundCube(poseStack, cube);
-                RenderUtil.translateAwayFromPivotPoint(poseStack, cube);
+                RenderUtils.translateToPivotPoint(poseStack, cube);
+                RenderUtils.rotateMatrixAroundCube(poseStack, cube);
+                RenderUtils.translateAwayFromPivotPoint(poseStack, cube);
 
                 var faces = new ArrayList<Face>();
                 var visible = texture == null ? faces : new ArrayList<Face>();
@@ -397,32 +393,44 @@ public final class PerchModel implements VertexConsumer {
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z) {
+    public VertexConsumer vertex(double x, double y, double z) {
         return this;
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+    public VertexConsumer color(int red, int green, int blue, int alpha) {
         return this;
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v) {
+    public VertexConsumer uv(float u, float v) {
         return this;
     }
 
     @Override
-    public VertexConsumer setUv1(int u, int v) {
+    public VertexConsumer overlayCoords(int u, int v) {
         return this;
     }
 
     @Override
-    public VertexConsumer setUv2(int u, int v) {
+    public VertexConsumer uv2(int u, int v) {
         return this;
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z) {
+    public void endVertex() {
+    }
+
+    @Override
+    public void defaultColor(int red, int green, int blue, int alpha) {
+    }
+
+    @Override
+    public void unsetDefaultColor() {
+    }
+
+    @Override
+    public VertexConsumer normal(float x, float y, float z) {
         return this;
     }
 }

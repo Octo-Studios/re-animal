@@ -11,24 +11,21 @@ public class StarfishRenderer extends GeoEntityRenderer<StarfishEntity> {
 
     public StarfishRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new StarfishModel());
+
+        this.shadowRadius = 0.25F;
     }
 
     @Override
-    protected void applyRotations(StarfishEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(StarfishEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var rotation = entity.getSurfaceRotation(partialTick);
         var up = rotation.transformPositiveY(new Vector3f());
 
-        var halfHeight = entity.getBbHeight() * 0.5F / nativeScale;
-        var centerHeight = halfHeight * Math.abs(up.y) + entity.getBbWidth() * 0.5F / nativeScale * (1F - Math.abs(up.y));
+        var halfHeight = entity.getBbHeight() * 0.5F;
+        var centerHeight = halfHeight * Math.abs(up.y) + entity.getBbWidth() * 0.5F * (1F - Math.abs(up.y));
 
         poseStack.translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
         poseStack.mulPose(rotation);
 
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
-    }
-
-    @Override
-    protected float getShadowRadius(StarfishEntity entity) {
-        return entity.isBaby() ? 0.125F : 0.25F;
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
     }
 }

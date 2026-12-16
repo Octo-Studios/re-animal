@@ -1,6 +1,7 @@
 package it.hurts.shatterbyte.reanimal.init;
 
 import it.hurts.shatterbyte.reanimal.ReAnimal;
+import it.hurts.shatterbyte.reanimal.common.entity.BrainUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -14,37 +15,37 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.ToDoubleFunction;
+
 public class ReAnimalDamageTypes {
-    public static final ResourceKey<DamageType> CRAMPS = ResourceKey.create(
-            Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "cramps")
-    );
+    private static ToDoubleFunction<Player> interactionRange = player -> player.isCreative() ? 6D : 3D;
 
-    public static final ResourceKey<DamageType> HEDGEHOG_SPIKES = ResourceKey.create(
-            Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "hedgehog_spikes")
-    );
-    public static final ResourceKey<DamageType> SEA_URCHIN_SPIKES = ResourceKey.create(
-            Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "sea_urchin_spikes")
-    );
-    public static final ResourceKey<DamageType> STARFISH_SPIKES = ResourceKey.create(
-            Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "starfish_spikes")
-    );
+    public static final ResourceKey<DamageType> CRAMPS = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "cramps"));
 
-    public static final ResourceKey<DamageType> JELLYFISH_STING = ResourceKey.create(
-            Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "jellyfish_sting")
-    );
+    public static final ResourceKey<DamageType> HEDGEHOG_SPIKES = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "hedgehog_spikes"));
+    public static final ResourceKey<DamageType> SEA_URCHIN_SPIKES = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "sea_urchin_spikes"));
+    public static final ResourceKey<DamageType> STARFISH_SPIKES = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "starfish_spikes"));
 
-    public static final ResourceKey<DamageType> STARFISH_ATTACK = ResourceKey.create(
-        Registries.DAMAGE_TYPE,
-        ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "starfish_attack")
-    );
+    public static final ResourceKey<DamageType> JELLYFISH_STING = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "jellyfish_sting"));
+
+    public static final ResourceKey<DamageType> STARFISH_ATTACK = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ReAnimal.MODID, "starfish_attack"));
 
     public static DamageSource source(Entity entity, ResourceKey<DamageType> key) {
-        return new DamageSource(entity.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key), entity);
+        return new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key), entity);
+    }
+
+    public static void setInteractionRange(ToDoubleFunction<Player> range) {
+        interactionRange = range;
+    }
+
+    public static double entityInteractionRange(Player player) {
+        return interactionRange.applyAsDouble(player);
+    }
+
+    public static boolean canInteractWithEntity(Player player, Entity entity) {
+        var range = entityInteractionRange(player);
+
+        return !entity.isRemoved() && entity.getBoundingBox().distanceToSqr(player.getEyePosition()) < range * range;
     }
 
     @Nullable
@@ -59,8 +60,8 @@ public class ReAnimalDamageTypes {
         if (source.is(HEDGEHOG_SPIKES) || source.is(SEA_URCHIN_SPIKES) || source.is(STARFISH_SPIKES) || source.is(JELLYFISH_STING))
             return null;
 
-        var inRange = attacker instanceof Mob mob ? mob.isWithinMeleeAttackRange(target)
-                : attacker instanceof Player player && player.canInteractWithEntity(target, 0D);
+        var inRange = attacker instanceof Mob mob ? BrainUtil.isWithinMeleeAttackRange(mob, target)
+                : attacker instanceof Player player && canInteractWithEntity(player, target);
 
         return inRange ? attacker : null;
     }

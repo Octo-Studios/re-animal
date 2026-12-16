@@ -26,12 +26,12 @@ final class InsectNavigation extends FlyingPathNavigation {
             public void prepare(PathNavigationRegion region, Mob mob) {
                 super.prepare(region, mob);
 
-                this.stayDry = level.isRaining() && !FlyingInsectEntity.hasPrecipitationAt(level, mob.blockPosition());
+                this.stayDry = mob.level().isRaining() && !FlyingInsectEntity.hasPrecipitationAt(mob.level(), mob.blockPosition());
             }
 
             @Override
             protected @Nullable Node findAcceptedNode(int x, int y, int z) {
-                return this.stayDry && FlyingInsectEntity.hasPrecipitationAt(level, new BlockPos(x, y, z)) ? null : super.findAcceptedNode(x, y, z);
+                return this.stayDry && FlyingInsectEntity.hasPrecipitationAt(mob.level(), new BlockPos(x, y, z)) ? null : super.findAcceptedNode(x, y, z);
             }
         };
 

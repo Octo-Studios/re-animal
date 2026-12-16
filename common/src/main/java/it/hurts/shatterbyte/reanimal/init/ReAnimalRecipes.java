@@ -8,6 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 
 public class ReAnimalRecipes {
     public static void init() {
-        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "ball"), BallRecipe.SERIALIZER);
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, new ResourceLocation(ReAnimal.MODID, "ball"), BallRecipe.SERIALIZER);
     }
 }

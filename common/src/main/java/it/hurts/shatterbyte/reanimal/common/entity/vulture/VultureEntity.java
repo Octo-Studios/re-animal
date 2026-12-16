@@ -40,12 +40,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
@@ -77,10 +77,15 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         return this.isBaby()
-                ? EntityDimensions.scalable(0.36F, 0.61F).withEyeHeight(0.56F)
-                : super.getDefaultDimensions(pose);
+                ? EntityDimensions.scalable(0.36F, 0.61F)
+                : super.getDimensions(pose);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return this.isBaby() ? 0.56F : super.getStandingEyeHeight(pose, dimensions);
     }
 
     @Override
@@ -98,11 +103,11 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
 
-        builder.define(CIRCLING, false);
-        builder.define(GLIDING, false);
+        this.entityData.define(CIRCLING, false);
+        this.entityData.define(GLIDING, false);
     }
 
     public boolean isCircling() {
@@ -127,7 +132,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public void travel(Vec3 input) {
-        if (this.isCircling())
+        if (this.isCircling() && this.isControlledByLocalInstance())
             this.move(MoverType.SELF, this.getDeltaMovement());
         else
             super.travel(input);
@@ -295,11 +300,11 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     public static boolean checkVultureSpawnRules(EntityType<VultureEntity> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
-        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.VULTURES_SPAWNABLE_ON, level, reason, pos);
+        return ReAnimalSpawnPlacements.canSpawnOn(ReAnimalTags.Blocks.VULTURES_SPAWNABLE_ON, level, pos);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.17D)
                 .add(Attributes.FLYING_SPEED, 0.35D)

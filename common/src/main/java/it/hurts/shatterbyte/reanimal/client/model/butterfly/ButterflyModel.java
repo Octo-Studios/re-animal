@@ -13,11 +13,11 @@ import java.util.Set;
 public class ButterflyModel extends GeoModel<ButterflyEntity> implements PerchingModel {
     private static final Set<String> PERCH_SUPPORT_BONES = Set.of("legs_1", "legs_2", "legs_3");
 
-    private static final ResourceLocation ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/butterfly.geo.json");
-    private static final ResourceLocation BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/butterfly_baby.geo.json");
+    private static final ResourceLocation ADULT = new ResourceLocation(ReAnimal.MODID, "geo/butterfly.geo.json");
+    private static final ResourceLocation BABY = new ResourceLocation(ReAnimal.MODID, "geo/butterfly_baby.geo.json");
 
-    private static final ResourceLocation ANIMATION_ADULT = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/butterfly.animation.json");
-    private static final ResourceLocation ANIMATION_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/butterfly_baby.animation.json");
+    private static final ResourceLocation ANIMATION_ADULT = new ResourceLocation(ReAnimal.MODID, "animations/butterfly.animation.json");
+    private static final ResourceLocation ANIMATION_BABY = new ResourceLocation(ReAnimal.MODID, "animations/butterfly_baby.animation.json");
 
     @Override
     public Set<String> getPerchSupportBones() {

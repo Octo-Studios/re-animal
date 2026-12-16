@@ -63,7 +63,7 @@ public class ReAnimalBlocks {
     }
 
     private static <T extends Block> T register(String id, Function<BlockBehaviour.Properties, T> factory) {
-        var key = ResourceKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, id));
+        var key = ResourceKey.create(Registries.BLOCK, new ResourceLocation(ReAnimal.MODID, id));
         var block = factory.apply(BlockBehaviour.Properties.of());
 
         Registry.register(BuiltInRegistries.BLOCK, key, block);

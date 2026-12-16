@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "cookingtime": 200,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "reanimal:raw_hippopotamus_meat"
+  },
+  "result": "reanimal:cooked_hippopotamus_meat"
+}

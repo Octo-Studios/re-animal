@@ -8,10 +8,10 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 public class StarfishModel extends GeoModel<StarfishEntity> {
-    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/starfish.geo.json");
-    private static final ResourceLocation MODEL_BABY = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "geo/starfish_baby.geo.json");
+    private static final ResourceLocation MODEL = new ResourceLocation(ReAnimal.MODID, "geo/starfish.geo.json");
+    private static final ResourceLocation MODEL_BABY = new ResourceLocation(ReAnimal.MODID, "geo/starfish_baby.geo.json");
 
-    private static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(ReAnimal.MODID, "animations/starfish.animation.json");
+    private static final ResourceLocation ANIMATION = new ResourceLocation(ReAnimal.MODID, "animations/starfish.animation.json");
 
     @Override
     public ResourceLocation getModelResource(StarfishEntity entity) {

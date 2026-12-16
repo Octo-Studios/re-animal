@@ -9,10 +9,9 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,27 +21,32 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
-public class BallCraftingExtension implements ICraftingCategoryExtension<BallRecipe> {
+public record BallCraftingExtension(BallRecipe recipe) implements ICraftingCategoryExtension {
     @Override
-    public int getWidth(RecipeHolder<BallRecipe> recipe) {
+    public ResourceLocation getRegistryName() {
+        return this.recipe.getId();
+    }
+
+    @Override
+    public int getWidth() {
         return 3;
     }
 
     @Override
-    public int getHeight(RecipeHolder<BallRecipe> recipe) {
+    public int getHeight() {
         return 3;
     }
 
     @Override
-    public void setRecipe(RecipeHolder<BallRecipe> recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
-        var inputs = recipe.value().getIngredients().stream()
+    public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
+        var inputs = this.recipe.getIngredients().stream()
                 .map(slot -> Arrays.asList(slot.getItems()))
                 .toList();
 
         var focusedColors = focuses.getItemStackFocuses(RecipeIngredientRole.OUTPUT)
                 .map(focus -> focus.getTypedValue().getIngredient())
                 .filter(stack -> stack.is(ReAnimalItems.BALL))
-                .filter(stack -> !stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, BallItem.DEFAULT_MODEL_DATA).equals(BallItem.DEFAULT_MODEL_DATA))
+                .filter(stack -> BallItem.getModelData(stack) != BallItem.DEFAULT_MODEL_DATA)
                 .map(stack -> IntStream.range(0, 4).mapToObj(panel -> BallItem.getColor(stack, panel)).toList())
                 .findFirst();
 
@@ -69,7 +73,7 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
     }
 
     @Override
-    public void onDisplayedIngredientsUpdate(RecipeHolder<BallRecipe> recipe, List<IRecipeSlotDrawable> slots, IFocusGroup focuses) {
+    public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> slots, IFocusGroup focuses) {
         var random = ThreadLocalRandom.current();
         var monochrome = random.nextBoolean();
 
@@ -91,11 +95,11 @@ public class BallCraftingExtension implements ICraftingCategoryExtension<BallRec
 
             colors.add(BallRecipe.getDye(dye));
 
-            preferredColor = monochrome ? Optional.of(colors.getFirst()) : Optional.empty();
+            preferredColor = monochrome ? Optional.of(colors.get(0)) : Optional.empty();
 
             slots.get(slot).createDisplayOverrides().addItemStack(dye);
         }
 
-        slots.getLast().createDisplayOverrides().addItemStack(BallRecipe.createBall(colors));
+        slots.get(slots.size() - 1).createDisplayOverrides().addItemStack(BallRecipe.createBall(colors));
     }
 }

@@ -11,11 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 public class ButterflyRenderer extends InsectRenderer<ButterflyEntity> {
     public ButterflyRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new ButterflyModel());
-    }
 
-    @Override
-    protected float getShadowRadius(ButterflyEntity entity) {
-        return entity.isBaby() ? 0.125F : 0.25F;
+        this.shadowRadius = 0.25F;
     }
 
     @Override

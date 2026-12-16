@@ -34,12 +34,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
@@ -77,11 +77,16 @@ public class ToucanEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
+    protected boolean shouldStayCloseToLeashHolder() {
+        return !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING);
+    }
 
-        builder.define(EATING_TICKS, 0);
-        builder.define(FLYING, false);
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+
+        this.entityData.define(EATING_TICKS, 0);
+        this.entityData.define(FLYING, false);
     }
 
     public int getEatingTicks() {
@@ -136,7 +141,7 @@ public class ToucanEntity extends Animal implements GeoEntity, EggLayingBird {
             if (--this.flightTicks == 0 || this.getNavigation().isDone() || this.isInWater())
                 this.stopFlying();
         } else if (!this.tickFood(level)) {
-            if (this.onGround() && !this.isInWater() && !this.isBaby() && !this.isPanicking() && --this.flightCooldown <= 0)
+            if (this.onGround() && !this.isInWater() && !this.isBaby() && !this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING) && --this.flightCooldown <= 0)
                 this.startFlying();
 
             if (this.flightTicks == 0) {
@@ -150,7 +155,7 @@ public class ToucanEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     private boolean tickFood(ServerLevel level) {
-        if (this.isBaby() || this.isFlying() || this.isInWater() || this.isPanicking())
+        if (this.isBaby() || this.isFlying() || this.isInWater() || this.getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING))
             return false;
 
         if (this.targetFood != null && (!this.targetFood.isAlive() || !this.isFood(this.targetFood.getItem()) || this.distanceToSqr(this.targetFood) > 256D)) {
@@ -410,7 +415,7 @@ public class ToucanEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createLivingAttributes()
+        return Animal.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 6D)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.FLYING_SPEED, 0.35D)

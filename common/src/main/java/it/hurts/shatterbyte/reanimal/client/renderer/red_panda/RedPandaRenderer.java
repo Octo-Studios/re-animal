@@ -13,10 +13,12 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity> {
 
     public RedPandaRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new RedPandaModel());
+
+        this.shadowRadius = 0.5F;
     }
 
     @Override
-    protected void applyRotations(RedPandaEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick, float nativeScale) {
+    protected void applyRotations(RedPandaEntity entity, PoseStack poseStack, float ageInTicks, float bodyRot, float partialTick) {
         var rotation = new Quaternionf(entity.getSurfaceRotation(partialTick));
         var up = rotation.transform(new Vector3f(0F, 1F, 0F));
 
@@ -26,12 +28,7 @@ public class RedPandaRenderer extends GeoEntityRenderer<RedPandaEntity> {
         poseStack.translate(-up.x * halfHeight, centerHeight - up.y * halfHeight, -up.z * halfHeight);
         poseStack.mulPose(rotation.rotateY(-(180F - bodyRot) * Mth.DEG_TO_RAD));
 
-        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick, nativeScale);
-    }
-
-    @Override
-    protected float getShadowRadius(RedPandaEntity entity) {
-        return entity.isBaby() ? 0.25F : 0.5F;
+        super.applyRotations(entity, poseStack, ageInTicks, bodyRot, partialTick);
     }
 
 }
