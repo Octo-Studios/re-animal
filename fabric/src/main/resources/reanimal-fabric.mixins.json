@@ -2,14 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "it.hurts.shatterbyte.reanimal.fabric.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LivingEntityMixin"
   ],
   "client": [
-    "IndigoTerrainRenderContextMixin",
-    "IndiumTerrainRenderContextMixin",
-    "ParticleEngineMixin"
+    "IndigoBlockRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
