@@ -6,6 +6,9 @@
   "mixins": [
     "LivingEntityMixin"
   ],
+  "client": [
+    "IndigoBlockRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
