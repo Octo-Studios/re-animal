@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "it.hurts.shatterbyte.reanimal.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "BeeMixin",
     "BlockStateMixin",
@@ -12,6 +12,7 @@
     "MobMixin",
     "PathNavigationMixin",
     "PolarBearMixin",
+    "ServerGamePacketListenerImplMixin",
     "SpiderMixin",
     "WolfMixin"
   ],
@@ -28,7 +29,6 @@
     "client.LightTextureMixin",
     "client.LivingEntityRendererAccessor",
     "client.ModelPartMixin",
-    "client.ParticleEngineMixin",
     "client.PlayerRendererMixin",
     "sodium.SodiumBlockRendererMixin",
     "sodium.SodiumFluidRendererMixin"
