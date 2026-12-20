@@ -29,6 +29,7 @@
     "client.LivingEntityRendererAccessor",
     "client.ModelPartMixin",
     "client.ParticleEngineMixin",
+    "client.PlayerRendererMixin",
     "sodium.SodiumBlockRendererMixin",
     "sodium.SodiumFluidRendererMixin"
   ],
