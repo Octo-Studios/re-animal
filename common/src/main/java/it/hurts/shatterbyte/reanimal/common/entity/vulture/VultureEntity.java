@@ -127,7 +127,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
 
     @Override
     public void travel(Vec3 input) {
-        if (this.isCircling())
+        if (this.isCircling() && this.isControlledByLocalInstance())
             this.move(MoverType.SELF, this.getDeltaMovement());
         else
             super.travel(input);
