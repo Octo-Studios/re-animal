@@ -4,6 +4,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.glow_stick.GlowStickEntity;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -27,7 +28,7 @@ public class GlowStickItem extends Item implements ProjectileItem {
     }
 
     public GlowStickItem(Properties properties, GlowStickItem base) {
-        super(properties);
+        super(properties.dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
 
         this.base = base;
     }

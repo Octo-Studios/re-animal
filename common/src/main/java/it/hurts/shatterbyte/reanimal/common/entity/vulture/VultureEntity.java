@@ -91,7 +91,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
         if (this.level().isClientSide()) {
             this.previousBank = this.bank;
             this.bank = Mth.lerp(0.15F, this.bank, this.isGliding() && !this.onGround()
-                    ? Mth.clamp(Mth.wrapDegrees(this.getYRot() - this.yRotO) * -6F, -25F, 25F)
+                    ? Math.clamp(Mth.wrapDegrees(this.getYRot() - this.yRotO) * -6F, -25F, 25F)
                     : 0F);
         }
     }
@@ -178,7 +178,7 @@ public class VultureEntity extends Animal implements GeoEntity, EggLayingBird {
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {
         this.resetFallDistance();
     }
 

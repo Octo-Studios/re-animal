@@ -67,7 +67,7 @@ public class PigeonSplatParticle extends SingleQuadParticle {
     public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTickTime) {
         var progress = (this.age + partialTickTime) / this.lifetime;
 
-        this.alpha = 1F - Mth.clamp((progress - FADE_START) / (1F - FADE_START), 0F, 1F);
+        this.alpha = 1F - Math.clamp((progress - FADE_START) / (1F - FADE_START), 0F, 1F);
 
         var rotation = new Quaternionf();
 

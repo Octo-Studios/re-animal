@@ -85,8 +85,8 @@ public class SealRenderer extends GeoEntityRenderer<SealEntity, EntityRenderStat
 
         if (renderPassInfo.renderState() instanceof LivingEntityRenderState livingState && livingState.isInWater) {
             snapshots.ifPresent("head", snapshot -> {
-                var yaw = -Mth.clamp(livingState.yRot * 0.5F, -25F, 25F) * Mth.DEG_TO_RAD;
-                var headPitch = Mth.clamp((-livingState.xRot - pitch) * 0.5F, -12F, 12F) * Mth.DEG_TO_RAD;
+                var yaw = -Math.clamp(livingState.yRot * 0.5F, -25F, 25F) * Mth.DEG_TO_RAD;
+                var headPitch = Math.clamp((-livingState.xRot - pitch) * 0.5F, -12F, 12F) * Mth.DEG_TO_RAD;
 
                 snapshot.setRotY(snapshot.getRotY() + yaw * Mth.cos(roll) - headPitch * Mth.sin(roll));
                 snapshot.setRotX(snapshot.getRotX() + headPitch * Mth.cos(roll) + yaw * Mth.sin(roll));

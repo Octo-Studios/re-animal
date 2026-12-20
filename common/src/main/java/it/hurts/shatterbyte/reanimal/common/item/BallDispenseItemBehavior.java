@@ -1,15 +1,18 @@
 package it.hurts.shatterbyte.reanimal.common.item;
 
+import com.mojang.serialization.MapCodec;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntities;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DispenserBlock;
 
-public class BallDispenseItemBehavior extends OptionalDispenseItemBehavior {
+public class BallDispenseItemBehavior implements DispenseBehavior {
+    public static final MapCodec<BallDispenseItemBehavior> CODEC = MapCodec.unit(new BallDispenseItemBehavior());
+
     @Override
-    protected ItemStack execute(BlockSource source, ItemStack stack) {
+    public DispenseResult execute(BlockSource source, ItemStack stack) {
         var level = source.level();
         var direction = source.state().getValue(DispenserBlock.FACING).getUnitVec3();
         var ball = ReAnimalEntities.BALL.create(level, EntitySpawnReason.DISPENSER);
@@ -19,11 +22,16 @@ public class BallDispenseItemBehavior extends OptionalDispenseItemBehavior {
         ball.setItem(stack);
         ball.kick(direction);
 
-        this.setSuccess(level.noBlockCollision(ball, ball.getBoundingBox()) && level.addFreshEntity(ball));
+        if (!level.noBlockCollision(ball, ball.getBoundingBox()) || !level.addFreshEntity(ball))
+            return DispenseResult.stoppingFailure();
 
-        if (this.isSuccess())
-            stack.shrink(1);
+        stack.shrink(1);
 
-        return stack;
+        return DispenseResult.success(stack);
+    }
+
+    @Override
+    public MapCodec<BallDispenseItemBehavior> codec() {
+        return CODEC;
     }
 }

@@ -20,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -60,7 +59,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     @Override
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
+        this.getEntityData().set(VARIANT, Math.clamp(variant, 0, VARIANTS - 1));
     }
 
     public DragonflyEntity(EntityType<? extends Animal> entityType, Level level) {
@@ -78,7 +77,7 @@ public class DragonflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {
         this.resetFallDistance();
     }
 

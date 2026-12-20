@@ -14,17 +14,23 @@ import it.hurts.shatterbyte.reanimal.init.ReAnimalParticleTypes;
 import it.hurts.shatterbyte.reanimal.neoforge.network.SyncBallRecipePayload;
 import it.hurts.shatterbyte.shatterlib.module.particle.trail.EntityTrailRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.particle.ParticleResources;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.List;
 
@@ -33,7 +39,6 @@ public class ReAnimalNeoForgeClient {
 
     public ReAnimalNeoForgeClient(IEventBus modBus) {
         modBus.addListener(this::registerRenderers);
-        modBus.addListener(this::registerParticleProviders);
         modBus.addListener(this::registerPayloadHandlers);
 
         NeoForge.EVENT_BUS.addListener(this::onEntityJoin);
@@ -55,16 +60,20 @@ public class ReAnimalNeoForgeClient {
         });
     }
 
-    private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        ReAnimalEntityRenderers.registerAll(event::registerEntityRenderer);
+    private void registerRenderers(RegisterEvent event) {
+        if (event.getRegistryKey() == ClientRegistries.ENTITY_RENDERER) {
+            ReAnimalEntityRenderers.registerAll();
 
-        EntityTrailRegistry.registerProvider(ReAnimalEntities.GLOW_STICK, GlowStickEntity.TrailProvider::new);
-        EntityTrailRegistry.registerProvider(ReAnimalEntities.BALL, BallEntity.TrailProvider::new);
+            EntityTrailRegistry.registerProvider(ReAnimalEntities.GLOW_STICK, GlowStickEntity.TrailProvider::new);
+            EntityTrailRegistry.registerProvider(ReAnimalEntities.BALL, BallEntity.TrailProvider::new);
+        } else if (event.getRegistryKey() == ClientRegistries.PARTICLE_PROVIDER) {
+            registerParticleProvider(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
+            registerParticleProvider(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);
+        }
     }
 
-    private void registerParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
-        event.registerSpriteSet(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);
+    private static <T extends ParticleOptions> void registerParticleProvider(ParticleType<T> type, ParticleResources.SpriteParticleRegistration<T> provider) {
+        Registry.register(BuiltInClientRegistries.PARTICLE_PROVIDER, BuiltInRegistries.PARTICLE_TYPE.getKey(type), ParticleResources.instantiateSpriteParticleRegistration(type, provider));
     }
 
     private void onEntityJoin(EntityJoinLevelEvent event) {

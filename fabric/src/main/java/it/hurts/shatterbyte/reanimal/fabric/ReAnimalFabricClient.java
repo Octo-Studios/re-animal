@@ -16,12 +16,11 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 
 public class ReAnimalFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ReAnimalEntityRenderers.registerAll(EntityRenderers::register);
+        ReAnimalEntityRenderers.registerAll();
 
         ParticleProviderRegistry.getInstance().register(ReAnimalParticleTypes.PIGEON_SPLAT, PigeonSplatParticle.Provider::new);
         ParticleProviderRegistry.getInstance().register(ReAnimalParticleTypes.IMPACT, ImpactParticle.Provider::new);

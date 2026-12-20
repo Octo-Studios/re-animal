@@ -220,12 +220,12 @@ public class GiraffeAI {
 
             if (this.eatTime % 4 == 0) {
                 var state = level.getBlockState(this.target);
-                var sound = state.getSoundType();
+                var sound = state.getSounds(level);
 
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
                         this.target.getX() + 0.5D, this.target.getY() + 0.5D, this.target.getZ() + 0.5D,
                         6, 0.3D, 0.3D, 0.3D, 0.05D);
-                level.playSound(null, this.target, sound.getHitSound(), SoundSource.NEUTRAL, sound.getVolume(), sound.getPitch());
+                sound.hitSound().ifPresent(hit -> level.playSound(null, this.target, hit.value(), SoundSource.NEUTRAL, sound.volume(), sound.pitch()));
             }
 
             if (++this.eatTime == this.eatDuration) {

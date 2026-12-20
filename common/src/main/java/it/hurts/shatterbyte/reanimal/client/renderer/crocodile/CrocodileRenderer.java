@@ -54,8 +54,8 @@ public class CrocodileRenderer extends GeoEntityRenderer<CrocodileEntity, Entity
         var pitch = livingState.isInWater ? renderPassInfo.getGeckolibData(SWIM_PITCH) : 0F;
 
         snapshots.ifPresent("head", snapshot -> {
-            snapshot.setRotY(snapshot.getRotY() - Mth.clamp(livingState.yRot, -20F, 20F) * Mth.DEG_TO_RAD);
-            snapshot.setRotX(snapshot.getRotX() + Mth.clamp((-livingState.xRot - pitch) * 0.5F, -8F, 8F) * Mth.DEG_TO_RAD);
+            snapshot.setRotY(snapshot.getRotY() - Math.clamp(livingState.yRot, -20F, 20F) * Mth.DEG_TO_RAD);
+            snapshot.setRotX(snapshot.getRotX() + Math.clamp((-livingState.xRot - pitch) * 0.5F, -8F, 8F) * Mth.DEG_TO_RAD);
         });
     }
 }

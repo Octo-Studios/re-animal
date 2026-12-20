@@ -303,7 +303,7 @@ public class CrocodileAI {
                 var surface = this.shore.water().getY() + level.getFluidState(this.shore.water()).getHeight(level, this.shore.water());
                 var speed = crocodile.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.4D;
 
-                crocodile.setDeltaMovement(0D, Mth.clamp((surface - crocodile.getBbHeight() * 0.75D - crocodile.getY()) * 0.2D, -speed, speed), 0D);
+                crocodile.setDeltaMovement(0D, Math.clamp((surface - crocodile.getBbHeight() * 0.75D - crocodile.getY()) * 0.2D, -speed, speed), 0D);
 
                 crocodile.setYRot((float) (Mth.atan2(direction.z, direction.x) * Mth.RAD_TO_DEG) - 90F);
                 crocodile.yBodyRot = crocodile.getYRot();

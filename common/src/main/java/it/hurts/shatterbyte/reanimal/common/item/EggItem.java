@@ -2,6 +2,7 @@ package it.hurts.shatterbyte.reanimal.common.item;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,7 +22,7 @@ public class EggItem<T extends ThrowableItemProjectile> extends net.minecraft.wo
     private final EntityType<T> projectileType;
 
     public EggItem(Properties properties, EntityType<T> projectileType) {
-        super(properties);
+        super(properties.dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE));
 
         this.projectileType = projectileType;
     }

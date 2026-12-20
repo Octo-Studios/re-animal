@@ -413,7 +413,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
             }
 
             if (!grounded) {
-                var targetSpin = Mth.clamp((float) motion.length() * 130F, 10F, 40F);
+                var targetSpin = Math.clamp((float) motion.length() * 130F, 10F, 40F);
 
                 this.tumbleSpeed = Mth.lerp(0.25F, this.tumbleSpeed, targetSpin);
                 this.renderTumble += this.tumbleSpeed;
@@ -573,7 +573,7 @@ public class GlowStickEntity extends ThrowableItemProjectile implements GeoEntit
 
         var fluid = state.getFluidState();
 
-        return !fluid.isEmpty() && state == fluid.createLegacyBlock() && ReAnimalBlocks.GLOW_LIGHT.canWaterlog(level, pos, fluid.getType());
+        return !fluid.isEmpty() && state == fluid.createLegacyBlock() && ReAnimalBlocks.GLOW_LIGHT.canWaterlog(level, pos, fluid);
     }
 
     @Override

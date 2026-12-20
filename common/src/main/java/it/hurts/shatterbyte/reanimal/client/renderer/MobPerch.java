@@ -88,7 +88,7 @@ public final class MobPerch {
 
                         score = center.y + offsetFromCenter.y;
                     } else {
-                        anchor.fma(Mth.clamp(offsetFromCenter.dot(edge) / edge.lengthSquared(), -0.5F, 0.5F), face.edge()).fma(Mth.clamp(offsetFromCenter.dot(otherEdge) / otherEdge.lengthSquared(), -0.5F, 0.5F), face.otherEdge());
+                        anchor.fma(Math.clamp(offsetFromCenter.dot(edge) / edge.lengthSquared(), -0.5F, 0.5F), face.edge()).fma(Math.clamp(offsetFromCenter.dot(otherEdge) / otherEdge.lengthSquared(), -0.5F, 0.5F), face.otherEdge());
 
                         score = -box.pose().transformPosition(anchor, new Vector3f()).distanceSquared(attachmentPoint);
                     }

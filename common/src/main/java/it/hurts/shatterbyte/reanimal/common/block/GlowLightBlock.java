@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -60,21 +59,21 @@ public class GlowLightBlock extends Block implements EntityBlock, SimpleWaterlog
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
-    public boolean canWaterlog(BlockGetter level, BlockPos pos, Fluid fluid) {
-        return SimpleWaterloggedBlock.super.canPlaceLiquid(null, level, pos, this.defaultBlockState(), fluid);
+    public boolean canWaterlog(BlockGetter level, BlockPos pos, FluidState fluidState) {
+        return SimpleWaterloggedBlock.super.canPlaceLiquid(null, level, pos, this.defaultBlockState(), fluidState);
     }
 
     @Override
-    public boolean canPlaceLiquid(@Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
-        return fluid != Fluids.EMPTY && state.getFluidState().isEmpty();
+    public boolean canPlaceLiquid(@Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState) {
+        return !fluidState.isEmpty() && state.getFluidState().isEmpty();
     }
 
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-        if (!this.canPlaceLiquid(null, level, pos, state, fluidState.getType()))
+        if (!this.canPlaceLiquid(null, level, pos, state, fluidState))
             return false;
 
         if (SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState))

@@ -25,6 +25,7 @@
     "client.ModelBlockRendererMixin",
     "client.QuadParticleRenderStateMixin",
     "client.RenderPassInfoMixin",
+    "client.SkinTextureDownloaderMixin",
     "client.SubmitNodeCollectionMixin",
     "sodium.SodiumBlockRendererMixin",
     "sodium.SodiumFluidRendererMixin"

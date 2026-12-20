@@ -9,6 +9,7 @@ import it.hurts.shatterbyte.reanimal.common.entity.vulture.VultureEggEntity;
 import it.hurts.shatterbyte.reanimal.common.item.*;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -16,18 +17,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MobBucketItem;
-import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.material.Fluids;
 
 import java.util.ArrayList;
@@ -136,25 +136,29 @@ public class ReAnimalItems {
     public static MobBucketItem JELLYFISH_BUCKET;
 
     public static void init() {
-        HEDGEHOG_SPAWN_EGG = register("hedgehog_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.HEDGEHOG)));
-        OSTRICH_SPAWN_EGG = register("ostrich_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.OSTRICH)));
-        KIWI_SPAWN_EGG = register("kiwi_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.KIWI)));
-        PIGEON_SPAWN_EGG = register("pigeon_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.PIGEON)));
-        TOUCAN_SPAWN_EGG = register("toucan_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.TOUCAN)));
-        BUTTERFLY_SPAWN_EGG = register("butterfly_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.BUTTERFLY)));
-        CAPYBARA_SPAWN_EGG = register("capybara_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.CAPYBARA)));
-        RED_PANDA_SPAWN_EGG = register("red_panda_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.RED_PANDA)));
-        MEERKAT_SPAWN_EGG = register("meerkat_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.MEERKAT)));
-        SEAL_SPAWN_EGG = register("seal_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.SEAL)));
-        HIPPOPOTAMUS_SPAWN_EGG = register("hippopotamus_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.HIPPOPOTAMUS)));
-        CROCODILE_SPAWN_EGG = register("crocodile_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.CROCODILE)));
-        GIRAFFE_SPAWN_EGG = register("giraffe_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.GIRAFFE)));
-        DRAGONFLY_SPAWN_EGG = register("dragonfly_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.DRAGONFLY)));
-        VULTURE_SPAWN_EGG = register("vulture_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.VULTURE)));
-        PENGUIN_SPAWN_EGG = register("penguin_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.PENGUIN)));
-        SEA_URCHIN_SPAWN_EGG = register("sea_urchin_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.SEA_URCHIN)));
-        STARFISH_SPAWN_EGG = register("starfish_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.STARFISH)));
-        JELLYFISH_SPAWN_EGG = register("jellyfish_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ReAnimalEntities.JELLYFISH)));
+        var ballBehavior = Identifier.fromNamespaceAndPath(ReAnimal.MODID, "ball");
+
+        Registry.register(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE, ballBehavior, BallDispenseItemBehavior.CODEC);
+
+        HEDGEHOG_SPAWN_EGG = registerSpawnEgg("hedgehog_spawn_egg", ReAnimalEntities.HEDGEHOG);
+        OSTRICH_SPAWN_EGG = registerSpawnEgg("ostrich_spawn_egg", ReAnimalEntities.OSTRICH);
+        KIWI_SPAWN_EGG = registerSpawnEgg("kiwi_spawn_egg", ReAnimalEntities.KIWI);
+        PIGEON_SPAWN_EGG = registerSpawnEgg("pigeon_spawn_egg", ReAnimalEntities.PIGEON);
+        TOUCAN_SPAWN_EGG = registerSpawnEgg("toucan_spawn_egg", ReAnimalEntities.TOUCAN);
+        BUTTERFLY_SPAWN_EGG = registerSpawnEgg("butterfly_spawn_egg", ReAnimalEntities.BUTTERFLY);
+        CAPYBARA_SPAWN_EGG = registerSpawnEgg("capybara_spawn_egg", ReAnimalEntities.CAPYBARA);
+        RED_PANDA_SPAWN_EGG = registerSpawnEgg("red_panda_spawn_egg", ReAnimalEntities.RED_PANDA);
+        MEERKAT_SPAWN_EGG = registerSpawnEgg("meerkat_spawn_egg", ReAnimalEntities.MEERKAT);
+        SEAL_SPAWN_EGG = registerSpawnEgg("seal_spawn_egg", ReAnimalEntities.SEAL);
+        HIPPOPOTAMUS_SPAWN_EGG = registerSpawnEgg("hippopotamus_spawn_egg", ReAnimalEntities.HIPPOPOTAMUS);
+        CROCODILE_SPAWN_EGG = registerSpawnEgg("crocodile_spawn_egg", ReAnimalEntities.CROCODILE);
+        GIRAFFE_SPAWN_EGG = registerSpawnEgg("giraffe_spawn_egg", ReAnimalEntities.GIRAFFE);
+        DRAGONFLY_SPAWN_EGG = registerSpawnEgg("dragonfly_spawn_egg", ReAnimalEntities.DRAGONFLY);
+        VULTURE_SPAWN_EGG = registerSpawnEgg("vulture_spawn_egg", ReAnimalEntities.VULTURE);
+        PENGUIN_SPAWN_EGG = registerSpawnEgg("penguin_spawn_egg", ReAnimalEntities.PENGUIN);
+        SEA_URCHIN_SPAWN_EGG = registerSpawnEgg("sea_urchin_spawn_egg", ReAnimalEntities.SEA_URCHIN);
+        STARFISH_SPAWN_EGG = registerSpawnEgg("starfish_spawn_egg", ReAnimalEntities.STARFISH);
+        JELLYFISH_SPAWN_EGG = registerSpawnEgg("jellyfish_spawn_egg", ReAnimalEntities.JELLYFISH);
 
         KIWI_EGG = register("kiwi_egg", props -> new EggItem<>(props, ReAnimalEntities.KIWI_EGG));
         OSTRICH_EGG = register("ostrich_egg", props -> new OstrichEgg(ReAnimalBlocks.OSTRICH_EGG, props.useBlockDescriptionPrefix()));
@@ -164,10 +168,10 @@ public class ReAnimalItems {
         PENGUIN_EGG = register("penguin_egg", props -> new EggItem<>(props, ReAnimalEntities.PENGUIN_EGG));
         CROCODILE_EGG = register("crocodile_egg", props -> new BlockItem(ReAnimalBlocks.CROCODILE_EGG, props.useBlockDescriptionPrefix()));
 
-        BUTTERFLY_POLLEN = register("butterfly_pollen", props -> new BoneMealItem(props));
+        BUTTERFLY_POLLEN = register("butterfly_pollen", props -> new BoneMealItem(props.dispensed(DispenseBehaviorIds.BONE_MEAL)));
         QUILL = register("quill", props -> new Item(props));
-        BALL = register("ball", props -> new BallItem(props.stacksTo(16)));
-        QUILL_ARROW = register("quill_arrow", props -> new QuillArrowItem(props));
+        BALL = register("ball", props -> new BallItem(props.stacksTo(16).dispensed(ResourceKey.create(Registries.DISPENSE_BEHAVIOR, ballBehavior))));
+        QUILL_ARROW = register("quill_arrow", props -> new QuillArrowItem(props.dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE)));
         QUILL_PLATFORM = register("quill_platform", props -> new BlockItem(ReAnimalBlocks.QUILL_PLATFORM, props.useBlockDescriptionPrefix()));
         GLOW_STICK_WHITE = register("glow_stick_white", props -> new GlowStickItem(props));
         GLOW_STICK_ORANGE = register("glow_stick_orange", props -> new GlowStickItem(props));
@@ -226,29 +230,18 @@ public class ReAnimalItems {
         SEA_URCHIN_CAVIAR = register("sea_urchin_caviar", props -> new Item(props.food(new FoodProperties(3, 5F, false))));
         RAW_STARFISH_CAVIAR = register("raw_starfish_caviar", props -> new Item(props.food(new FoodProperties(3, 5F, false), Consumable.builder().onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.POISON, 200), 1F)).build())));
         COOKED_STARFISH_CAVIAR = register("cooked_starfish_caviar", props -> new Item(props.food(new FoodProperties(3, 5F, false))));
-        SEA_URCHIN_BUCKET = register("sea_urchin_bucket", props -> new MobBucketItem(ReAnimalEntities.SEA_URCHIN, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY)));
-        STARFISH_BUCKET = register("starfish_bucket", props -> new MobBucketItem(ReAnimalEntities.STARFISH, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY)));
-        JELLYFISH_BUCKET = register("jellyfish_bucket", props -> new MobBucketItem(ReAnimalEntities.JELLYFISH, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY)));
+        SEA_URCHIN_BUCKET = registerMobBucket("sea_urchin_bucket", ReAnimalEntities.SEA_URCHIN);
+        STARFISH_BUCKET = registerMobBucket("starfish_bucket", ReAnimalEntities.STARFISH);
+        JELLYFISH_BUCKET = registerMobBucket("jellyfish_bucket", ReAnimalEntities.JELLYFISH);
         JELLYFISH_JELLY = register("jellyfish_jelly", props -> new Item(props.food(new FoodProperties(2, 0.6F, false))));
-
-        registerDispenserBehaviors();
     }
 
-    private static void registerDispenserBehaviors() {
-        for (var item : ALL_ITEMS) {
-            if (item instanceof ProjectileItem)
-                DispenserBlock.registerProjectileBehavior(item);
-        }
+    private static SpawnEggItem registerSpawnEgg(String id, EntityType<?> type) {
+        return register(id, props -> new SpawnEggItem(props.spawns(type).dispensed(DispenseBehaviorIds.SPAWN_EGG)));
+    }
 
-        DispenserBlock.registerBehavior(BALL, new BallDispenseItemBehavior());
-
-        var bucketBehavior = DispenserBlock.DISPENSER_REGISTRY.get(Items.COD_BUCKET);
-
-        DispenserBlock.registerBehavior(SEA_URCHIN_BUCKET, bucketBehavior);
-        DispenserBlock.registerBehavior(STARFISH_BUCKET, bucketBehavior);
-        DispenserBlock.registerBehavior(JELLYFISH_BUCKET, bucketBehavior);
-
-        DispenserBlock.registerBehavior(BUTTERFLY_POLLEN, DispenserBlock.DISPENSER_REGISTRY.get(Items.BONE_MEAL));
+    private static MobBucketItem registerMobBucket(String id, EntityType<? extends Mob> type) {
+        return register(id, props -> new MobBucketItem(type, Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, props.stacksTo(1).component(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).dispensed(DispenseBehaviorIds.FILLED_BUCKET)));
     }
 
     private static <T extends Item> T register(String id, Function<Item.Properties, T> factory) {

@@ -39,8 +39,8 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
@@ -140,7 +140,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
                 this.movementPitch = this.mob.isInWater() && !this.mob.getNavigation().isDone() ? this.mob.getXRot() : 0F;
             }
         };
-        this.lookControl = new LookControl(this) {
+        this.lookControl = new StandardLookControl(this) {
             @Override
             public void tick() {
                 if (!CrocodileEntity.this.isAmbushing() && !CrocodileEntity.this.isBasking()
@@ -498,7 +498,7 @@ public class CrocodileEntity extends Animal implements GeoEntity {
         if (!this.isAttacking()) {
             var movement = this.getDeltaMovement();
             var targetPitch = this.isInWater() && !this.isAmbushing()
-                    ? Mth.clamp((float) Mth.atan2(movement.y, movement.horizontalDistance()) * Mth.RAD_TO_DEG, -35F, 35F)
+                    ? Math.clamp((float) Mth.atan2(movement.y, movement.horizontalDistance()) * Mth.RAD_TO_DEG, -35F, 35F)
                     * (float) Math.min(movement.length() / this.getAttributeValue(Attributes.MOVEMENT_SPEED), 1D)
                     : 0F;
 

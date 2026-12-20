@@ -27,7 +27,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -128,7 +127,7 @@ public class StarfishEntity extends Animal implements GeoEntity, SurfaceGrazer, 
 
     @Override
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
+        this.getEntityData().set(VARIANT, Math.clamp(variant, 0, VARIANTS - 1));
     }
 
     @Override

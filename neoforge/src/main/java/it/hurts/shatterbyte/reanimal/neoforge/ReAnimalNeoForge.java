@@ -5,7 +5,6 @@ import it.hurts.shatterbyte.reanimal.common.block.QuillPlatformDamageSource;
 import it.hurts.shatterbyte.reanimal.common.entity.PerchObservation;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalEntityDataSerializers;
 import it.hurts.shatterbyte.reanimal.init.ReAnimalMobEffects;
-import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -36,7 +35,7 @@ public class ReAnimalNeoForge {
             }
         });
 
-        var serializers = DeferredRegister.<EntityDataSerializer<?>>create(NeoForgeRegistries.ENTITY_DATA_SERIALIZERS, ReAnimal.MODID);
+        var serializers = DeferredRegister.create(NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, ReAnimal.MODID);
 
         serializers.register("hedgehog_state", () -> ReAnimalEntityDataSerializers.HEDGEHOG_STATE);
         serializers.register(modBus);

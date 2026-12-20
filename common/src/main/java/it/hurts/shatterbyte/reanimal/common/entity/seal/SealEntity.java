@@ -225,7 +225,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
             var movement = this.getDeltaMovement();
             var maxPitch = this.isEyeInFluid(FluidTags.WATER) ? 35F : 12F;
             var targetPitch = this.isInWater()
-                    ? Mth.clamp((float) Mth.atan2(movement.y, movement.horizontalDistance()) * Mth.RAD_TO_DEG, -maxPitch, maxPitch)
+                    ? Math.clamp((float) Mth.atan2(movement.y, movement.horizontalDistance()) * Mth.RAD_TO_DEG, -maxPitch, maxPitch)
                     * (float) Math.min(movement.length() / this.getAttributeValue(Attributes.MOVEMENT_SPEED), 1D)
                     : 0F;
 
@@ -282,8 +282,8 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
         var backstroke = Math.abs(this.swimRollType) == 2;
         var duration = backstroke ? SWIM_BACKSTROKE_DURATION : SWIM_ROLL_DURATION;
         var roll = backstroke
-                ? 180F * (Mth.smoothstep(Mth.clamp((float) this.swimRollTime / SWIM_BACKSTROKE_TRANSITION, 0F, 1F))
-                + Mth.smoothstep(Mth.clamp((float) (this.swimRollTime - duration + SWIM_BACKSTROKE_TRANSITION) / SWIM_BACKSTROKE_TRANSITION, 0F, 1F)))
+                ? 180F * (Mth.smoothstep(Math.clamp((float) this.swimRollTime / SWIM_BACKSTROKE_TRANSITION, 0F, 1F))
+                + Mth.smoothstep(Math.clamp((float) (this.swimRollTime - duration + SWIM_BACKSTROKE_TRANSITION) / SWIM_BACKSTROKE_TRANSITION, 0F, 1F)))
                 : 360F * Mth.smoothstep((float) this.swimRollTime / duration);
 
         if (this.swimRollTime >= duration) {
@@ -341,7 +341,7 @@ public class SealEntity extends TamableAnimal implements GeoEntity {
             this.previousSwimRoll = this.swimRoll;
 
             var targetRoll = this.isInWater() && !this.isPassenger()
-                    ? this.entityData.get(SWIM_ROLL) - Mth.clamp(Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * 3F, -20F, 20F)
+                    ? this.entityData.get(SWIM_ROLL) - Math.clamp(Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO) * 3F, -20F, 20F)
                     : 0F;
 
             this.swimRoll = Mth.wrapDegrees(Mth.rotLerp(0.2F, this.swimRoll, targetRoll));

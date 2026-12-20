@@ -200,8 +200,8 @@ public class BallEntity extends Entity implements ItemSupplier, GeoEntity {
                 var bounds = body.inflate(this.getBbWidth() * 0.5D, this.getBbHeight() * 0.5D, this.getBbWidth() * 0.5D);
 
                 if (bounds.contains(center)) {
-                    normal = center.subtract(new Vec3(Mth.clamp(center.x, body.minX, body.maxX), Mth.clamp(center.y, body.minY, body.maxY),
-                            Mth.clamp(center.z, body.minZ, body.maxZ))).normalize();
+                    normal = center.subtract(new Vec3(Math.clamp(center.x, body.minX, body.maxX), Math.clamp(center.y, body.minY, body.maxY),
+                            Math.clamp(center.z, body.minZ, body.maxZ))).normalize();
 
                     if (normal.lengthSqr() == 0D)
                         normal = start.subtract(entity.position()).multiply(1D, 0D, 1D).normalize();

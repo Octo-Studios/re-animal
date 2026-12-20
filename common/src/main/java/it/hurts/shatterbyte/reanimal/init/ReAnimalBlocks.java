@@ -11,7 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -28,7 +28,7 @@ public class ReAnimalBlocks {
         QUILL_PLATFORM = register("quill_platform", props -> new QuillPlatformBlock(
                 props
                         .strength(0.3F)
-                        .sound(SoundType.WOOD)
+                        .sound(BlockSoundSets.WOOD)
                         .noCollision()
                         .noOcclusion()));
 
@@ -46,7 +46,7 @@ public class ReAnimalBlocks {
                         .mapColor(MapColor.SAND)
                         .forceSolidOn()
                         .strength(0.5F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
                         .randomTicks()
                         .noOcclusion()
                         .pushReaction(PushReaction.POPPED)));
@@ -55,7 +55,7 @@ public class ReAnimalBlocks {
                 props
                         .mapColor(MapColor.SAND)
                         .strength(0.5F)
-                        .sound(SoundType.METAL)
+                        .sound(BlockSoundSets.METAL)
                         .randomTicks()
                         .noOcclusion()
                         .pushReaction(PushReaction.POPPED)));

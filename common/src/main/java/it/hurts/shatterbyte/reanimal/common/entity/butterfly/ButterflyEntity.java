@@ -24,7 +24,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -34,7 +33,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.player.Player;
@@ -80,7 +79,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
 
     @Override
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
+        this.getEntityData().set(VARIANT, Math.clamp(variant, 0, VARIANTS - 1));
     }
 
     public void setHoveringNearFlower(boolean hoveringNearFlower) {
@@ -90,7 +89,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     public ButterflyEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
 
-        this.lookControl = new LookControl(this) {
+        this.lookControl = new StandardLookControl(this) {
             @Override
             public void tick() {
                 super.tick();
@@ -112,7 +111,7 @@ public class ButterflyEntity extends FlyingInsectEntity implements GeoEntity, Va
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {
         this.resetFallDistance();
     }
 

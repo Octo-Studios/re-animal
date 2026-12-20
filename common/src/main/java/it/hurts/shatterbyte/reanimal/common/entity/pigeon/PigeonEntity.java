@@ -23,7 +23,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
@@ -108,7 +107,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
 
     @Override
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
+        this.getEntityData().set(VARIANT, Math.clamp(variant, 0, VARIANTS - 1));
     }
 
     @Override
@@ -347,7 +346,7 @@ public class PigeonEntity extends PerchingAnimalEntity implements GeoEntity, Var
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {
         this.resetFallDistance();
     }
 

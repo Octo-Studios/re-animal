@@ -111,8 +111,8 @@ public class PerchOnMob extends Behavior<PerchingAnimalEntity> {
             var halfWidth = animal.getBbWidth() * 0.5D;
             var bounds = host.getBoundingBox();
 
-            return new Vec3(Mth.clamp(animal.getX(), bounds.minX - halfWidth, bounds.maxX + halfWidth),
-                    perch.y + halfWidth, Mth.clamp(animal.getZ(), bounds.minZ - halfWidth, bounds.maxZ + halfWidth));
+            return new Vec3(Math.clamp(animal.getX(), bounds.minX - halfWidth, bounds.maxX + halfWidth),
+                    perch.y + halfWidth, Math.clamp(animal.getZ(), bounds.minZ - halfWidth, bounds.maxZ + halfWidth));
         }
 
         var normal = animal.getPerchNormal(host);

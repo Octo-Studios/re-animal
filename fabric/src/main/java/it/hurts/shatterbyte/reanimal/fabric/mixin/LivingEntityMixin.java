@@ -14,7 +14,7 @@ public abstract class LivingEntityMixin {
         return speed * (float) this.reanimal$getCrampsSwimMultiplier();
     }
 
-    @ModifyArg(method = {"jumpInLiquid", "goDownInWater"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;"), index = 1)
+    @ModifyArg(method = {"jumpInLiquid", "goDownInWater"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V"), index = 1)
     private double reanimal$applyVerticalSwimSpeed(double speed) {
         var entity = (LivingEntity) (Object) this;
 

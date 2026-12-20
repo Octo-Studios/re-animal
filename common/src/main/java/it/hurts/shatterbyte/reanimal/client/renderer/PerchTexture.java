@@ -3,8 +3,8 @@ package it.hurts.shatterbyte.reanimal.client.renderer;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntPredicate;
 
-final class PerchTexture {
+public final class PerchTexture {
     private static final Map<Object, PerchTexture> CACHE = new WeakHashMap<>();
     private static final PerchTexture SOLID = new PerchTexture(1, 1, pixel -> true);
 
@@ -54,10 +54,7 @@ final class PerchTexture {
         var minecraft = Minecraft.getInstance();
         var texture = minecraft.getTextureManager().getTexture(location);
 
-        return CACHE.computeIfAbsent(texture.getTexture(), key -> {
-            if (texture instanceof DynamicTexture dynamic && dynamic.getPixels() != null)
-                return fromImage(dynamic.getPixels());
-
+        return CACHE.computeIfAbsent(texture, key -> {
             var resource = minecraft.getResourceManager().getResource(location);
 
             if (resource.isPresent()) {
@@ -70,6 +67,10 @@ final class PerchTexture {
 
             return SOLID;
         });
+    }
+
+    public static void cacheSkin(TextureHandle texture, NativeImage image) {
+        CACHE.put(texture, fromImage(image));
     }
 
     private static PerchTexture fromImage(NativeImage image) {

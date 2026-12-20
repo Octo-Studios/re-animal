@@ -44,7 +44,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -112,7 +112,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
         this.setPathfindingMalus(PathType.WATER, 0F);
 
-        this.lookControl = new LookControl(this) {
+        this.lookControl = new StandardLookControl(this) {
             @Override
             public void tick() {
                 if (!JellyfishEntity.this.getBrain().hasMemoryValue(MemoryModuleType.BREED_TARGET) && JellyfishEntity.this.getLeashTarget() == null)
@@ -138,7 +138,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
 
     @Override
     public void setVariant(int variant) {
-        this.getEntityData().set(VARIANT, Mth.clamp(variant, 0, VARIANTS - 1));
+        this.getEntityData().set(VARIANT, Math.clamp(variant, 0, VARIANTS - 1));
     }
 
     public float getGlowPulse(float partialTick) {
@@ -503,7 +503,7 @@ public class JellyfishEntity extends Animal implements GeoEntity, Bucketable, Va
         this.yBodyRot = this.yHeadRot;
 
         this.setYRot(this.yBodyRot);
-        this.setXRot(Mth.rotLerp(TURN_SPEED, this.getXRot(), Mth.clamp(pitch, -60F, 60F)));
+        this.setXRot(Mth.rotLerp(TURN_SPEED, this.getXRot(), Math.clamp(pitch, -60F, 60F)));
     }
 
     private Vec3 findSafeHeading(Vec3 desired) {
