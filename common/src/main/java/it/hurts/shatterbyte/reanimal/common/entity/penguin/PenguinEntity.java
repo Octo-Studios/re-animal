@@ -471,7 +471,7 @@ public class PenguinEntity extends Animal implements GeoEntity, EggLayingBird {
 
             if (this.horizontalCollision && leavingWater)
                 this.setDeltaMovement(this.getDeltaMovement().x, 0.3D, this.getDeltaMovement().z);
-        } else if (this.isSliding()) {
+        } else if (this.isEffectiveAi() && this.isSliding()) {
             var remaining = this.slideTarget.subtract(this.position()).dot(this.slideDirection) - this.slideStopDistance;
             var targetSpeed = Math.min(SLIDE_SPEED, Math.sqrt(2D * SLIDE_DECELERATION * remaining));
 
