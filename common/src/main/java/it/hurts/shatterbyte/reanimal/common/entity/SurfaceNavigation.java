@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
+import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -59,7 +60,6 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         this.speedMultiplier = speedMultiplier;
         this.collisionView = new LoadedCollisionView(level);
 
-        this.setCanPathToTargetsBelowSurface(true);
     }
 
     public static LevelChunk getLoadedChunk(Level level, BlockPos pos) {
@@ -115,11 +115,19 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     }
 
     @Override
+    public Path createPath(BlockPos pos, int accuracy) {
+        return this.createPath(ImmutableSet.of(pos), 8, false, accuracy);
+    }
+
+    @Override
     protected Path createPath(Set<BlockPos> targets, int radiusOffset, boolean above, int reachRange, float maxPathLength) {
         if (this.isOnSurfacePath() && targets.contains(this.path.getTarget()))
             return this.path;
 
         var groundPath = this.useGroundPath() ? super.createPath(targets, radiusOffset, above, reachRange, maxPathLength) : null;
+
+        if (this.path != null)
+            this.targetPos = this.path.getTarget();
 
         if (!this.canNavigate() || targets.isEmpty())
             return groundPath;
@@ -155,8 +163,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         return this.createSurfacePath(Set.of(), 0, maxPathLength, destinationFilter, priorityBias, maxVisitedNodes);
     }
 
-    private Path createSurfacePath(Set<BlockPos> targets, int reachRange, float maxPathLength, Predicate<Point> destinationFilter,
-                                   ToDoubleFunction<Point> priorityBias, int maxVisitedNodes) {
+    private Path createSurfacePath(Set<BlockPos> targets, int reachRange, float maxPathLength, Predicate<Point> destinationFilter, ToDoubleFunction<Point> priorityBias, int maxVisitedNodes) {
         if (this.isPulledByLeash())
             return null;
 
@@ -164,6 +171,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         var entries = new HashMap<Point, Entry>();
         var closed = new HashSet<Point>();
         var pending = new PriorityQueue<Entry>(Comparator.comparingDouble(entry -> entry.cost() + priorityBias.applyAsDouble(entry.point())));
+
         var start = new Entry(new Point(this.climber.blockPosition(), this.climber.position(), this.climber.getClimbingSide()), null, 0D, null);
 
         for (var cell : BlockPos.betweenClosed(this.climber.blockPosition().offset(-1, -1, -1), this.climber.blockPosition().offset(1, 1, 1))) {
@@ -277,14 +285,25 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     @Override
     public boolean moveTo(Path path, double speedModifier) {
-        if (this.isOnSurfacePath() || (path != null && !path.isDone() && path.getNextNode() instanceof SurfaceNode))
+        if (path != null && (!path.getTarget().equals(this.targetPos) || this.isOnSurfacePath()
+                || !path.isDone() && path.getNextNode() instanceof SurfaceNode))
             this.path = null;
 
-        return super.moveTo(path, speedModifier);
+        var moving = super.moveTo(path, speedModifier);
+
+        this.targetPos = moving ? this.path.getTarget() : null;
+
+        return moving;
     }
 
     @Override
     public void recomputePath() {
+        if (this.isDone()) {
+            this.hasDelayedRecomputation = false;
+
+            return;
+        }
+
         if (!this.isOnSurfacePath()) {
             super.recomputePath();
 
@@ -353,6 +372,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
         var node = (SurfaceNode) this.path.getNextNode();
         var point = node.point;
+
         var delta = point.position().subtract(this.climber.position());
         var speed = this.climber.getAttributeValue(Attributes.MOVEMENT_SPEED) * this.speedModifier * this.speedMultiplier;
         var movement = delta.normalize().scale(Math.min(speed, delta.length()));
@@ -368,6 +388,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         var attachedSide = this.climber.getClimbingSide();
         var from = this.climber.position();
         var to = from.add(movement);
+
         var corner = node.corner || this.path.getPreviousNode() instanceof SurfaceNode previous && previous.corner;
         var canMove = this.isConnected(from, to, side) || corner && this.isClear(from, to, side);
 
@@ -394,6 +415,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         if (side == Direction.DOWN && movement.horizontalDistanceSqr() > 0D)
             this.climber.setYRot((float) Mth.atan2(-movement.x, movement.z) * Mth.RAD_TO_DEG);
 
+        if (!node.point.cell().equals(this.timeoutCachedNode))
+            this.timeoutTimer = 0L;
+
         this.doStuckDetection(this.climber.position());
     }
 
@@ -401,6 +425,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     public void stop() {
         super.stop();
 
+        this.targetPos = null;
         this.motion = Vec3.ZERO;
     }
 
@@ -428,13 +453,15 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
             var center = Vec3.atCenterOf(cell);
             var bounds = this.getBoundingBox(center, side);
             var halfHeight = bounds.getYsize() * 0.5D;
+
             var extent = switch (side.getAxis()) {
                 case X -> bounds.getXsize() * 0.5D;
                 case Y -> halfHeight;
                 case Z -> bounds.getZsize() * 0.5D;
             };
+
             var position = side == Direction.DOWN ? center.with(Direction.Axis.Y, supported ? this.getGroundY(center) : cell.getY())
-                    : center.add(Vec3.atLowerCornerOf(side.getUnitVec3i()).scale(0.5D - extent)).subtract(0D, halfHeight, 0D);
+                    : center.add(Vec3.atLowerCornerOf(side.getNormal()).scale(0.5D - extent)).subtract(0D, halfHeight, 0D);
 
             if (this.isClear(position, position, side) && ((side == Direction.DOWN && passable) || this.hasSupport(position, side))
                     && this.canOccupy(cell))
@@ -469,7 +496,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     }
 
     private boolean hasSupport(AABB bounds, Direction side) {
-        var probe = bounds.deflate(Shapes.EPSILON).move(side.getUnitVec3().scale(GRIP_REACH));
+        var probe = bounds.deflate(Shapes.EPSILON).move(Vec3.atLowerCornerOf(side.getNormal()).scale(GRIP_REACH));
         var collisions = this.getSupportCollisions(bounds, side, probe);
 
         while (collisions.hasNext()) {
@@ -485,8 +512,10 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         var axis = side.getAxis();
         var thickness = axis.choose(bounds.getXsize(), bounds.getYsize(), bounds.getZsize());
         var reach = GRIP_REACH + Math.max(0D, (this.climber.getBbWidth() - thickness) * 0.5D);
-        var probe = bounds.deflate(Shapes.EPSILON).expandTowards(side.getUnitVec3().scale(reach));
+
+        var probe = bounds.deflate(Shapes.EPSILON).expandTowards(Vec3.atLowerCornerOf(side.getNormal()).scale(reach));
         var collisions = this.getSupportCollisions(bounds, side, probe);
+
         var limit = reach * side.getAxisDirection().getStep();
         var offset = limit;
 
@@ -497,7 +526,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     }
 
     private BlockCollisions<VoxelShape> getSupportCollisions(AABB bounds, Direction side, AABB probe) {
-        return new BlockCollisions<>(this.collisionView, CollisionContext.empty(), probe, false,
+        return new BlockCollisions<>(this.collisionView, null, probe, false,
                 (pos, shape) -> this.canSupport(pos, side) && (side != Direction.DOWN || shape.max(Direction.Axis.Y) <= bounds.minY + Shapes.EPSILON)
                         ? shape : Shapes.empty());
     }
@@ -605,7 +634,10 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
                 return false;
         }
 
-        return level.noEntityCollision(this.climber, box) && level.noBorderCollision(this.climber, box);
+        var border = level.getWorldBorder();
+
+        return level.getEntityCollisions(this.climber, box).isEmpty() && (!border.isInsideCloseToBorder(this.climber, box)
+                || !Shapes.joinIsNotEmpty(border.getCollisionShape(), Shapes.create(box), BooleanOp.AND));
     }
 
     private AABB getBoundingBox(Vec3 position, Direction side) {
@@ -655,8 +687,8 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         }
 
         @Override
-        public int getMinY() {
-            return this.level.getMinY();
+        public int getMinBuildHeight() {
+            return this.level.getMinBuildHeight();
         }
 
         @Override
