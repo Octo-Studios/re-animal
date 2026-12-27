@@ -1,5 +1,6 @@
 package it.hurts.shatterbyte.reanimal.common.entity;
 
+import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -115,7 +116,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     @Override
     public Path createPath(BlockPos pos, int accuracy) {
-        return this.createPath(Set.of(pos), 8, false, accuracy);
+        return this.createPath(ImmutableSet.of(pos), 8, false, accuracy);
     }
 
     @Override
@@ -124,6 +125,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
             return this.path;
 
         var groundPath = this.useGroundPath() ? super.createPath(targets, radiusOffset, above, reachRange, maxPathLength) : null;
+
+        if (this.path != null)
+            this.targetPos = this.path.getTarget();
 
         if (!this.canNavigate() || targets.isEmpty())
             return groundPath;
@@ -281,14 +285,25 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     @Override
     public boolean moveTo(Path path, double speedModifier) {
-        if (this.isOnSurfacePath() || (path != null && !path.isDone() && path.getNextNode() instanceof SurfaceNode))
+        if (path != null && (!path.getTarget().equals(this.targetPos) || this.isOnSurfacePath()
+                || !path.isDone() && path.getNextNode() instanceof SurfaceNode))
             this.path = null;
 
-        return super.moveTo(path, speedModifier);
+        var moving = super.moveTo(path, speedModifier);
+
+        this.targetPos = moving ? this.path.getTarget() : null;
+
+        return moving;
     }
 
     @Override
     public void recomputePath() {
+        if (this.isDone()) {
+            this.hasDelayedRecomputation = false;
+
+            return;
+        }
+
         if (!this.isOnSurfacePath()) {
             super.recomputePath();
 
@@ -400,6 +415,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
         if (side == Direction.DOWN && movement.horizontalDistanceSqr() > 0D)
             this.climber.setYRot((float) Mth.atan2(-movement.x, movement.z) * Mth.RAD_TO_DEG);
 
+        if (!node.point.cell().equals(this.timeoutCachedNode))
+            this.timeoutTimer = 0L;
+
         this.doStuckDetection(this.climber.position());
     }
 
@@ -407,6 +425,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
     public void stop() {
         super.stop();
 
+        this.targetPos = null;
         this.motion = Vec3.ZERO;
     }
 
