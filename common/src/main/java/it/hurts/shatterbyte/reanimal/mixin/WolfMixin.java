@@ -45,13 +45,13 @@ public abstract class WolfMixin extends TamableAnimal {
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void reanimal$saveBallPlay(CompoundTag output, CallbackInfo callback) {
-        if (!this.level().isClientSide())
+        if (this.reanimal$ballPlay != null)
             this.reanimal$ballPlay.save(output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void reanimal$loadBallPlay(CompoundTag input, CallbackInfo callback) {
-        if (!this.level().isClientSide())
+        if (this.reanimal$ballPlay != null)
             this.reanimal$ballPlay.load(input);
     }
 }
