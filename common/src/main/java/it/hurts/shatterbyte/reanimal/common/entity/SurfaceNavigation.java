@@ -272,7 +272,7 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
 
     @Override
     public boolean moveTo(Path path, double speedModifier) {
-        if (path != null && (!path.getTarget().equals(this.targetPos) || this.isOnSurfacePath()
+        if (path != null && path != this.path && (!path.getTarget().equals(this.targetPos) || this.isOnSurfacePath()
                 || !path.isDone() && path.getNextNode() instanceof SurfaceNode))
             this.path = null;
 
@@ -349,6 +349,9 @@ public class SurfaceNavigation<E extends Mob & SurfaceClimber> extends GroundPat
                 this.climber.setClimbingSide(side, Vec3.ZERO);
 
             this.path.advance();
+
+            this.lastStuckCheck = this.tick;
+            this.lastStuckCheckPos = position;
         }
 
         if (this.path.isDone()) {
